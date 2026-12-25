@@ -1,0 +1,374 @@
+import React from "react";
+import Link from "next/link";
+import { AnalogMemoryDeck } from "@/components/landing/AnalogMemoryDeck";
+import { CraftIndex } from "@/components/landing/CraftIndex";
+import { EditorialWalkthrough } from "@/components/landing/EditorialWalkthrough";
+import {
+  EmblemLock,
+  EmblemVision,
+  EmblemVoice,
+} from "@/components/landing/FineArtArtwork";
+import { HeroActions } from "@/components/landing/HeroActions";
+import {
+  RevealOnScroll,
+  ScrollProgressRail,
+} from "@/components/landing/RevealOnScroll";
+
+const TRUST_ITEMS = [
+  {
+    roman: "I.",
+    title: "Real Voices First",
+    body: "Original family audio plays whenever languages match. Zero voice cloning, ever.",
+    kind: "voice" as const,
+  },
+  {
+    roman: "II.",
+    title: "Private & Isolated",
+    body: "Family-scoped isolation, private signed media URLs, single-use 48h reply tokens, and full memory + cache deletion.",
+    kind: "lock" as const,
+  },
+  {
+    roman: "III.",
+    title: "Built for Low Vision",
+    body: "Inside the app, /listen switches to large high-contrast controls, aria-live announcements, and gentle Web Audio earcons.",
+    kind: "vision" as const,
+  },
+];
+
+function TrustEmblem({ kind }: { kind: "voice" | "lock" | "vision" }) {
+  if (kind === "voice") return <EmblemVoice />;
+  if (kind === "lock") return <EmblemLock />;
+  return <EmblemVision />;
+}
+
+export default function HomePage() {
+  return (
+    <div className="relative min-h-screen flex flex-col bg-[#F4EFE6] text-[#151624]">
+      {/* Subtle archival cotton paper grain */}
+      <div className="paper-grain" aria-hidden="true" />
+
+      {/* 1. Minimalist Floating Header */}
+      <header className="sticky top-0 z-40 w-full bg-[#F4EFE6]/86 backdrop-blur-md border-b border-[#151624]/10">
+        <nav
+          aria-label="Primary navigation"
+          className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 h-16 flex items-center justify-between gap-4"
+        >
+          <Link
+            href="/"
+            className="inline-flex items-baseline gap-2.5 group shrink-0"
+            aria-label="Smriti home"
+          >
+            <span className="font-editorial text-[29px] leading-none tracking-[-0.02em] text-[#151624] group-hover:text-[#C94B1A] transition-colors">
+              smriti
+            </span>
+            <span
+              lang="bn"
+              className="font-bangla text-[14px] text-[#4E4B5C]"
+            >
+              স্মৃতি
+            </span>
+          </Link>
+
+          <div className="hidden md:flex items-center gap-9 text-[13.5px] font-medium text-[#4E4B5C]">
+            <a href="#walkthrough" className="hover:text-[#151624] transition-colors">
+              How it works
+            </a>
+            <a href="#craft" className="hover:text-[#151624] transition-colors">
+              Craft
+            </a>
+            <a href="#privacy" className="hover:text-[#151624] transition-colors">
+              Privacy
+            </a>
+          </div>
+
+          <Link
+            href="/listen?demo=1"
+            className="inline-flex items-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-4 py-1.5 text-[12px] font-medium text-[#FAF7F2] transition-colors shrink-0"
+          >
+            <span
+              className="breathe-dot inline-block w-1.5 h-1.5 rounded-full bg-[#E56A32]"
+              aria-hidden="true"
+            />
+            <span>Voice-first · Live</span>
+          </Link>
+        </nav>
+      </header>
+
+      <ScrollProgressRail />
+
+      <main className="flex-1">
+        {/* 2. Monumental Opening Hero — Warm Archival Ivory */}
+        <section
+          aria-labelledby="hero-heading"
+          className="hero-ivory-wash relative w-full min-h-[calc(100svh-4rem)] flex items-center py-14 sm:py-20 lg:py-24 overflow-hidden"
+        >
+          {/* Delicate blind-embossed Bengali watermark */}
+          <span
+            aria-hidden="true"
+            lang="bn"
+            className="pointer-events-none select-none font-bangla absolute -bottom-10 -left-4 sm:left-6 text-[11rem] sm:text-[18rem] lg:text-[22rem] leading-none text-[#151624]/[0.028]"
+          >
+            স্মৃতি
+          </span>
+
+          <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 w-full">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-12 items-center">
+              {/* Left: Monumental Editorial Copy */}
+              <div className="lg:col-span-7 space-y-8">
+                <div className="hero-rise space-y-5" style={{ animationDelay: "40ms" }}>
+                  <p className="font-code text-[11px] tracking-[0.18em] text-[#A83C12] uppercase inline-flex items-center gap-3">
+                    <span className="inline-block w-6 h-px bg-[#C94B1A]" aria-hidden="true" />
+                    <span>Call Family More · Voice Archive</span>
+                  </p>
+
+                  <h1
+                    id="hero-heading"
+                    className="font-editorial text-[clamp(3.35rem,7.8vw,6.8rem)] leading-[0.93] tracking-[-0.03em] text-[#151624]"
+                  >
+                    Memories shouldn&apos;t
+                    <br />
+                    fade with{" "}
+                    <span className="italic text-[#C94B1A]">sight.</span>
+                  </h1>
+
+                  <p className="font-editorial italic text-2xl sm:text-3xl text-[#4E4B5C] pt-1">
+                    Speak once. Hear them forever.
+                  </p>
+                </div>
+
+                <p
+                  className="hero-rise text-[16px] sm:text-[17.5px] leading-[1.65] text-[#4E4B5C] max-w-[520px]"
+                  style={{ animationDelay: "150ms" }}
+                >
+                  A voice-first family memory album built with Sarvam AI. Relatives preserve stories in thirty seconds; elders ask about half-remembered days by voice and hear the real recording back.
+                </p>
+
+                <div className="hero-rise pt-1" style={{ animationDelay: "250ms" }}>
+                  <HeroActions />
+                </div>
+
+                {/* Minimalist single-line archival metadata strip */}
+                <div
+                  className="hero-rise pt-6 border-t border-[#151624]/14 grid grid-cols-3 gap-6 max-w-lg"
+                  style={{ animationDelay: "340ms" }}
+                  role="group"
+                  aria-label="Key specifications"
+                >
+                  <div>
+                    <div className="font-editorial text-3xl sm:text-4xl leading-none text-[#151624]">
+                      30<span className="italic text-[#C94B1A]">s</span>
+                    </div>
+                    <div className="font-code text-[9.5px] tracking-[0.14em] text-[#4E4B5C] uppercase mt-1.5">
+                      Max voice clip
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-editorial text-3xl sm:text-4xl leading-none text-[#151624]">
+                      11
+                    </div>
+                    <div className="font-code text-[9.5px] tracking-[0.14em] text-[#4E4B5C] uppercase mt-1.5">
+                      Lang target
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-editorial text-3xl sm:text-4xl leading-none text-[#151624]">
+                      0
+                    </div>
+                    <div className="font-code text-[9.5px] tracking-[0.14em] text-[#4E4B5C] uppercase mt-1.5">
+                      Guessing
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right: Sculptural Archival Print + Analog Reel-to-Reel Player */}
+              <div className="hero-rise lg:col-span-5" style={{ animationDelay: "220ms" }}>
+                <AnalogMemoryDeck />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 3. Nocturnal Poetic Interlude — Deep Ink-Indigo with Serene Harmonic Wave */}
+        <section
+          aria-label="Core philosophy"
+          className="relative w-full py-24 sm:py-32 night-velvet text-[#F4EFE6] overflow-hidden"
+        >
+          <div className="max-w-5xl mx-auto px-6 sm:px-10 text-center space-y-6">
+            <RevealOnScroll>
+              <p className="font-code text-[10.5px] tracking-[0.2em] text-[#E6BF70] uppercase mb-6">
+                Original Voices First · Zero Cloning
+              </p>
+              <blockquote className="font-editorial text-[clamp(2.35rem,5.2vw,4.5rem)] leading-[1.06] tracking-[-0.02em] text-[#F4EFE6]">
+                &ldquo;A voice holds things{" "}
+                <span className="italic text-[#E56A32]">a photograph forgets.</span>&rdquo;
+              </blockquote>
+              <p className="mt-6 text-[14px] text-[#ABA8BA] tracking-wide">
+                <span lang="bn" className="font-bangla text-[#E6BF70] text-lg mr-2">
+                  স্মৃতি
+                </span>
+                — Sans. <em>that which is remembered</em>
+              </p>
+            </RevealOnScroll>
+          </div>
+
+          {/* Full-bleed whisper-thin animated harmonic wave */}
+          <div className="relative w-full overflow-hidden mt-14 h-16 opacity-65" aria-hidden="true">
+            <div className="wave-glide flex w-[200%] h-full">
+              {[0, 1].map((dup) => (
+                <svg
+                  key={dup}
+                  viewBox="0 0 1200 64"
+                  preserveAspectRatio="none"
+                  className="w-1/2 h-full shrink-0"
+                  fill="none"
+                >
+                  <path
+                    d="M0 32 Q 75 6 150 32 T 300 32 T 450 32 T 600 32 T 750 32 T 900 32 T 1050 32 T 1200 32"
+                    stroke="#E56A32"
+                    strokeWidth="1.2"
+                    opacity="0.7"
+                  />
+                  <path
+                    d="M0 32 Q 100 56 200 32 T 400 32 T 600 32 T 800 32 T 1000 32 T 1200 32"
+                    stroke="#E6BF70"
+                    strokeWidth="0.9"
+                    opacity="0.5"
+                  />
+                  <path
+                    d="M0 32 Q 50 18 100 32 T 200 32 T 300 32 T 400 32 T 500 32 T 600 32 T 700 32 T 800 32 T 900 32 T 1000 32 T 1100 32 T 1200 32"
+                    stroke="#F4EFE6"
+                    strokeWidth="0.6"
+                    opacity="0.28"
+                  />
+                </svg>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Editorial Hairline Walkthrough — Warm Ivory */}
+        <EditorialWalkthrough />
+
+        {/* 5. Nocturnal Craft Index — Deep Ink-Indigo (Subtle Sarvam Soul) */}
+        <CraftIndex />
+
+        {/* 6. Dignity & Privacy Ledger — Warm Ivory */}
+        <section
+          id="privacy"
+          aria-labelledby="privacy-heading"
+          className="relative w-full py-24 sm:py-32 bg-[#F4EFE6] text-[#151624]"
+        >
+          <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14">
+            <RevealOnScroll className="max-w-3xl mb-16">
+              <p className="font-code text-[11px] tracking-[0.18em] text-[#A83C12] uppercase mb-4">
+                Trust &amp; Dignity
+              </p>
+              <h2
+                id="privacy-heading"
+                className="font-editorial text-5xl sm:text-6xl leading-[1.0] tracking-[-0.02em] text-[#151624]"
+              >
+                Designed like a family heirloom,{" "}
+                <span className="italic text-[#A83C12]">not a chatbot.</span>
+              </h2>
+            </RevealOnScroll>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-14">
+              {TRUST_ITEMS.map((item, i) => (
+                <RevealOnScroll key={item.roman} delayMs={i * 90}>
+                  <article className="pt-8 border-t border-[#151624]/18 flex flex-col justify-between h-full">
+                    <div>
+                      <div className="flex items-center justify-between mb-8">
+                        <TrustEmblem kind={item.kind} />
+                        <span className="font-editorial italic text-3xl text-[#151624]/30">
+                          {item.roman}
+                        </span>
+                      </div>
+                      <h3 className="font-editorial text-3xl text-[#151624] mb-3">
+                        {item.title}
+                      </h3>
+                      <p className="text-[15.5px] leading-relaxed text-[#4E4B5C]">
+                        {item.body}
+                      </p>
+                    </div>
+                  </article>
+                </RevealOnScroll>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* 7. Dramatic Nocturnal Closing Invitation */}
+        <section
+          aria-labelledby="final-cta-heading"
+          className="relative w-full py-28 sm:py-36 night-velvet text-[#F4EFE6] overflow-hidden"
+        >
+          <span
+            aria-hidden="true"
+            lang="bn"
+            className="pointer-events-none select-none font-bangla absolute left-1/2 -translate-x-1/2 -bottom-8 text-[12rem] sm:text-[20rem] leading-none text-[#F4EFE6]/[0.028]"
+          >
+            স্মৃতি
+          </span>
+
+          <RevealOnScroll className="relative z-10 max-w-4xl mx-auto px-6 sm:px-10 text-center space-y-8">
+            <p className="font-code text-[11px] tracking-[0.2em] text-[#E6BF70] uppercase">
+              Ready to listen
+            </p>
+            <h2
+              id="final-cta-heading"
+              className="font-editorial text-[clamp(3.1rem,7vw,6.2rem)] leading-[0.96] tracking-[-0.025em] text-[#F4EFE6]"
+            >
+              Keep one story alive{" "}
+              <span className="italic text-[#E56A32]">tonight.</span>
+            </h2>
+            <p className="text-[16px] sm:text-[17px] text-[#ABA8BA] max-w-lg mx-auto leading-relaxed">
+              Step into the isolated demo sandbox and experience how Smriti puts real family voices first.
+            </p>
+            <div className="pt-2">
+              <Link
+                href="/listen?demo=1"
+                className="cta-pill inline-flex items-center gap-3 rounded-full bg-[#C94B1A] hover:bg-[#E56A32] px-9 py-4 text-[15px] font-medium text-[#FAF7F2]"
+              >
+                <span>Try Demo Sandbox</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+          </RevealOnScroll>
+        </section>
+      </main>
+
+      {/* Architectural 1-Row Footer */}
+      <footer className="w-full bg-[#0C0D1A] border-t border-[#F4EFE6]/10 py-9 text-[#ABA8BA]">
+        <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px]">
+          <p className="text-center sm:text-left">
+            <span className="font-editorial text-lg text-[#F4EFE6] mr-1.5">smriti</span>
+            <span lang="bn" className="font-bangla text-[#E6BF70] mr-2">(স্মৃতি)</span>
+            · Call Family More · Sarvam Year-End Hackathon
+          </p>
+          <div className="flex items-center gap-7 font-code text-[10.5px] tracking-[0.14em] uppercase">
+            <a href="#walkthrough" className="hover:text-[#F4EFE6] transition-colors">
+              How it works
+            </a>
+            <a href="#craft" className="hover:text-[#F4EFE6] transition-colors">
+              Craft
+            </a>
+            <a href="#privacy" className="hover:text-[#F4EFE6] transition-colors">
+              Privacy
+            </a>
+          </div>
+        </div>
+      </footer>
+
+      {/* Restrained floating bottom-right pill */}
+      <Link
+        href="/listen?demo=1"
+        aria-label="Try Smriti demo sandbox"
+        className="cta-pill fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-5 py-2.5 text-[13px] font-medium text-[#FAF7F2] border border-[#F4EFE6]/18 shadow-[0_12px_30px_-10px_rgba(18,19,36,0.55)]"
+      >
+        <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#E56A32]" aria-hidden="true" />
+        <span>Try demo</span>
+      </Link>
+    </div>
+  );
+}

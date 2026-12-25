@@ -1,0 +1,357 @@
+@import "tailwindcss";
+
+:root {
+  --paper: #f4efe6;
+  --paper-warm: #ece4d7;
+  --paper-card: #fbf8f3;
+  --ink: #151624;
+  --ink-soft: #4e4b5c;
+  --ink-rule: rgba(21, 22, 36, 0.14);
+  --night: #121324;
+  --night-elevated: #1a1b31;
+  --night-ink: #f4efe6;
+  --night-muted: #aba8ba;
+  --night-rule: rgba(244, 239, 230, 0.14);
+  --saffron: #c94b1a;
+  --saffron-bright: #e56a32;
+  --saffron-ink: #a83c12;
+  --brass: #c9963b;
+  --brass-soft: #e6bf70;
+  --ease-lux: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-paper-warm: var(--paper-warm);
+  --color-ink: var(--ink);
+  --color-night: var(--night);
+  --color-saffron: var(--saffron);
+  --color-brass: var(--brass);
+  --font-display: var(--font-display), "Instrument Serif", Georgia, serif;
+  --font-sans: var(--font-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-bengali: var(--font-bengali), "Noto Serif Bengali", Georgia, serif;
+  --font-mono: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans), "Plus Jakarta Sans", system-ui, sans-serif;
+  overflow-x: hidden;
+  text-rendering: optimizeLegibility;
+}
+
+/* Tactile fine archival paper grain (pure inline SVG data-URI, zero external assets) */
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.038;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size: 200px 200px;
+}
+
+/* Accessible high-contrast focus indicator */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--saffron);
+  outline-offset: 4px;
+}
+
+/* Editorial serif utility */
+.font-editorial {
+  font-family: var(--font-display), "Instrument Serif", Georgia, serif;
+}
+
+.font-bangla {
+  font-family: var(--font-bengali), "Noto Serif Bengali", Georgia, serif;
+}
+
+.font-code {
+  font-family: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+}
+
+/* Subtle candlelight radial wash on the warm paper hero */
+.hero-ivory-wash {
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(ellipse 56% 52% at 78% 44%, rgba(201, 75, 26, 0.095) 0%, rgba(201, 150, 59, 0.05) 42%, transparent 72%),
+    radial-gradient(ellipse 46% 48% at 14% 85%, rgba(21, 22, 36, 0.04) 0%, transparent 66%);
+}
+
+/* Deep velvety nocturnal Sarvam-soul section wash */
+.night-velvet {
+  background-color: var(--night);
+  background-image:
+    radial-gradient(ellipse 55% 48% at 50% 0%, rgba(201, 75, 26, 0.14) 0%, transparent 68%),
+    radial-gradient(ellipse 44% 48% at 88% 92%, rgba(201, 150, 59, 0.09) 0%, transparent 70%);
+}
+
+/* Tactile museum archival print frame */
+.archival-print {
+  background-color: #fcfaf6;
+  box-shadow:
+    0 1px 1px rgba(21, 22, 36, 0.06),
+    0 12px 28px -12px rgba(21, 22, 36, 0.16),
+    0 32px 64px -24px rgba(21, 22, 36, 0.22);
+}
+
+/* Brushed obsidian analog tape deck */
+.tape-deck-chassis {
+  background: linear-gradient(180deg, #1b1c30 0%, #111220 100%);
+  border: 1px solid rgba(244, 239, 230, 0.12);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 24px 60px -22px rgba(10, 11, 22, 0.65);
+}
+
+/* Luxury animated hairline underline link */
+.link-editorial {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.link-editorial::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(1);
+  transform-origin: left;
+  transition: transform 360ms var(--ease-lux), opacity 360ms var(--ease-lux);
+}
+
+.link-editorial:hover::after {
+  transform: scaleX(0.35);
+  opacity: 0.55;
+}
+
+/* Primary luxury pill button */
+.cta-pill {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 320ms var(--ease-lux),
+    background-color 280ms var(--ease-lux),
+    box-shadow 320ms var(--ease-lux);
+}
+
+.cta-pill:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 34px -12px rgba(201, 75, 26, 0.52);
+}
+
+.cta-pill:active {
+  transform: translateY(0);
+}
+
+/* Editorial scroll reveals */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 880ms var(--ease-lux),
+    transform 880ms var(--ease-lux);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@keyframes hero-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-rise {
+  opacity: 0;
+  animation: hero-fade-up 950ms var(--ease-lux) forwards;
+}
+
+/* Smooth analog reel rotation */
+@keyframes analog-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.reel-turn {
+  animation: analog-spin 5.5s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Serene horizontal harmonic wave drift */
+@keyframes wave-glide {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.wave-glide {
+  animation: wave-glide 16s linear infinite;
+}
+
+/* Gentle breathing pulse dot */
+@keyframes soft-breathe {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(0.84);
+  }
+}
+
+.breathe-dot {
+  animation: soft-breathe 2.6s ease-in-out infinite;
+}
+
+/* Concentric acoustic ring expansion for /listen mockup */
+@keyframes acoustic-expand {
+  0% {
+    transform: scale(0.86);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+.acoustic-ring {
+  animation: acoustic-expand 3.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+/* Subtle horizontal meter bar breathing */
+@keyframes level-sway {
+  0%, 100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.level-bar-playing {
+  transform-origin: center;
+  animation: level-sway 0.95s ease-in-out infinite;
+}
+
+/* Modal soft reveal */
+@keyframes dialog-bloom {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.dialog-bloom {
+  animation: dialog-bloom 260ms var(--ease-lux) forwards;
+}
+
+/* Strictly honor prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal,
+  .hero-rise,
+  .dialog-bloom {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .reel-turn,
+  .wave-glide,
+  .breathe-dot,
+  .acoustic-ring,
+  .level-bar-playing {
+    animation: none !important;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* 3D Pinned Scroll Walkthrough Stage Utilities */
+.wt-perspective {
+  perspective: 1900px;
+  perspective-origin: 50% 46%;
+}
+
+.wt-camera {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.wt-plane {
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+.wt-shadow-paper {
+  box-shadow:
+    0 2px 4px rgba(21, 22, 36, 0.05),
+    0 18px 38px -16px rgba(21, 22, 36, 0.2),
+    0 44px 80px -28px rgba(21, 22, 36, 0.26);
+}
+
+.wt-shadow-night {
+  box-shadow:
+    0 28px 65px -20px rgba(10, 11, 22, 0.58),
+    0 0 0 1px rgba(244, 239, 230, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.wt-keycap {
+  background: linear-gradient(180deg, #272940 0%, #17182a 100%);
+  border: 1px solid rgba(244, 239, 230, 0.2);
+  box-shadow:
+    0 5px 0 #0b0c18,
+    0 12px 24px -8px rgba(10, 11, 22, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-camera {
+    transform: none !important;
+  }
+}
