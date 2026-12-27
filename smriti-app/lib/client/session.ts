@@ -1,7 +1,7 @@
 "use client";
 
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import type { FamilyRole } from "@/lib/types";
+import { ALL_LANG_CODES, type FamilyRole, type StarterLang } from "@/lib/types";
 
 const ACTIVE_FAMILY_KEY = "smriti_active_family_id";
 const ACTIVE_LANG_KEY = "smriti_preferred_lang";
@@ -46,18 +46,20 @@ export function setStoredFamilyId(familyId: string): void {
   }
 }
 
-export function getStoredLang(): "en-IN" | "bn-IN" | "hi-IN" {
+export function getStoredLang(): StarterLang {
   if (typeof window === "undefined") return "en-IN";
   try {
     const v = window.localStorage.getItem(ACTIVE_LANG_KEY);
-    if (v === "bn-IN" || v === "hi-IN" || v === "en-IN") return v;
+    if (v && (ALL_LANG_CODES as readonly string[]).includes(v)) {
+      return v as StarterLang;
+    }
   } catch {
     // ignore
   }
   return "en-IN";
 }
 
-export function setStoredLang(lang: "en-IN" | "bn-IN" | "hi-IN"): void {
+export function setStoredLang(lang: StarterLang): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(ACTIVE_LANG_KEY, lang);
@@ -83,9 +85,22 @@ export async function ensureAuthSession(): Promise<void> {
   }
 }
 
-export async function fetchSessionInfo(): Promise<SessionInfo | null> {
+let cachedSession: { data: SessionInfo | null; ts: number } | null = null;
+
+export function clearSessionCache(): void {
+  cachedSession = null;
+}
+
+export async function fetchSessionInfo(forceFresh = false): Promise<SessionInfo | null> {
+  if (!forceFresh && cachedSession && Date.now() - cachedSession.ts < 30_000) {
+    return cachedSession.data;
+  }
+
   const res = await fetch("/api/families", { cache: "no-store" });
-  if (res.status === 401) return null;
+  if (res.status === 401) {
+    cachedSession = { data: null, ts: Date.now() };
+    return null;
+  }
   if (!res.ok) {
     const payload = (await res.json().catch(() => ({}))) as { error?: string };
     throw new Error(payload.error || "Could not load your family session.");
@@ -100,11 +115,13 @@ export async function fetchSessionInfo(): Promise<SessionInfo | null> {
   const activeFamilyId = match?.family_id ?? data.memberships[0]?.family_id ?? null;
   if (activeFamilyId) setStoredFamilyId(activeFamilyId);
 
-  return {
+  const info: SessionInfo = {
     user: data.user,
     memberships: data.memberships,
     activeFamilyId,
   };
+  cachedSession = { data: info, ts: Date.now() };
+  return info;
 }
 
 export async function launchDemoSandbox(): Promise<string> {

@@ -11,6 +11,7 @@ import {
   Star,
   UserCircle2,
 } from "lucide-react";
+import { fetchJsonWithCache, invalidateCachePrefix } from "@/lib/client/cache";
 import { fetchSessionInfo } from "@/lib/client/session";
 import type { FamilyRole, MaskedFamilyMember } from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
@@ -50,22 +51,29 @@ export function PeopleClient() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadPeople = useCallback(async (fid: string) => {
-    setLoading(true);
     try {
-      const [mRes, fRes] = await Promise.all([
-        fetch(`/api/family/members?family_id=${fid}`, { cache: "no-store" }),
-        fetch(`/api/faces/clusters?family_id=${fid}`, { cache: "no-store" }),
+      const [mData, fData] = await Promise.all([
+        fetchJsonWithCache<{ members?: MaskedFamilyMember[]; viewer_role?: FamilyRole }>(
+          `members:${fid}`,
+          `/api/family/members?family_id=${fid}`,
+          (fresh) => {
+            setMembers(fresh.members ?? []);
+            setViewerRole(fresh.viewer_role ?? "listener");
+          }
+        ),
+        fetchJsonWithCache<{ directory?: FaceDirectoryEntry[]; clustering_enabled?: boolean }>(
+          `faces:${fid}`,
+          `/api/faces/clusters?family_id=${fid}`,
+          (fresh) => {
+            setDirectory(fresh.directory ?? []);
+            setClusteringEnabled(Boolean(fresh.clustering_enabled));
+          }
+        ),
       ]);
-      if (mRes.ok) {
-        const mData = await mRes.json();
-        setMembers(mData.members ?? []);
-        setViewerRole(mData.viewer_role ?? "listener");
-      }
-      if (fRes.ok) {
-        const fData = await fRes.json();
-        setDirectory(fData.directory ?? []);
-        setClusteringEnabled(Boolean(fData.clustering_enabled));
-      }
+      setMembers(mData.members ?? []);
+      setViewerRole(mData.viewer_role ?? "listener");
+      setDirectory(fData.directory ?? []);
+      setClusteringEnabled(Boolean(fData.clustering_enabled));
     } finally {
       setLoading(false);
     }
@@ -127,11 +135,13 @@ export function PeopleClient() {
     }
     setEditingId(null);
     setFeedback("Profile updated.");
+    invalidateCachePrefix(`members:${familyId}`);
+    invalidateCachePrefix("dashboard:");
     await loadPeople(familyId);
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-24 text-[#171A3D]">
+    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
       <FloatingNav tone="editorial" />
       <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -143,8 +153,8 @@ export function PeopleClient() {
               People &amp; Remembrance
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-[#525878]">
-              Human-seeded photo directories per relative (isolated strictly inside this family). Optional biometric embedding worker is currently{" "}
-              <strong>{clusteringEnabled ? "enabled" : "off"}</strong>.
+              See everyone in your family group, add phone numbers for one-tap calling, and browse photos by person. Automatic face grouping is currently{" "}
+              <strong>{clusteringEnabled ? "turned on" : "turned off"}</strong>.
             </p>
           </div>
         </div>

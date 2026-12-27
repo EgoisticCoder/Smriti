@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Compass, Loader2, MapPin, Mic, Sparkles, Wand2 } from "lucide-react";
+import { fetchJsonWithCache, invalidateCachePrefix } from "@/lib/client/cache";
 import { fetchSessionInfo } from "@/lib/client/session";
 import type { HydratedTrip } from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
@@ -18,13 +19,13 @@ export function TripsClient() {
   const [feedback, setFeedback] = useState<string | null>(null);
 
   const loadTrips = useCallback(async (fid: string) => {
-    setLoading(true);
     try {
-      const res = await fetch(`/api/trips?family_id=${fid}`, { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        setTrips(data.trips ?? []);
-      }
+      const data = await fetchJsonWithCache<{ trips?: HydratedTrip[] }>(
+        `trips:${fid}`,
+        `/api/trips?family_id=${fid}`,
+        (fresh) => setTrips(fresh.trips ?? [])
+      );
+      setTrips(data.trips ?? []);
     } finally {
       setLoading(false);
     }
@@ -65,6 +66,7 @@ export function TripsClient() {
           ? `Created ${count} new trip ${count === 1 ? "album" : "albums"} from ungrouped photos.`
           : data.message || "All confirmed photos are already grouped."
       );
+      invalidateCachePrefix(`trips:${familyId}`);
       await loadTrips(familyId);
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Auto-group failed.");
@@ -74,7 +76,7 @@ export function TripsClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-20 text-[#171A3D]">
+    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
       <FloatingNav tone="editorial" />
       <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -86,7 +88,7 @@ export function TripsClient() {
               Trips &amp; Gatherings
             </h1>
             <p className="mt-2 max-w-xl text-sm text-[#525878]">
-              Confirmed photos automatically cluster by date proximity and coarse region into editable albums with multi-voice stories.
+              Confirmed photos group by date and city into easy albums where multiple relatives can share stories on the same picture.
             </p>
           </div>
           {familyId ? (

@@ -35,6 +35,32 @@ export function jsonError(err: unknown, fallbackMessage = "Internal server error
   );
 }
 
+// Tiny 10s per-token verification cache so parallel API requests inside a single navigation
+// avoid 3–4 redundant remote Supabase Auth roundtrips while still verifying tokens strictly.
+const verifiedUserCache = new Map<string, { user: User; expiresAt: number }>();
+
+function getCachedUser(token: string): User | null {
+  const key = hashToken(token);
+  const entry = verifiedUserCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    verifiedUserCache.delete(key);
+    return null;
+  }
+  return entry.user;
+}
+
+function setCachedUser(token: string, user: User): void {
+  const key = hashToken(token);
+  verifiedUserCache.set(key, { user, expiresAt: Date.now() + 10_000 });
+  if (verifiedUserCache.size > 500) {
+    const now = Date.now();
+    for (const [k, v] of verifiedUserCache.entries()) {
+      if (v.expiresAt <= now) verifiedUserCache.delete(k);
+    }
+  }
+}
+
 /**
  * Verifies the caller's JWT with Supabase Auth (never trusts raw cookies alone).
  * Also supports Authorization: Bearer <jwt> for CLI verification scripts (e.g., verify-security.ts).
@@ -44,19 +70,32 @@ export async function getVerifiedUser(request?: Request): Promise<User> {
   if (authHeader?.toLowerCase().startsWith("bearer ")) {
     const token = authHeader.slice(7).trim();
     if (token.length > 0) {
+      const cached = getCachedUser(token);
+      if (cached) return cached;
       const admin = createSupabaseAdminClient();
       const { data, error } = await admin.auth.getUser(token);
       if (error || !data.user) {
         throw new HttpError(401, "UNAUTHORIZED", "Invalid or expired session token.");
       }
+      setCachedUser(token, data.user);
       return data.user;
     }
   }
 
   const supabase = await createSupabaseServerClient();
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (accessToken) {
+    const cached = getCachedUser(accessToken);
+    if (cached) return cached;
+  }
+
   const { data, error } = await supabase.auth.getUser();
   if (error || !data.user) {
     throw new HttpError(401, "UNAUTHORIZED", "Please sign in to continue.");
+  }
+  if (accessToken) {
+    setCachedUser(accessToken, data.user);
   }
   return data.user;
 }

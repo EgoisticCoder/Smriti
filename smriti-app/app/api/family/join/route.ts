@@ -89,6 +89,24 @@ export async function POST(request: Request) {
       throw new HttpError(500, "JOIN_FAILED", error.message);
     }
 
+    const joinResult = data as { status?: string; family_id?: string; role?: string };
+    if (joinResult.family_id) {
+      await admin.from("notifications").insert({
+        family_id: joinResult.family_id,
+        target_role: "admin",
+        kind: "join_request",
+        title:
+          joinResult.status === "pending_approval"
+            ? `${parsed.data.display_name} asked to join`
+            : `${parsed.data.display_name} joined your family`,
+        body:
+          joinResult.status === "pending_approval"
+            ? `Review and approve or decline ${parsed.data.display_name} from your dashboard.`
+            : `Joined as ${joinResult.role ?? "member"}.`,
+        action_url: "/dashboard?tab=joins",
+      });
+    }
+
     return NextResponse.json(data);
   } catch (err) {
     return jsonError(err);

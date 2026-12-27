@@ -20,12 +20,14 @@ import {
 } from "lucide-react";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { fetchSessionInfo, formatDateShort, formatDurationMs } from "@/lib/client/session";
+import { STARTER_LANGUAGES } from "@/lib/languages";
 import { processImageBeforeUpload, type ProcessedPhoto } from "@/lib/media/imageProcess";
 import type {
   FamilyRole,
   HydratedPhoto,
   MaskedFamilyMember,
   PhotoStoryRow,
+  StarterLang,
 } from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
 import { EmptyFamilyState } from "./EmptyFamilyState";
@@ -74,7 +76,7 @@ export function AddStudioClient() {
   const [takenDate, setTakenDate] = useState<string>("");
   const [coarseLocation, setCoarseLocation] = useState("");
   const [occasion, setOccasion] = useState("");
-  const [sourceLang, setSourceLang] = useState<"en-IN" | "bn-IN" | "hi-IN">("en-IN");
+  const [sourceLang, setSourceLang] = useState<StarterLang>("en-IN");
   const [speakerMemberId, setSpeakerMemberId] = useState("");
   const [duplicateAlert, setDuplicateAlert] = useState<string | null>(null);
 
@@ -204,9 +206,9 @@ export function AddStudioClient() {
     try {
       let targetPhotoId: string | null = existingPhotoId || null;
 
-      // 1. Direct upload EXIF-stripped photo + server dHash dedup scan
+      // 1. Direct upload cleaned photo + server similarity scan
       if (processedPhoto && !targetPhotoId) {
-        setStatusMsg("Uploading EXIF-stripped photo…");
+        setStatusMsg("Uploading cleaned photo…");
         const photoPath = await uploadViaSignedUrl(
           familyId,
           "photo",
@@ -238,7 +240,7 @@ export function AddStudioClient() {
 
         if (initData.duplicate) {
           setDuplicateAlert(
-            `Heads up: this photo matches an existing photo (Hamming distance ${initData.duplicate.distance}/64). Co-Admins can review & merge it in the Duplicates tab.`
+            `Heads up: this looks very similar to a photo already in your album. Admins can compare and merge both safely in the Similar Photos tab.`
           );
         }
       }
@@ -420,13 +422,13 @@ export function AddStudioClient() {
   const isEditor = role === "admin" || role === "contributor";
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-24 text-[#171A3D]">
+    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
       <FloatingNav tone="editorial" />
       <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
-              Contributor Studio
+              Family Studio
             </span>
             <h1 className="font-editorial mt-1.5 text-4xl font-semibold sm:text-5xl">
               Add a Photo or Voice Memory
@@ -436,7 +438,7 @@ export function AddStudioClient() {
             {(
               [
                 { id: "studio", label: "Record & Upload" },
-                { id: "duplicates", label: `Duplicates (${duplicates.length})` },
+                { id: "duplicates", label: `Similar Photos (${duplicates.length})` },
                 { id: "trash", label: `30-Day Trash (${trashed.length})` },
                 { id: "questions", label: `Questions (${questions.filter((q) => q.status === "open").length})` },
               ] as const
@@ -492,7 +494,7 @@ export function AddStudioClient() {
                 <section className="archival-card rounded-[28px] p-6 lg:col-span-6">
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F26E22]">
                     <ImagePlus className="h-4 w-4" aria-hidden="true" />
-                    <span>Step 1 · Photo (EXIF stripped on device)</span>
+                    <span>Step 1 · Add a Photo (Location Removed)</span>
                   </div>
 
                   <label className="mt-4 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-[#171A3D]/20 bg-[#FAF7F2] px-4 py-7 text-center transition hover:border-[#F26E22]">
@@ -501,7 +503,7 @@ export function AddStudioClient() {
                       Choose a photo (JPEG, PNG, WebP)
                     </span>
                     <span className="mt-1 text-xs text-[#525878]">
-                      Computes 64-bit dHash locally, resizes ≤1600px, and strips all GPS/EXIF bytes before upload.
+                      Hidden location data is removed automatically on your device before saving, and we watch for duplicate copies.
                     </span>
                     <input
                       type="file"
@@ -521,9 +523,9 @@ export function AddStudioClient() {
                       <div className="mt-2 flex flex-wrap justify-between gap-2 text-[11px] text-[#525878]">
                         <span>
                           {processedPhoto.width}×{processedPhoto.height} ·{" "}
-                          {Math.round(processedPhoto.fileSizeBytes / 1024)} KB · EXIF stripped ✓
+                          {Math.round(processedPhoto.fileSizeBytes / 1024)} KB · Location removed ✓
                         </span>
-                        <span className="font-mono">dHash {processedPhoto.phash}</span>
+                        <span>Ready to upload</span>
                       </div>
                     </div>
                   ) : null}
@@ -614,14 +616,14 @@ export function AddStudioClient() {
                       Spoken language
                       <select
                         value={sourceLang}
-                        onChange={(e) =>
-                          setSourceLang(e.target.value as "en-IN" | "bn-IN" | "hi-IN")
-                        }
+                        onChange={(e) => setSourceLang(e.target.value as StarterLang)}
                         className="mt-1 w-full rounded-2xl border border-[#171A3D]/15 bg-[#FAF7F2] px-3 py-2 text-sm focus:border-[#F26E22] focus:outline-none"
                       >
-                        <option value="en-IN">English / Hinglish</option>
-                        <option value="bn-IN">বাংলা (Bengali)</option>
-                        <option value="hi-IN">हिन्दी (Hindi)</option>
+                        {STARTER_LANGUAGES.map((l) => (
+                          <option key={l.code} value={l.code}>
+                            {l.nativeName} ({l.englishName})
+                          </option>
+                        ))}
                       </select>
                     </label>
                     <label className="text-xs font-medium text-[#525878]">
@@ -793,9 +795,9 @@ export function AddStudioClient() {
                 {duplicates.length === 0 ? (
                   <div className="archival-card rounded-3xl p-10 text-center">
                     <CopyCheck className="mx-auto h-8 w-8 text-emerald-700" aria-hidden="true" />
-                    <h2 className="font-editorial mt-3 text-2xl font-semibold">No duplicates pending</h2>
+                    <h2 className="font-editorial mt-3 text-2xl font-semibold">No similar photos waiting</h2>
                     <p className="mt-1 text-sm text-[#525878]">
-                      When a WhatsApp-compressed copy matches an existing photo (Hamming distance ≤ 10), Co-Admins can compare and merge both safely here.
+                      If someone uploads a WhatsApp-resized copy of an existing photo, admins can compare both side by side and merge them safely here.
                     </p>
                   </div>
                 ) : (
@@ -806,7 +808,7 @@ export function AddStudioClient() {
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
                         <span className="rounded-full bg-[#FFF5ED] px-3 py-1 text-xs font-semibold text-[#B94A0F]">
-                          Hamming distance: {item.distance ?? "?"} / 64
+                          {(item.distance ?? 10) <= 6 ? "Likely same photo" : "Possible match"}
                         </span>
                         <div className="flex flex-wrap gap-2">
                           <button
@@ -918,7 +920,7 @@ export function AddStudioClient() {
                     <span>Ask a Relative (No Login Link)</span>
                   </div>
                   <p className="mt-1.5 text-xs text-[#525878]">
-                    Create a single-use 48-hour SHA-256 reply link to share on WhatsApp. They tap, record a ≤30s answer, and it attaches straight to your family archive.
+                    Create a private one-time link valid for 48 hours and send it on WhatsApp. They tap, record a short answer (up to 30 seconds), and it saves straight into your family album.
                   </p>
                   <textarea
                     required

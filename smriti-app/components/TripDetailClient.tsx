@@ -151,7 +151,7 @@ export function TripDetailClient({ tripId }: { tripId: string }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-24 text-[#171A3D]">
+    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
       <FloatingNav tone="editorial" />
       <audio ref={audioRef} onEnded={handleAudioEnded} className="hidden" />
 
@@ -315,7 +315,9 @@ export function TripDetailClient({ tripId }: { tripId: string }) {
                             <Sparkles className="h-3 w-3" aria-hidden="true" />
                           )}
                           <span>
-                            {photo.combined_summary ? "Refresh Combined Story" : "Combine Stories"}
+                            {photo.combined_summary
+                              ? "Refresh Combined Story"
+                              : `Combine ${photo.stories.length} Stories`}
                           </span>
                         </button>
                       ) : null}
@@ -331,7 +333,7 @@ export function TripDetailClient({ tripId }: { tripId: string }) {
                     {photo.combined_summary ? (
                       <div className="mt-4 rounded-2xl border border-[#F5C451]/60 bg-[#FFFBF0] p-4">
                         <div className="text-[10px] font-semibold uppercase tracking-wider text-[#8A6200]">
-                          Combined Story (AI-Woven · Raw Voices Preserved)
+                          Combined Story (AI-combined · both voices kept)
                         </div>
                         <p className="mt-1.5 text-sm leading-relaxed text-[#171A3D]">
                           {photo.combined_summary.combined_text}
@@ -358,7 +360,16 @@ export function TripDetailClient({ tripId }: { tripId: string }) {
                                     {story.speaker_name}
                                   </div>
                                   <div className="text-[10px] text-[#525878]">
-                                    {story.source_lang} · {formatDurationMs(story.duration_ms)}
+                                    {story.source_lang} · {formatDurationMs(story.duration_ms)} ·{" "}
+                                    <span
+                                      className={
+                                        story.is_ai_audio
+                                          ? "font-semibold text-[#C94B1A]"
+                                          : "font-semibold text-emerald-700"
+                                      }
+                                    >
+                                      {story.is_ai_audio ? "AI sample voice" : "Real family voice"}
+                                    </span>
                                   </div>
                                 </div>
                               </div>

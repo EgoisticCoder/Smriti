@@ -43,17 +43,37 @@ export function requireSarvamKey(): { apiKey: string; baseUrl: string } {
   return { apiKey: cfg.apiKey, baseUrl: cfg.baseUrl };
 }
 
+const DEFAULT_V4_SPEAKERS: Record<string, string> = {
+  "en-IN": "aditi_en_stories",
+  "bn-IN": "roopa_bn_conversational",
+  "hi-IN": "roopa_hi_companion",
+  "gu-IN": "pooja_gu_conversational",
+  "kn-IN": "chaitra_kn_narration",
+  "ml-IN": "anagha_ml_companion",
+  "mr-IN": "mrunal_mr_narration",
+  "od-IN": "soumya_or_stories",
+  "pa-IN": "harpreet_pa_narration",
+  "ta-IN": "meenakshi_ta_narration",
+  "te-IN": "sravani_te_companion",
+};
+
 export function getTtsSpeakerForLang(lang: string): { model: string; speaker: string } {
   const cfg = getSarvamConfig();
-  const normalized = lang.toLowerCase();
+  const normalized = lang.trim();
+  const lower = normalized.toLowerCase();
 
   let envSpeaker: string | undefined;
-  if (normalized.startsWith("bn")) envSpeaker = process.env.SARVAM_TTS_SPEAKER_BN;
-  else if (normalized.startsWith("hi")) envSpeaker = process.env.SARVAM_TTS_SPEAKER_HI;
-  else envSpeaker = process.env.SARVAM_TTS_SPEAKER_EN;
+  if (lower.startsWith("bn")) envSpeaker = process.env.SARVAM_TTS_SPEAKER_BN;
+  else if (lower.startsWith("hi")) envSpeaker = process.env.SARVAM_TTS_SPEAKER_HI;
+  else if (lower.startsWith("en")) envSpeaker = process.env.SARVAM_TTS_SPEAKER_EN;
 
   const isV4 = cfg.ttsModel.includes("v4");
-  const speaker = (envSpeaker?.trim() || (isV4 ? "aparna_en_edtech" : "priya")).trim();
+  const langKey =
+    Object.keys(DEFAULT_V4_SPEAKERS).find((k) => lower.startsWith(k.slice(0, 2))) ?? "en-IN";
+  const speaker = (
+    envSpeaker?.trim() ||
+    (isV4 ? DEFAULT_V4_SPEAKERS[langKey] ?? "aditi_en_stories" : "priya")
+  ).trim();
 
   // Guard against mixing v3 short names (e.g. "priya") with v4-flash persona IDs ("name_lang_style")
   const looksLikePersonaId = speaker.includes("_");

@@ -11,39 +11,53 @@ const CAPABILITIES: Array<{
   {
     num: "01",
     name: "Dictate",
-    role: "Speech-to-Text",
-    detail: "Transcribes intimate ≤30s voice stories across English, Bengali, and Hindi/Hinglish.",
+    role: "Voice to Text",
+    detail: "Turns short 30-second family stories and spoken questions into clean text across 11 Indian languages and Hinglish.",
   },
   {
     num: "02",
     name: "Gemma 4",
-    role: "Neutral Vision",
-    detail: "Drafts objective photo scene captions for human review; never guesses identities.",
+    role: "Gentle Photo Notes",
+    detail: "Writes a simple description of the place and mood in a photo. Never tries to guess anyone's face or name.",
   },
   {
     num: "03",
     name: "Sarvam 105B",
-    role: "Grounded Memory",
-    detail: "Tags memories on save and answers strictly from confirmed album entries.",
+    role: "Smart Recall",
+    detail: "Finds the exact sentence you asked about (not the whole story), combines two relatives' stories, and suggests warm trip names.",
   },
   {
     num: "04",
     name: "Mayura",
-    role: "Warm Translation",
-    detail: "Chunked colloquial translation so family stories keep their cadence across languages.",
+    role: "Everyday Translation",
+    detail: "Translates stories into warm, natural everyday language across all 11 Indian languages so nothing feels stiff.",
   },
   {
     num: "05",
     name: "Bulbul",
-    role: "Voice Playback",
-    detail: "Natural MP3 narration for one-line cues and cross-language playback.",
+    role: "Spoken Playback",
+    detail: "Reads short translated answers aloud in natural regional voices — always clearly labeled as AI voice.",
   },
   {
     num: "06",
     name: "Sarvam Prism",
-    role: "Grounding Gate",
-    detail: "Live System-1 verification (/v2/systemone) checking drafted answers against confirmed stories and speaker metadata.",
+    role: "Truth Check",
+    detail: "Double-checks every answer against confirmed family stories before speaking so Smriti never makes anything up.",
   },
+];
+
+const ALL_LANG_CHIPS = [
+  { name: "English", code: "EN" },
+  { name: "বাংলা", code: "BN", lang: "bn" },
+  { name: "हिन्दी", code: "HI", lang: "hi" },
+  { name: "ગુજરાતી", code: "GU" },
+  { name: "ಕನ್ನಡ", code: "KN" },
+  { name: "മലയാളം", code: "ML" },
+  { name: "मराठी", code: "MR" },
+  { name: "ଓଡ଼ିଆ", code: "OD" },
+  { name: "ਪੰਜਾਬੀ", code: "PA" },
+  { name: "தமிழ்", code: "TA" },
+  { name: "తెలుగు", code: "TE" },
 ];
 
 /** Deep nocturnal ink-indigo editorial index showcasing the understated Sarvam engine. */
@@ -109,38 +123,28 @@ export function CraftIndex() {
           ))}
         </div>
 
-        {/* Poetic Multilingual Script Frieze */}
-        <RevealOnScroll className="mt-20 pt-10 flex flex-col lg:flex-row lg:items-end justify-between gap-10" delayMs={100}>
-          <div className="flex flex-wrap items-baseline gap-x-8 gap-y-4">
-            <span className="inline-flex items-baseline gap-2.5">
-              <span className="font-editorial text-4xl sm:text-6xl text-[#F4EFE6]">
-                English
-              </span>
-              <span className="font-code text-[10px] text-[#ABA8BA]">en-IN</span>
-            </span>
-            <span className="font-editorial italic text-4xl text-[#E56A32]" aria-hidden="true">
-              ·
-            </span>
-            <span className="inline-flex items-baseline gap-2.5">
-              <span lang="bn" className="font-bangla text-4xl sm:text-6xl text-[#E6BF70]">
-                বাংলা
-              </span>
-              <span className="font-code text-[10px] text-[#ABA8BA]">bn-IN</span>
-            </span>
-            <span className="font-editorial italic text-4xl text-[#E56A32]" aria-hidden="true">
-              ·
-            </span>
-            <span className="inline-flex items-baseline gap-2.5">
-              <span lang="hi" className="font-sans font-medium text-4xl sm:text-5xl text-[#F4EFE6]">
-                हिन्दी
-              </span>
-              <span className="font-code text-[10px] text-[#ABA8BA]">hi-IN</span>
-            </span>
+        {/* Poetic Multilingual Script Frieze — All 11 Sarvam Languages Live */}
+        <RevealOnScroll className="mt-20 pt-10 border-t border-[#F4EFE6]/12 flex flex-col gap-6" delayMs={100}>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="font-code text-[10.5px] tracking-[0.18em] uppercase text-[#E6BF70]">
+              All 11 Indian languages live today
+            </p>
+            <p className="text-[13.5px] text-[#ABA8BA]">
+              Hinglish voice questions understood naturally too.
+            </p>
           </div>
-
-          <p className="text-[14px] leading-relaxed text-[#ABA8BA] max-w-sm lg:text-right">
-            Hinglish input supported · Expandable across Sarvam&apos;s 11 supported languages once tested end-to-end.
-          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            {ALL_LANG_CHIPS.map((l) => (
+              <span
+                key={l.code}
+                lang={l.lang}
+                className="inline-flex items-baseline gap-2 rounded-full border border-[#F4EFE6]/18 bg-[#F4EFE6]/[0.05] px-4 py-2 text-[#F4EFE6]"
+              >
+                <span className="text-lg font-medium">{l.name}</span>
+                <span className="font-code text-[9.5px] text-[#E6BF70]">{l.code}</span>
+              </span>
+            ))}
+          </div>
         </RevealOnScroll>
       </div>
     </section>

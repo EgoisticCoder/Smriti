@@ -3,9 +3,20 @@ import { NextResponse, type NextRequest } from "next/server";
 
 /**
  * Lightweight session refresh proxy so Supabase SSR cookies stay current on page navigations.
- * API routes ALWAYS perform their own `supabase.auth.getUser()` + `requireFamilyRole()` check.
+ * Skips /api/* (every API route already performs strict `getVerifiedUser()` + `requireFamilyRole()`)
+ * and skips static assets/PWA files to eliminate redundant remote Auth latency!
  */
 export async function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (
+    pathname.startsWith("/api/") ||
+    pathname === "/" ||
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/sw.js"
+  ) {
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,13 +41,12 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Trigger refresh when needed without blocking public assets
   await supabase.auth.getUser();
   return response;
 }
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|icons/|sw\\.js|manifest\\.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
   ],
 };

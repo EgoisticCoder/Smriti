@@ -151,14 +151,24 @@ export async function POST(request: Request) {
           ? "Likely duplicate photo detected"
           : "Possible duplicate photo detected";
 
-      await admin.from("nudges_log").insert({
-        family_id: d.family_id,
-        recipient_member_id: null,
-        nudge_type: "duplicate_review",
-        ref_entity_id: photo.id,
-        title: label,
-        body: `A newly uploaded photo closely matches an existing memory (Hamming distance ${duplicateMatch.distance}/64). Review and merge to keep both credits and stories together.`,
-      });
+      await Promise.all([
+        admin.from("nudges_log").insert({
+          family_id: d.family_id,
+          recipient_member_id: null,
+          nudge_type: "duplicate_review",
+          ref_entity_id: photo.id,
+          title: label,
+          body: `A newly uploaded photo looks very similar to one already in your album. Review and combine to keep both stories together.`,
+        }),
+        admin.from("notifications").insert({
+          family_id: d.family_id,
+          target_role: "admin",
+          kind: "duplicate_found",
+          title: "Similar photo found — please review",
+          body: `A new upload looks like an existing photo. Combine them to keep both voices attached and save space.`,
+          action_url: "/add?tab=duplicates",
+        }),
+      ]);
     }
 
     await logAudit(d.family_id, user.id, "photo_uploaded", "photos", photo.id, {

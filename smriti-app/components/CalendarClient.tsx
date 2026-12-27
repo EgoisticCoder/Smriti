@@ -12,6 +12,7 @@ import {
   Star,
   X,
 } from "lucide-react";
+import { fetchJsonWithCache } from "@/lib/client/cache";
 import { fetchSessionInfo } from "@/lib/client/session";
 import { EmptyFamilyState } from "./EmptyFamilyState";
 import { FloatingNav } from "./FloatingNav";
@@ -69,23 +70,26 @@ export function CalendarClient() {
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   const loadCalendar = useCallback(async (fid: string, y: number, m: number) => {
-    setLoading(true);
+    const calKey = `cal:${fid}:${y}:${m}`;
+    const nudgeKey = `nudges:${fid}`;
     try {
-      const [calRes, nudgeRes] = await Promise.all([
-        fetch(`/api/calendar?family_id=${fid}&year=${y}&month=${m}`, {
-          cache: "no-store",
+      const [calData, nData] = await Promise.all([
+        fetchJsonWithCache<{
+          events?: CalendarEvent[];
+          pending_duplicates?: number;
+        }>(calKey, `/api/calendar?family_id=${fid}&year=${y}&month=${m}`, (fresh) => {
+          setEvents(fresh.events ?? []);
+          setPendingDupes(fresh.pending_duplicates ?? 0);
         }),
-        fetch(`/api/nudges?family_id=${fid}`, { cache: "no-store" }),
+        fetchJsonWithCache<{ nudges?: NudgeItem[] }>(
+          nudgeKey,
+          `/api/nudges?family_id=${fid}`,
+          (fresh) => setNudges(fresh.nudges ?? [])
+        ),
       ]);
-      if (calRes.ok) {
-        const calData = await calRes.json();
-        setEvents(calData.events ?? []);
-        setPendingDupes(calData.pending_duplicates ?? 0);
-      }
-      if (nudgeRes.ok) {
-        const nData = await nudgeRes.json();
-        setNudges(nData.nudges ?? []);
-      }
+      setEvents(calData.events ?? []);
+      setPendingDupes(calData.pending_duplicates ?? 0);
+      setNudges(nData.nudges ?? []);
     } finally {
       setLoading(false);
     }
@@ -141,16 +145,16 @@ export function CalendarClient() {
 
   return (
     <SmoothScroll>
-      <div className="min-h-screen bg-[#FAF7F2] pb-20 text-[#171A3D]">
+      <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
         <FloatingNav tone="editorial" />
         <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
               <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
-                Relationship-Aware Calendar
+                Birthdays, Trips &amp; Reminders
               </span>
               <h1 className="font-editorial mt-1.5 text-4xl font-semibold sm:text-5xl">
-                Family Calendar &amp; Gentle Nudges
+                Family Calendar &amp; Gentle Reminders
               </h1>
             </div>
             <div className="flex items-center gap-2 rounded-full border border-[#171A3D]/12 bg-white px-2 py-1.5 shadow-sm">
@@ -192,8 +196,8 @@ export function CalendarClient() {
                   <div className="flex items-center gap-2.5 font-medium text-[#9A3A06]">
                     <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <span>
-                      {pendingDupes} possible duplicate{" "}
-                      {pendingDupes === 1 ? "photo needs" : "photos need"} Co-Admin review.
+                      {pendingDupes} similar{" "}
+                      {pendingDupes === 1 ? "photo needs" : "photos need"} admin review.
                     </span>
                   </div>
                   <Link

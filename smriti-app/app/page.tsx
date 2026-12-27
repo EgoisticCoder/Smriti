@@ -9,6 +9,7 @@ import {
   EmblemVoice,
 } from "@/components/landing/FineArtArtwork";
 import { HeroActions } from "@/components/landing/HeroActions";
+import { LandingInstallSection } from "@/components/landing/LandingInstallSection";
 import {
   RevealOnScroll,
   ScrollProgressRail,
@@ -19,19 +20,19 @@ const TRUST_ITEMS = [
   {
     roman: "I.",
     title: "Real Voices First",
-    body: "Original family audio plays whenever languages match. Zero voice cloning, ever.",
+    body: "When a relative uploads a recording in your language, you always hear their real voice first. If AI translates a summary or speaks a demo sample, we label it clearly.",
     kind: "voice" as const,
   },
   {
     roman: "II.",
-    title: "Private & Isolated",
-    body: "Family-scoped RLS isolation, EXIF stripping on device, private signed media URLs, single-use 48h reply tokens, and full memory + cache deletion.",
+    title: "Private & Family-Only",
+    body: "Every family space is completely separate. Hidden photo location data is removed on your phone before upload, links expire automatically, and you can download everything anytime.",
     kind: "lock" as const,
   },
   {
     roman: "III.",
     title: "Built for Low Vision",
-    body: "Inside the app, /listen switches to large high-contrast controls, aria-live announcements, Spacebar/hold-or-tap mic, and gentle Web Audio earcons.",
+    body: "Easy Listen Mode swaps small menus for huge, high-contrast buttons, spoken status updates, one-tap or Spacebar talking, and gentle audio chimes before playback.",
     kind: "vision" as const,
   },
 ];
@@ -66,33 +67,41 @@ export default function HomePage() {
             </span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-8 text-[13.5px] font-medium text-[#4E4B5C]">
+          <div className="hidden md:flex items-center gap-6 text-[13.5px] font-medium text-[#4E4B5C]">
             <a href="#walkthrough" className="hover:text-[#151624] transition-colors">
               How it works
             </a>
-            <a href="#craft" className="hover:text-[#151624] transition-colors">
-              Craft
+            <a href="#modes" className="hover:text-[#151624] transition-colors">
+              Two views
+            </a>
+            <a href="#install" className="hover:text-[#151624] transition-colors">
+              Install app
             </a>
             <a href="#privacy" className="hover:text-[#151624] transition-colors">
               Privacy
             </a>
-            <Link href="/calendar" className="hover:text-[#151624] transition-colors">
-              Calendar
-            </Link>
-            <Link href="/trips" className="hover:text-[#151624] transition-colors">
-              Trips
+            <Link href="/dashboard" className="font-semibold text-[#151624] hover:text-[#C94B1A] transition-colors">
+              Dashboard
             </Link>
           </div>
 
-          <SandboxTrigger
-            className="inline-flex items-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-4 py-1.5 text-[12px] font-medium text-[#FAF7F2] transition-colors shrink-0 cursor-pointer"
-          >
-            <span
-              className="breathe-dot inline-block w-1.5 h-1.5 rounded-full bg-[#E56A32]"
-              aria-hidden="true"
-            />
-            <span>Voice-first · Live</span>
-          </SandboxTrigger>
+          <div className="flex items-center gap-2 shrink-0">
+            <Link
+              href="/dashboard"
+              className="md:hidden inline-flex items-center rounded-full border border-[#151624]/20 px-3 py-1.5 text-[12px] font-semibold text-[#151624]"
+            >
+              Dashboard
+            </Link>
+            <SandboxTrigger
+              className="inline-flex items-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-4 py-1.5 text-[12px] font-medium text-[#FAF7F2] transition-colors shrink-0 cursor-pointer"
+            >
+              <span
+                className="breathe-dot inline-block w-1.5 h-1.5 rounded-full bg-[#E56A32]"
+                aria-hidden="true"
+              />
+              <span>Try Demo</span>
+            </SandboxTrigger>
+          </div>
         </nav>
       </header>
 
@@ -166,7 +175,7 @@ export default function HomePage() {
                       11
                     </div>
                     <div className="font-code text-[9.5px] tracking-[0.14em] text-[#4E4B5C] uppercase mt-1.5">
-                      Lang target
+                      Indian languages
                     </div>
                   </div>
                   <div>
@@ -174,7 +183,7 @@ export default function HomePage() {
                       0
                     </div>
                     <div className="font-code text-[9.5px] tracking-[0.14em] text-[#4E4B5C] uppercase mt-1.5">
-                      Guessing
+                      Made-up answers
                     </div>
                   </div>
                 </div>
@@ -247,8 +256,97 @@ export default function HomePage() {
         {/* 4. Pinned 3D GSAP Walkthrough */}
         <EditorialWalkthrough />
 
+        {/* 4.5. Two Views Designed for Every Generation */}
+        <section
+          id="modes"
+          aria-labelledby="modes-heading"
+          className="relative w-full py-20 sm:py-24 bg-[#EFE8DA] text-[#151624] border-t border-[#151624]/10"
+        >
+          <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14">
+            <RevealOnScroll className="max-w-3xl mb-12">
+              <p className="font-code text-[11px] tracking-[0.18em] text-[#A83C12] uppercase mb-3">
+                Built for the whole family
+              </p>
+              <h2
+                id="modes-heading"
+                className="font-editorial text-4xl sm:text-5xl lg:text-6xl leading-[1.0] tracking-[-0.02em]"
+              >
+                Two calm views.{" "}
+                <span className="italic text-[#C94B1A]">One living album.</span>
+              </h2>
+            </RevealOnScroll>
+
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <RevealOnScroll delayMs={40}>
+                <div className="archival-print h-full rounded-[24px] border border-[#151624]/12 p-7 sm:p-9 flex flex-col justify-between">
+                  <div>
+                    <span className="inline-block rounded-full bg-[#151624] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#E6BF70]">
+                      For Admins &amp; Contributors
+                    </span>
+                    <h3 className="font-editorial mt-4 text-3xl sm:text-4xl">
+                      Family Dashboard &amp; Studio
+                    </h3>
+                    <p className="mt-3 text-[15px] leading-relaxed text-[#4E4B5C]">
+                      One simple hub where you see everyone in the family, approve join requests, answer raised questions, add a help phone number, merge similar photos, combine two people&apos;s stories on one picture, and manage the birthday calendar.
+                    </p>
+                  </div>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <Link
+                      href="/dashboard"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-6 py-3 text-sm font-semibold text-[#FAF7F2] transition-colors"
+                    >
+                      Open Family Dashboard →
+                    </Link>
+                    <Link
+                      href="/calendar"
+                      className="inline-flex items-center gap-2 rounded-full border border-[#151624]/20 px-5 py-3 text-sm font-semibold hover:border-[#C94B1A] transition-colors"
+                    >
+                      See Calendar
+                    </Link>
+                  </div>
+                </div>
+              </RevealOnScroll>
+
+              <RevealOnScroll delayMs={120}>
+                <div className="h-full rounded-[24px] bg-[#121324] text-[#FAF7F2] border border-[#E6BF70]/30 p-7 sm:p-9 flex flex-col justify-between shadow-[0_24px_60px_-24px_rgba(18,19,36,0.5)]">
+                  <div>
+                    <span className="inline-block rounded-full bg-[#FF7A2F] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#0E1126]">
+                      For Elders &amp; Low Vision
+                    </span>
+                    <h3 className="font-editorial mt-4 text-3xl sm:text-4xl">
+                      Easy Listen Mode
+                    </h3>
+                    <p className="mt-3 text-[15px] leading-relaxed text-[#D0CBE0]">
+                      One giant microphone button, high-contrast colors, and all 11 Indian languages. Ask about a trip or recipe and hear just the part you asked for — plus a one-tap button to call a living relative or ask the family admin for help.
+                    </p>
+                  </div>
+                  <div className="mt-6 flex flex-wrap gap-3">
+                    <Link
+                      href="/listen"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#FF7A2F] hover:bg-[#E56A32] px-6 py-3 text-sm font-semibold text-[#0E1126] transition-colors"
+                    >
+                      Try Easy Listen Mode →
+                    </Link>
+                    <Link
+                      href="/open"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3 text-sm font-semibold text-white hover:border-white transition-colors"
+                    >
+                      Voice-Guided Setup
+                    </Link>
+                  </div>
+                </div>
+              </RevealOnScroll>
+            </div>
+          </div>
+        </section>
+
         {/* 5. Nocturnal Craft Index — Sarvam Stack */}
         <CraftIndex />
+
+        {/* 5.5. Installable App & Gentle Notifications */}
+        <div id="install">
+          <LandingInstallSection />
+        </div>
 
         {/* 6. Dignity & Privacy Ledger */}
         <section
@@ -346,9 +444,12 @@ export default function HomePage() {
             <span lang="bn" className="font-bangla text-[#E6BF70] mr-2">(স্মৃতি)</span>
             · Call Family More · Sarvam Year-End Hackathon
           </p>
-          <div className="flex flex-wrap items-center gap-6 font-code text-[10.5px] tracking-[0.14em] uppercase">
+          <div className="flex flex-wrap items-center gap-5 font-code text-[10.5px] tracking-[0.14em] uppercase">
+            <Link href="/dashboard" className="hover:text-[#F4EFE6] transition-colors">
+              Dashboard
+            </Link>
             <Link href="/open" className="hover:text-[#F4EFE6] transition-colors">
-              Onboarding
+              Join / Setup
             </Link>
             <Link href="/calendar" className="hover:text-[#F4EFE6] transition-colors">
               Calendar
@@ -356,8 +457,8 @@ export default function HomePage() {
             <Link href="/trips" className="hover:text-[#F4EFE6] transition-colors">
               Trips
             </Link>
-            <Link href="/add" className="hover:text-[#F4EFE6] transition-colors">
-              Add Story
+            <Link href="/listen" className="hover:text-[#F4EFE6] transition-colors">
+              Easy Listen
             </Link>
             <Link href="/settings" className="hover:text-[#F4EFE6] transition-colors">
               Settings

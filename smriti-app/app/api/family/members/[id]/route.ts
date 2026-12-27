@@ -9,7 +9,7 @@ import {
   requireFamilyRole,
 } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import type { FamilyMemberRow } from "@/lib/types";
+import { ALL_LANG_CODES, type FamilyMemberRow } from "@/lib/types";
 
 export const runtime = "nodejs";
 
@@ -24,7 +24,7 @@ const UpdateMemberSchema = z.object({
     .optional(),
   is_deceased: z.boolean().optional(),
   hide_contact_from_members: z.boolean().optional(),
-  preferred_lang: z.enum(["en-IN", "bn-IN", "hi-IN"]).optional(),
+  preferred_lang: z.enum(ALL_LANG_CODES).optional(),
   favorite_notes: z.string().trim().max(1000).nullable().optional(),
 });
 

@@ -26,6 +26,7 @@ import type {
 } from "@/lib/types";
 import { EmptyFamilyState } from "./EmptyFamilyState";
 import { FloatingNav } from "./FloatingNav";
+import { PwaGuideModal, usePwaInstall } from "./PwaManager";
 
 interface InviteSummary {
   id: string;
@@ -38,6 +39,7 @@ interface InviteSummary {
 }
 
 export function SettingsClient() {
+  const pwa = usePwaInstall();
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [role, setRole] = useState<FamilyRole>("listener");
   const [isAnon, setIsAnon] = useState(false);
@@ -250,7 +252,7 @@ export function SettingsClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-24 text-[#171A3D]">
+    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
       <FloatingNav tone="editorial" />
       <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
@@ -277,6 +279,36 @@ export function SettingsClient() {
           <div className="mt-10 skeleton-shimmer h-80 rounded-3xl" />
         ) : (
           <div className="mt-8 space-y-6">
+            {/* App Install & Family Reminders */}
+            <section className="archival-card rounded-[28px] p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F26E22]">
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <span>Phone App &amp; Gentle Reminders</span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-[#525878]">
+                    Install Smriti on your home screen, see the visual setup guide, and turn on birthday, remembrance, and family question alerts.
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => pwa.setGuideOpen(true)}
+                    className="rounded-full bg-[#171A3D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C94B1A]"
+                  >
+                    {pwa.isInstalled ? "Open App Guide" : "Install App Guide"}
+                  </button>
+                  <a
+                    href="/dashboard"
+                    className="rounded-full border border-[#171A3D]/20 bg-white px-4 py-2 text-xs font-semibold text-[#171A3D] hover:border-[#C94B1A]"
+                  >
+                    Set Family Helpline
+                  </a>
+                </div>
+              </div>
+            </section>
+
             {/* Email Backup Section (visible to all roles) */}
             <section className="archival-card rounded-[28px] p-6">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F26E22]">
@@ -542,6 +574,15 @@ export function SettingsClient() {
           </div>
         )}
       </main>
+
+      <PwaGuideModal
+        open={pwa.guideOpen}
+        onClose={() => pwa.setGuideOpen(false)}
+        canPromptInstall={pwa.canPromptInstall}
+        onInstallClick={pwa.promptInstall}
+        isIos={pwa.isIos}
+        isInstalled={pwa.isInstalled}
+      />
     </div>
   );
 }

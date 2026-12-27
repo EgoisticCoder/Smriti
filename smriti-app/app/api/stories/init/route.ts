@@ -10,6 +10,8 @@ import {
 import { verifyStorageObjectExists } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
+import { ALL_LANG_CODES } from "@/lib/types";
+
 export const runtime = "nodejs";
 
 const StoryInitSchema = z.object({
@@ -18,8 +20,9 @@ const StoryInitSchema = z.object({
   photo_id: z.string().uuid().nullable().optional(),
   trip_id: z.string().uuid().nullable().optional(),
   duration_ms: z.number().int().min(100).max(30_500).optional(),
-  source_lang: z.enum(["en-IN", "bn-IN", "hi-IN"]).default("en-IN"),
+  source_lang: z.enum(ALL_LANG_CODES).default("en-IN"),
   speaker_member_id: z.string().uuid().optional(),
+  is_ai_audio: z.boolean().default(false),
 });
 
 export async function POST(request: Request) {
@@ -95,6 +98,7 @@ export async function POST(request: Request) {
         transcription_status: "pending",
         tags_status: "pending",
         segments_status: "pending",
+        is_ai_audio: d.is_ai_audio,
         confirmed_at: null,
       })
       .select("*")

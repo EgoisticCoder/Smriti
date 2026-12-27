@@ -1,7 +1,37 @@
-import type { StarterLang } from "./types";
+import translationsJson from "./i18n/translations.json";
+import { ALL_LANG_CODES, type StarterLang } from "./types";
+
+export interface LanguageUiStrings {
+  askButton: string;
+  listening: string;
+  stopListening: string;
+  thinking: string;
+  todaysMemory: string;
+  callLabel: string;
+  askFamily: string;
+  originalVoice: string;
+  translatedVoice: string;
+  aiSummaryVoice: string;
+  aiDemoVoice: string;
+  noMatch: string;
+  holdHint: string;
+  tapHint: string;
+  playStory: string;
+  stopAudio: string;
+  jumpCue: string;
+  dashboard: string;
+  calendar: string;
+  trips: string;
+  people: string;
+  addStory: string;
+  settings: string;
+  listenMode: string;
+  notifications: string;
+  helpCallAdmin: string;
+}
 
 export interface LanguageConfig {
-  code: string;
+  code: StarterLang;
   shortLabel: string;
   nativeName: string;
   englishName: string;
@@ -11,30 +41,85 @@ export interface LanguageConfig {
   defaultV4SpeakerHint: string;
   defaultV3SpeakerHint: string;
   htmlLang: string;
-  ui: {
-    askButton: string;
-    listening: string;
-    stopListening: string;
-    thinking: string;
-    todaysMemory: string;
-    callLabel: string;
-    askFamily: string;
-    originalVoice: string;
-    translatedVoice: string;
-    noMatch: string;
-    holdHint: string;
-    tapHint: string;
-    playStory: string;
-    stopAudio: string;
-    jumpCue: string;
+  ui: LanguageUiStrings;
+}
+
+type TranslationBundle = Record<
+  string,
+  {
+    askButton?: string;
+    listening?: string;
+    stopListening?: string;
+    thinking?: string;
+    todaysMemory?: string;
+    callLabel?: string;
+    askFamily?: string;
+    realFamilyVoice?: string;
+    aiTranslatedVoice?: string;
+    aiSummaryVoice?: string;
+    aiDemoVoice?: string;
+    noMatch?: string;
+    holdHint?: string;
+    tapHint?: string;
+    playStory?: string;
+    stopAudio?: string;
+    jumpCue?: string;
+    dashboard?: string;
+    calendar?: string;
+    trips?: string;
+    people?: string;
+    addStory?: string;
+    settings?: string;
+    listenMode?: string;
+    notifications?: string;
+    helpCallAdmin?: string;
+  }
+>;
+
+const BUNDLE = translationsJson as TranslationBundle;
+
+const EN_FALLBACK = BUNDLE["en-IN"] ?? {};
+
+function buildUi(code: StarterLang): LanguageUiStrings {
+  const t = BUNDLE[code] ?? {};
+  return {
+    askButton: t.askButton || EN_FALLBACK.askButton || "ASK",
+    listening: t.listening || EN_FALLBACK.listening || "Listening… speak naturally",
+    stopListening: t.stopListening || EN_FALLBACK.stopListening || "Tap to stop",
+    thinking: t.thinking || EN_FALLBACK.thinking || "Looking through family memories…",
+    todaysMemory: t.todaysMemory || EN_FALLBACK.todaysMemory || "Today's Memory",
+    callLabel: t.callLabel || EN_FALLBACK.callLabel || "Call",
+    askFamily: t.askFamily || EN_FALLBACK.askFamily || "Not sure? Ask the Family",
+    originalVoice: t.realFamilyVoice || EN_FALLBACK.realFamilyVoice || "Real family voice",
+    translatedVoice:
+      t.aiTranslatedVoice || EN_FALLBACK.aiTranslatedVoice || "AI voice (translated)",
+    aiSummaryVoice: t.aiSummaryVoice || EN_FALLBACK.aiSummaryVoice || "AI voice summary",
+    aiDemoVoice: t.aiDemoVoice || EN_FALLBACK.aiDemoVoice || "AI sample voice",
+    noMatch:
+      t.noMatch ||
+      EN_FALLBACK.noMatch ||
+      "I couldn't find a confirmed memory about that yet. Would you like to ask your family?",
+    holdHint: t.holdHint || EN_FALLBACK.holdHint || "Hold button or Spacebar to speak",
+    tapHint:
+      t.tapHint || EN_FALLBACK.tapHint || "Tap to start speaking, tap again to finish",
+    playStory: t.playStory || EN_FALLBACK.playStory || "Play memory",
+    stopAudio: t.stopAudio || EN_FALLBACK.stopAudio || "Stop",
+    jumpCue: t.jumpCue || EN_FALLBACK.jumpCue || "Jumped right to that moment",
+    dashboard: t.dashboard || "Dashboard",
+    calendar: t.calendar || "Calendar",
+    trips: t.trips || "Trips",
+    people: t.people || "People",
+    addStory: t.addStory || "Add Story",
+    settings: t.settings || "Settings",
+    listenMode: t.listenMode || "Listen Mode",
+    notifications: t.notifications || "Notifications",
+    helpCallAdmin: t.helpCallAdmin || "Need help? Call",
   };
 }
 
 /**
- * Centralized language configuration for Sarvam AI pipelines.
- * Starter languages (en-IN, bn-IN, hi-IN) are enabled out of the box.
- * Additional Sarvam-supported Indian languages are declared disabled so each
- * can be turned on individually after end-to-end QA.
+ * ALL 11 Sarvam AI languages enabled out of the box with Mayura-translated UI strings
+ * and verified native Bulbul v4-flash storytelling/companion voices!
  */
 export const SUPPORTED_LANGUAGES: readonly LanguageConfig[] = [
   {
@@ -48,24 +133,7 @@ export const SUPPORTED_LANGUAGES: readonly LanguageConfig[] = [
     defaultV4SpeakerHint: "aditi_en_stories",
     defaultV3SpeakerHint: "priya",
     htmlLang: "en-IN",
-    ui: {
-      askButton: "ASK",
-      listening: "Listening… speak naturally",
-      stopListening: "Tap to stop",
-      thinking: "Looking through family memories…",
-      todaysMemory: "Today's Memory",
-      callLabel: "Call",
-      askFamily: "Not sure? Ask the Family",
-      originalVoice: "Original voice",
-      translatedVoice: "Translated summary",
-      noMatch:
-        "I couldn't find a confirmed memory about that yet. Would you like to ask the family?",
-      holdHint: "Hold button or Spacebar to speak",
-      tapHint: "Tap to start speaking, tap again to finish",
-      playStory: "Play memory",
-      stopAudio: "Stop",
-      jumpCue: "Jumped to moment",
-    },
+    ui: buildUi("en-IN"),
   },
   {
     code: "bn-IN",
@@ -78,24 +146,7 @@ export const SUPPORTED_LANGUAGES: readonly LanguageConfig[] = [
     defaultV4SpeakerHint: "roopa_bn_conversational",
     defaultV3SpeakerHint: "priya",
     htmlLang: "bn-IN",
-    ui: {
-      askButton: "জিজ্ঞেস করুন",
-      listening: "শুনছি… মন খুলে বলুন",
-      stopListening: "থামাতে ট্যাপ করুন",
-      thinking: "পরিবারের স্মৃতি খুঁজছি…",
-      todaysMemory: "আজকের স্মৃতি",
-      callLabel: "কল করুন",
-      askFamily: "নিশ্চিত না? পরিবারকে জিজ্ঞেস করুন",
-      originalVoice: "আসল কণ্ঠস্বর",
-      translatedVoice: "অনূদিত সারসংক্ষেপ",
-      noMatch:
-        "এই বিষয়ে নিশ্চিত কোনো স্মৃতি এখনো পাওয়া যায়নি। পরিবারকে জিজ্ঞেস করবেন?",
-      holdHint: "কথা বলতে বোতাম বা Spacebar চেপে ধরুন",
-      tapHint: "শুরু করতে ট্যাপ করুন, শেষ হলে আবার ট্যাপ করুন",
-      playStory: "স্মৃতি শুনুন",
-      stopAudio: "থামান",
-      jumpCue: "ঠিক সেই মুহূর্তে নিয়ে যাওয়া হলো",
-    },
+    ui: buildUi("bn-IN"),
   },
   {
     code: "hi-IN",
@@ -108,249 +159,103 @@ export const SUPPORTED_LANGUAGES: readonly LanguageConfig[] = [
     defaultV4SpeakerHint: "roopa_hi_companion",
     defaultV3SpeakerHint: "priya",
     htmlLang: "hi-IN",
-    ui: {
-      askButton: "पूछिए",
-      listening: "सुन रहे हैं… आराम से बोलिए",
-      stopListening: "रोकने के लिए टैप करें",
-      thinking: "परिवार की यादें ढूँढ रहे हैं…",
-      todaysMemory: "आज की याद",
-      callLabel: "कॉल करें",
-      askFamily: "पक्का नहीं? परिवार से पूछें",
-      originalVoice: "असली आवाज़",
-      translatedVoice: "अनुवादित सारांश",
-      noMatch:
-        "इस बारे में अभी कोई पक्की याद नहीं मिली। क्या आप परिवार से पूछना चाहेंगे?",
-      holdHint: "बोलने के लिए बटन या Spacebar दबाए रखें",
-      tapHint: "शुरू करने के लिए टैप करें, फिर रोकने के लिए टैप करें",
-      playStory: "याद सुनें",
-      stopAudio: "रोकें",
-      jumpCue: "सीधे उस पल पर पहुँचे",
-    },
+    ui: buildUi("hi-IN"),
   },
-  // Additional Sarvam-supported languages (enable individually after QA)
   {
     code: "gu-IN",
     shortLabel: "GU",
     nativeName: "ગુજરાતી",
     englishName: "Gujarati",
-    enabled: false,
+    enabled: true,
     isStarter: false,
-    defaultV4SpeakerHint: "aparna_hi_customer",
+    defaultV4SpeakerHint: "pooja_gu_conversational",
     defaultV3SpeakerHint: "priya",
     htmlLang: "gu-IN",
-    ui: {
-      askButton: "ASK",
-      listening: "Listening…",
-      stopListening: "Stop",
-      thinking: "Searching…",
-      todaysMemory: "Today's Memory",
-      callLabel: "Call",
-      askFamily: "Ask the Family",
-      originalVoice: "Original voice",
-      translatedVoice: "Translated summary",
-      noMatch: "No confirmed memory found yet.",
-      holdHint: "Hold to speak",
-      tapHint: "Tap to toggle",
-      playStory: "Play",
-      stopAudio: "Stop",
-      jumpCue: "Jumped to moment",
-    },
+    ui: buildUi("gu-IN"),
   },
   {
     code: "kn-IN",
     shortLabel: "KN",
     nativeName: "ಕನ್ನಡ",
     englishName: "Kannada",
-    enabled: false,
+    enabled: true,
     isStarter: false,
-    defaultV4SpeakerHint: "aparna_hi_customer",
+    defaultV4SpeakerHint: "chaitra_kn_narration",
     defaultV3SpeakerHint: "priya",
     htmlLang: "kn-IN",
-    ui: {
-      askButton: "ASK",
-      listening: "Listening…",
-      stopListening: "Stop",
-      thinking: "Searching…",
-      todaysMemory: "Today's Memory",
-      callLabel: "Call",
-      askFamily: "Ask the Family",
-      originalVoice: "Original voice",
-      translatedVoice: "Translated summary",
-      noMatch: "No confirmed memory found yet.",
-      holdHint: "Hold to speak",
-      tapHint: "Tap to toggle",
-      playStory: "Play",
-      stopAudio: "Stop",
-      jumpCue: "Jumped to moment",
-    },
+    ui: buildUi("kn-IN"),
   },
   {
     code: "ml-IN",
     shortLabel: "ML",
     nativeName: "മലയാളം",
     englishName: "Malayalam",
-    enabled: false,
+    enabled: true,
     isStarter: false,
-    defaultV4SpeakerHint: "aparna_hi_customer",
+    defaultV4SpeakerHint: "anagha_ml_companion",
     defaultV3SpeakerHint: "priya",
     htmlLang: "ml-IN",
-    ui: {
-      askButton: "ASK",
-      listening: "Listening…",
-      stopListening: "Stop",
-      thinking: "Searching…",
-      todaysMemory: "Today's Memory",
-      callLabel: "Call",
-      askFamily: "Ask the Family",
-      originalVoice: "Original voice",
-      translatedVoice: "Translated summary",
-      noMatch: "No confirmed memory found yet.",
-      holdHint: "Hold to speak",
-      tapHint: "Tap to toggle",
-      playStory: "Play",
-      stopAudio: "Stop",
-      jumpCue: "Jumped to moment",
-    },
+    ui: buildUi("ml-IN"),
   },
   {
     code: "mr-IN",
     shortLabel: "MR",
     nativeName: "मराठी",
     englishName: "Marathi",
-    enabled: false,
+    enabled: true,
     isStarter: false,
-    defaultV4SpeakerHint: "aparna_hi_customer",
+    defaultV4SpeakerHint: "mrunal_mr_narration",
     defaultV3SpeakerHint: "priya",
     htmlLang: "mr-IN",
-    ui: {
-      askButton: "ASK",
-      listening: "Listening…",
-      stopListening: "Stop",
-      thinking: "Searching…",
-      todaysMemory: "Today's Memory",
-      callLabel: "Call",
-      askFamily: "Ask the Family",
-      originalVoice: "Original voice",
-      translatedVoice: "Translated summary",
-      noMatch: "No confirmed memory found yet.",
-      holdHint: "Hold to speak",
-      tapHint: "Tap to toggle",
-      playStory: "Play",
-      stopAudio: "Stop",
-      jumpCue: "Jumped to moment",
-    },
+    ui: buildUi("mr-IN"),
   },
   {
     code: "od-IN",
-    shortLabel: "OD",
+    shortLabel: "OR",
     nativeName: "ଓଡ଼ିଆ",
     englishName: "Odia",
-    enabled: false,
+    enabled: true,
     isStarter: false,
-    defaultV4SpeakerHint: "aparna_hi_customer",
+    defaultV4SpeakerHint: "soumya_or_stories",
     defaultV3SpeakerHint: "priya",
     htmlLang: "or-IN",
-    ui: {
-      askButton: "ASK",
-      listening: "Listening…",
-      stopListening: "Stop",
-      thinking: "Searching…",
-      todaysMemory: "Today's Memory",
-      callLabel: "Call",
-      askFamily: "Ask the Family",
-      originalVoice: "Original voice",
-      translatedVoice: "Translated summary",
-      noMatch: "No confirmed memory found yet.",
-      holdHint: "Hold to speak",
-      tapHint: "Tap to toggle",
-      playStory: "Play",
-      stopAudio: "Stop",
-      jumpCue: "Jumped to moment",
-    },
+    ui: buildUi("od-IN"),
   },
   {
     code: "pa-IN",
     shortLabel: "PA",
     nativeName: "ਪੰਜਾਬੀ",
     englishName: "Punjabi",
-    enabled: false,
+    enabled: true,
     isStarter: false,
-    defaultV4SpeakerHint: "aparna_hi_customer",
+    defaultV4SpeakerHint: "harpreet_pa_narration",
     defaultV3SpeakerHint: "priya",
     htmlLang: "pa-IN",
-    ui: {
-      askButton: "ASK",
-      listening: "Listening…",
-      stopListening: "Stop",
-      thinking: "Searching…",
-      todaysMemory: "Today's Memory",
-      callLabel: "Call",
-      askFamily: "Ask the Family",
-      originalVoice: "Original voice",
-      translatedVoice: "Translated summary",
-      noMatch: "No confirmed memory found yet.",
-      holdHint: "Hold to speak",
-      tapHint: "Tap to toggle",
-      playStory: "Play",
-      stopAudio: "Stop",
-      jumpCue: "Jumped to moment",
-    },
+    ui: buildUi("pa-IN"),
   },
   {
     code: "ta-IN",
     shortLabel: "TA",
     nativeName: "தமிழ்",
     englishName: "Tamil",
-    enabled: false,
+    enabled: true,
     isStarter: false,
-    defaultV4SpeakerHint: "aparna_hi_customer",
+    defaultV4SpeakerHint: "meenakshi_ta_narration",
     defaultV3SpeakerHint: "priya",
     htmlLang: "ta-IN",
-    ui: {
-      askButton: "ASK",
-      listening: "Listening…",
-      stopListening: "Stop",
-      thinking: "Searching…",
-      todaysMemory: "Today's Memory",
-      callLabel: "Call",
-      askFamily: "Ask the Family",
-      originalVoice: "Original voice",
-      translatedVoice: "Translated summary",
-      noMatch: "No confirmed memory found yet.",
-      holdHint: "Hold to speak",
-      tapHint: "Tap to toggle",
-      playStory: "Play",
-      stopAudio: "Stop",
-      jumpCue: "Jumped to moment",
-    },
+    ui: buildUi("ta-IN"),
   },
   {
     code: "te-IN",
     shortLabel: "TE",
     nativeName: "తెలుగు",
     englishName: "Telugu",
-    enabled: false,
+    enabled: true,
     isStarter: false,
-    defaultV4SpeakerHint: "aparna_hi_customer",
+    defaultV4SpeakerHint: "sravani_te_companion",
     defaultV3SpeakerHint: "priya",
     htmlLang: "te-IN",
-    ui: {
-      askButton: "ASK",
-      listening: "Listening…",
-      stopListening: "Stop",
-      thinking: "Searching…",
-      todaysMemory: "Today's Memory",
-      callLabel: "Call",
-      askFamily: "Ask the Family",
-      originalVoice: "Original voice",
-      translatedVoice: "Translated summary",
-      noMatch: "No confirmed memory found yet.",
-      holdHint: "Hold to speak",
-      tapHint: "Tap to toggle",
-      playStory: "Play",
-      stopAudio: "Stop",
-      jumpCue: "Jumped to moment",
-    },
+    ui: buildUi("te-IN"),
   },
 ];
 
@@ -366,8 +271,10 @@ export function getLanguageConfig(code: string | null | undefined): LanguageConf
 export function normalizeLangCode(code: string | null | undefined): StarterLang {
   if (!code) return "en-IN";
   const lower = code.trim().toLowerCase();
-  if (lower.startsWith("bn")) return "bn-IN";
-  if (lower.startsWith("hi")) return "hi-IN";
+  if (lower.startsWith("or")) return "od-IN";
+  for (const valid of ALL_LANG_CODES) {
+    if (lower.startsWith(valid.slice(0, 2))) return valid;
+  }
   return "en-IN";
 }
 

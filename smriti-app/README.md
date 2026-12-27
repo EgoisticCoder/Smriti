@@ -18,11 +18,12 @@ Smriti/
 │   └── architecture.jpg       # End-to-end flow & architecture diagram
 ├── landing-page/              # Standalone editorial landing page (3D GSAP walkthrough)
 └── smriti-app/                # Full-stack Next.js App Router voice-first application
-    ├── app/                   # Pages (/, /open, /listen, /calendar, /trips, /add, /people, /settings, /reply/[token]) + 34 Node.js API routes
-    ├── components/            # Landing 3D GSAP theater + sighted editorial UI + accessible /listen + guest /reply
+    ├── app/                   # Pages (/, /open, /dashboard, /listen, /calendar, /trips, /add, /people, /settings, /reply/[token]) + PWA manifest + 39 Node.js API routes
+    ├── components/            # Landing 3D GSAP theater + persistent desktop/mobile nav + PWA guide + notifications + voice onboarding + accessible /listen
     ├── hooks/                 # Shared useAudioRecorder (<=30s, hold/tap, level meter, WebView mic detection)
-    ├── lib/                   # Supabase SSR/server-only admin, auth guards, dHash/EXIF media, earcons, Sarvam adapters
-    ├── supabase/              # Unified hardened SQL migration (001_smriti_unified.sql), config.toml, STORAGE_SETUP.md
+    ├── lib/                   # Supabase SSR/server-only admin, cached auth guards, SWR client cache, 11-language i18n, dHash/EXIF media, earcons, Sarvam adapters
+    ├── public/                # PWA icons (192, 512, maskable, apple-touch-icon) + safe offline service worker (sw.js)
+    ├── supabase/              # Hardened SQL migrations (001_smriti_unified.sql + 002_v2_upgrades.sql), config.toml, STORAGE_SETUP.md
     └── scripts/               # verify-security.ts (17 live JWT checks) + eval-questions.json (20 EN/BN/HI/Hinglish Qs)
 ```
 
@@ -41,8 +42,21 @@ Smriti/
    - Drops Lenis, parallax, backdrop blur, film grain, and pixel fonts completely.
    - High-contrast dark theme (`#0E1126` / `#FFFFFF` / `#FF7A2F`) **plus** Light High-Contrast toggle (`#FFFFFF` / `#11132A`).
    - Oversized touch targets (`min-height: 64px–140px`), `Spacebar` talk & `Esc` stop, **Hold-to-Talk** and **Tap-to-Toggle** modes, `aria-live="polite"` announcements, and synthesized Web Audio earcons unlocked inside user gestures.
-6. **Zero-Login Guest Replies (`/reply/[token]`)**: Single-use 48-hour SHA-256 hashed link (max 3 upload attempts, `410 Gone` on replay/expiry, atomic `consume_reply_token()` RPC). Detects WhatsApp in-app browser mic blocking and guides users to Chrome/Safari.
-7. **Human-Seeded Face Directory & Full ZIP Export**: Works out of the box from human-confirmed tags (`photo_face_tags`), with an optional per-family-isolated embedding worker (`ENABLE_FACE_CLUSTERING=true`) and one-click Co-Admin biometric purge. Full archive downloads directly as a ZIP via `/api/family/export` + `jszip`.
+6. **Family Dashboard, Admin Helpline & Instant Navigation (`/dashboard`)**:
+   - Single aggregated endpoint (`GET /api/dashboard`) + client SWR caching (`lib/client/cache.ts`) + 10s JWT micro-cache eliminate multi-second fetch waits.
+   - Desktop floating pill nav **plus** persistent mobile bottom tab bar (`Home`, `Calendar`, `Add`, `Listen`, `More`) — zero phone back-button traps.
+   - Pending join approvals, unanswered family queries inbox, inline **Accept Invite**, **Combine 2 Stories**, full group members directory with self-edit phone numbers, and an **Admin Helpline number** surfaced inside the dashboard, alerts, and Easy Listen Mode.
+7. **Installable PWA & Real Scheduled Notifications**:
+   - Standalone Web App Manifest (`app/manifest.ts`), custom icons, safe service worker (`public/sw.js`, never caches `/api/*` or signed URLs), iOS Add-to-Home-Screen steps, and an automatic 3-step visual post-download guide.
+   - Live in-app Notification Bell + periodic browser alerts + `POST /api/cron/notifications` scheduler for birthdays, remembrances, unanswered >24h queries, join requests, duplicates, and weekly Sunday family check-ins.
+8. **All 11 Sarvam Indian Languages + Honest AI Voice Labeling**:
+   - Full UI & voice support across **`en-IN`, `bn-IN`, `hi-IN`, `gu-IN`, `kn-IN`, `ml-IN`, `mr-IN`, `od-IN`, `pa-IN`, `ta-IN`, `te-IN`** (plus Hinglish voice input), translated with Sarvam `mayura:v1`.
+   - Every AI-translated playback or sample demo voice is **explicitly badged** (`AI voice (translated)` / `AI sample voice`) — never labeled as a real human recording.
+   - Concise snipped recall returns **only the relevant part** asked about first, with the full story transcript behind a toggle.
+9. **Interactive Voice-Guided Setup (`/open`)**:
+   - Conversational browser voice assistant that asks, fills, reads back for confirmation (*"You said your name is XYZ, is that right?"*), and submits **Create Family** or **Join Family** by voice while never reading invite codes aloud.
+10. **Zero-Login Guest Replies (`/reply/[token]`)**: Single-use 48-hour SHA-256 hashed link (max 3 upload attempts, `410 Gone` on replay/expiry, atomic `consume_reply_token()` RPC). Detects WhatsApp in-app browser mic blocking and guides users to Chrome/Safari.
+11. **Human-Seeded Face Directory & Full ZIP Export**: Works out of the box from human-confirmed tags (`photo_face_tags`), with an optional per-family-isolated embedding worker (`ENABLE_FACE_CLUSTERING=true`) and one-click Co-Admin biometric purge. Full archive downloads directly as a ZIP via `/api/family/export` + `jszip`.
 
 ---
 
@@ -57,11 +71,20 @@ Smriti/
 | **`bulbul:v4-flash`** | 1-line cues, translated summaries, and crisp demo narration MP3s cached privately per family (`audio_cache_stories` deletion cascade) | `POST /text-to-speech` (`pace: 1`, `speech_sample_rate: 24000`, `output_audio_codec: "mp3"`) |
 | **`sarvam-prism`** | Calibrated System-1 grounding gate rejecting unrecorded/hallucinated claims (3.5s timeout fallback) | `POST /v2/systemone` (`noul` probability vs `PRISM_THRESHOLD=0.65`, speaker-attributed context) |
 
-### Verified `bulbul:v4-flash` Voice Personas
-- **English (`en-IN`)**: `aditi_en_stories` (gentle, low & slow storytelling)
-- **Bengali (`bn-IN`)**: `roopa_bn_conversational` (soothing native Bengali voice)
-- **Hindi (`hi-IN`)**: `roopa_hi_companion` (soothing, soft-spoken companion)
-- **Demo Storyteller (Male EN)**: `shubh_en_narration_gentle` (used for Dadu's Puri trip demo story)
+### Verified `bulbul:v4-flash` Voice Personas (All 11 Languages)
+| Language | Code | Native Persona ID |
+| :--- | :--- | :--- |
+| English | `en-IN` | `aditi_en_stories` (Demo male: `shubh_en_narration_gentle`) |
+| Bengali | `bn-IN` | `roopa_bn_conversational` |
+| Hindi | `hi-IN` | `roopa_hi_companion` |
+| Gujarati | `gu-IN` | `pooja_gu_conversational` |
+| Kannada | `kn-IN` | `chaitra_kn_narration` |
+| Malayalam | `ml-IN` | `anagha_ml_companion` |
+| Marathi | `mr-IN` | `mrunal_mr_narration` |
+| Odia | `od-IN` | `soumya_or_stories` |
+| Punjabi | `pa-IN` | `harpreet_pa_narration` |
+| Tamil | `ta-IN` | `meenakshi_ta_narration` |
+| Telugu | `te-IN` | `sravani_te_companion` |
 
 *(Never mix `bulbul:v3` short names like `priya` with `bulbul:v4-flash` persona IDs — Sarvam returns HTTP 400.)*
 
@@ -109,7 +132,7 @@ CRON_SECRET=<generate with: openssl rand -hex 32>
 ```
 
 ### 3. Apply Database Schema & Storage Buckets
-1. Run `supabase/migrations/001_smriti_unified.sql` in the Supabase SQL Editor (or via `supabase db query --remote=<ref> --file supabase/migrations/001_smriti_unified.sql`).
+1. Run `supabase/migrations/001_smriti_unified.sql` and then `supabase/migrations/002_v2_upgrades.sql` in the Supabase SQL Editor (or via `supabase db query --remote=<ref> --file ...`).
 2. Follow `supabase/STORAGE_SETUP.md` to create private buckets `smriti-media` and `smriti-demo-assets` (`public = false`, 10 MB cap, audio/image MIME allowlist) and enable **Anonymous Sign-Ins** (+ Email provider for optional account backup).
 
 ### 4. Start the App
@@ -151,4 +174,6 @@ node --env-file=.env.local --import tsx scripts/verify-security.ts
 
 1. Connect the repository in Vercel.
 2. Add all variables from `.env.example` (setting `NEXT_PUBLIC_SITE_URL` to your Vercel domain and adding that URL to Supabase Auth Redirect URLs).
-3. Configure a daily cron job calling `POST /api/cron/cleanup` with `Authorization: Bearer <CRON_SECRET>`.
+3. Configure scheduled Vercel Cron jobs (with `Authorization: Bearer <CRON_SECRET>`):
+   - Daily cleanup: `POST /api/cron/cleanup`
+   - Birthday, remembrance, unanswered >24h query & weekly check-in reminders: `POST /api/cron/notifications`

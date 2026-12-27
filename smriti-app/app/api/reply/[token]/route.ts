@@ -11,11 +11,13 @@ import {
 } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
+import { ALL_LANG_CODES } from "@/lib/types";
+
 export const runtime = "nodejs";
 
 const SubmitReplySchema = z.object({
   audio_path: z.string().trim().min(5).max(500),
-  source_lang: z.enum(["en-IN", "bn-IN", "hi-IN"]).default("en-IN"),
+  source_lang: z.enum(ALL_LANG_CODES).default("en-IN"),
   duration_ms: z.number().int().min(100).max(30_500).optional(),
 });
 
@@ -155,6 +157,15 @@ export async function POST(
         .update({ duration_ms: parsed.data.duration_ms })
         .eq("id", storyId);
     }
+
+    await admin.from("notifications").insert({
+      family_id: familyId,
+      target_role: null,
+      kind: "reply_received",
+      title: "A family member answered your question!",
+      body: "Tap to listen to their newly recorded voice memory.",
+      action_url: "/listen",
+    });
 
     // Best-effort post-reply transcription & segmenting (never fails the guest's confirmation!)
     try {

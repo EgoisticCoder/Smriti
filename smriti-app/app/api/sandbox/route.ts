@@ -177,6 +177,15 @@ export async function POST(request: Request) {
     const daduMemberId = insertedMembers.find((m) => m.display_name.startsWith("Dadu"))!.id;
     const maMemberId = insertedMembers.find((m) => m.display_name.startsWith("Ma"))!.id;
 
+    // Set family admin helpline contact so members always know who to call for help
+    await admin
+      .from("families")
+      .update({
+        admin_support_name: "Ma (Ananya)",
+        admin_support_phone: "+919800000001",
+      })
+      .eq("id", familyId);
+
     // Seed 2 trips
     const { data: trips, error: tErr } = await admin
       .from("trips")
@@ -371,6 +380,7 @@ export async function POST(request: Request) {
           audio_path: daduAudioPath,
           duration_ms: 16224,
           source_lang: "en-IN",
+          is_ai_audio: true,
           transcript_raw:
             "We boarded the Howrah express just after sunset with two steel tiffin boxes. Oh, we went to the railway station at Kharagpur around midnight just to drink hot ginger chai in clay cups while the fog drifted across platform four.",
           transcript_clean:
@@ -393,6 +403,7 @@ export async function POST(request: Request) {
           audio_path: maAudioPath,
           duration_ms: 13008,
           source_lang: "en-IN",
+          is_ai_audio: true,
           transcript_raw:
             "Baba always swore the tea tasted sweeter near the railway station bookstall. I remember we nearly dropped the mustard puffed rice packet when the whistle blew early and everyone burst out laughing.",
           transcript_clean:
@@ -415,6 +426,7 @@ export async function POST(request: Request) {
           audio_path: pujaAudioPath,
           duration_ms: 6216,
           source_lang: "bn-IN",
+          is_ai_audio: true,
           transcript_raw:
             "সন্ধ্যাবেলা প্রদীপ জ্বালিয়ে ঢাকের আওয়াজ শুনতে শুনতে পুরো উঠোনটা আলোয় ভরে যেত।",
           transcript_clean:
@@ -437,6 +449,7 @@ export async function POST(request: Request) {
           audio_path: kitchenAudioPath,
           duration_ms: 9576,
           source_lang: "hi-IN",
+          is_ai_audio: true,
           transcript_raw:
             "रविवार को सुबह-सुबह नीले डिब्बे से पुरानी सरसों इलिश की रेसिपी निकलती थी, और रसोई में जीरे और सरसों के तेल की खुशबू फैल जाती थी।",
           transcript_clean:
@@ -571,23 +584,51 @@ export async function POST(request: Request) {
     ]);
 
     // Seed gentle remembrance + call topic nudges (no guilt-tripping; no call prompt for deceased!)
-    await admin.from("nudges_log").insert([
-      {
-        family_id: familyId,
-        recipient_member_id: adminMemberId,
-        nudge_type: "remembrance",
-        ref_entity_id: daduMemberId,
-        title: "In loving memory: Dadu's birthday is in 3 days",
-        body: "Listen to his Puri trip midnight chai story — he loved Darjeeling first-flush tea and Sunday Rabindra Sangeet.",
-      },
-      {
-        family_id: familyId,
-        recipient_member_id: adminMemberId,
-        nudge_type: "topic_to_call",
-        ref_entity_id: maMemberId,
-        title: "A warm topic to call Ma about",
-        body: "Ask Ma about the blue recipe tin and the hilsa mustard note from her Sunday kitchen memory.",
-      },
+    await Promise.all([
+      admin.from("nudges_log").insert([
+        {
+          family_id: familyId,
+          recipient_member_id: adminMemberId,
+          nudge_type: "remembrance",
+          ref_entity_id: daduMemberId,
+          title: "In loving memory: Dadu's birthday is in 3 days",
+          body: "Listen to his Puri trip midnight chai story — he loved Darjeeling first-flush tea and Sunday Rabindra Sangeet.",
+        },
+        {
+          family_id: familyId,
+          recipient_member_id: adminMemberId,
+          nudge_type: "topic_to_call",
+          ref_entity_id: maMemberId,
+          title: "A warm topic to call Ma about",
+          body: "Ask Ma about the blue recipe tin and the hilsa mustard note from her Sunday kitchen memory.",
+        },
+      ]),
+      admin.from("notifications").insert([
+        {
+          family_id: familyId,
+          target_role: "contributor",
+          kind: "query_raised",
+          title: "1 family question is waiting for an answer",
+          body: "Ma's blue tin mustard oil recipe question is open — reply or share a 48-hour voice link.",
+          action_url: "/dashboard?tab=queries",
+        },
+        {
+          family_id: familyId,
+          target_role: null,
+          kind: "remembrance",
+          title: "In loving memory: Dadu's birthday in 3 days",
+          body: "Tap to hear the Puri Winter Trip story (AI sample narration in demo mode).",
+          action_url: "/listen",
+        },
+        {
+          family_id: familyId,
+          target_role: null,
+          kind: "support_info",
+          title: "Need help? Call Ma (Ananya)",
+          body: "Family support helpline: +919800000001 (tap to call anytime).",
+          action_url: "tel:+919800000001",
+        },
+      ]),
     ]);
 
     return NextResponse.json(

@@ -127,6 +127,25 @@ export async function POST(request: Request) {
       whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
     }
 
+    const { data: famSupport } = await admin
+      .from("families")
+      .select("admin_support_name, admin_support_phone")
+      .eq("id", viewer.family_id)
+      .maybeSingle();
+
+    await admin.from("notifications").insert({
+      family_id: viewer.family_id,
+      target_role: "contributor",
+      kind: "query_raised",
+      title: `New question from ${viewer.display_name}`,
+      body: `${d.question_text ?? "A voice question was raised."}${
+        famSupport?.admin_support_phone
+          ? ` Need help? Call ${famSupport.admin_support_name || "Admin"} (${famSupport.admin_support_phone}).`
+          : ""
+      }`,
+      action_url: "/dashboard?tab=queries",
+    });
+
     await logAudit(viewer.family_id, user.id, "question_created", "questions", question.id);
 
     return NextResponse.json(

@@ -10,6 +10,8 @@ import {
 import { removeStoragePaths } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
+import { ALL_LANG_CODES } from "@/lib/types";
+
 export const runtime = "nodejs";
 
 const PatchStorySchema = z.object({
@@ -20,7 +22,7 @@ const PatchStorySchema = z.object({
   fuzzy_date: z.string().trim().max(80).nullable().optional(),
   photo_id: z.string().uuid().nullable().optional(),
   trip_id: z.string().uuid().nullable().optional(),
-  source_lang: z.enum(["en-IN", "bn-IN", "hi-IN"]).optional(),
+  source_lang: z.enum(ALL_LANG_CODES).optional(),
 });
 
 export async function PATCH(

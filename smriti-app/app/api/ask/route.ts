@@ -16,12 +16,13 @@ import { translateWithMayura } from "@/lib/sarvam/translate";
 import { synthesizeAndCacheTts } from "@/lib/sarvam/tts";
 import { createSignedReadUrlsBatch } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
-import type {
-  AskMatch,
-  AudioSegmentRow,
-  FamilyMemberRow,
-  PhotoRow,
-  PhotoStoryRow,
+import {
+  ALL_LANG_CODES,
+  type AskMatch,
+  type AudioSegmentRow,
+  type FamilyMemberRow,
+  type PhotoRow,
+  type PhotoStoryRow,
 } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -29,7 +30,7 @@ export const runtime = "nodejs";
 const JsonAskSchema = z.object({
   family_id: z.string().uuid(),
   query_text: z.string().trim().min(1).max(800),
-  target_lang: z.enum(["en-IN", "bn-IN", "hi-IN"]).default("en-IN"),
+  target_lang: z.enum(ALL_LANG_CODES).default("en-IN"),
 });
 
 export async function POST(request: Request) {
@@ -337,14 +338,20 @@ export async function POST(request: Request) {
       }
 
       const transcript = (s.transcript_clean || s.transcript_raw || "").trim();
+      const matchedSnippet = (seg?.text_snippet || draftOneLine || transcript).trim();
       const sameLang = isSameLanguage(s.source_lang, targetLang);
+      const isAiSource = Boolean(s.is_ai_audio);
       let translatedAudioUrl: string | null = null;
-      let audioMode: "original" | "translated" = "original";
+      let audioMode: "original" | "translated" | "ai_demo" = isAiSource
+        ? "ai_demo"
+        : "original";
+      let voiceLabel = isAiSource ? "AI sample voice" : "Real family voice";
 
-      if (!sameLang && transcript) {
+      // When translating to another language, speak ONLY the concise relevant snippet!
+      if (!sameLang && matchedSnippet) {
         try {
           const translated = await translateWithMayura({
-            text: transcript,
+            text: matchedSnippet,
             sourceLang: s.source_lang,
             targetLang,
           });
@@ -356,11 +363,17 @@ export async function POST(request: Request) {
           });
           translatedAudioUrl = tts.signedUrl;
           audioMode = "translated";
+          voiceLabel = "AI voice (translated)";
         } catch (err) {
           console.warn("[smriti:ask-translate-story-warn]", s.id, err);
-          audioMode = "original";
+          audioMode = isAiSource ? "ai_demo" : "original";
+          voiceLabel = isAiSource ? "AI sample voice" : "Real family voice";
         }
       }
+
+      const photoStoryCount = s.photo_id
+        ? stories.filter((other) => other.photo_id === s.photo_id).length
+        : 0;
 
       const isDeceased = member?.is_deceased ?? false;
       const canCall = !isDeceased && Boolean(member?.can_call);
@@ -373,6 +386,7 @@ export async function POST(request: Request) {
         original_audio_url: signedMap.get(s.audio_path) ?? null,
         translated_audio_url: translatedAudioUrl,
         transcript: transcript || null,
+        matched_snippet: matchedSnippet || null,
         source_lang: s.source_lang,
         start_ms: seg?.start_ms ?? 0,
         end_ms: seg?.end_ms ?? (s.duration_ms ?? 15_000),
@@ -381,10 +395,13 @@ export async function POST(request: Request) {
         speaker_name: member?.display_name ?? "Family Member",
         speaker_member_id: member?.id ?? null,
         is_deceased: isDeceased,
+        is_ai_audio: isAiSource,
         can_call: canCall,
         phone_number_if_allowed: canCall ? member?.phone_number ?? null : null,
         audio_mode: audioMode,
+        voice_label: voiceLabel,
         caption: ph?.scene_caption ?? null,
+        photo_story_count: photoStoryCount,
       });
     }
 

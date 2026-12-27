@@ -81,8 +81,21 @@ export const metadata: Metadata = {
     template: "%s · Smriti (স্মৃতি)",
   },
   description:
-    "A voice-first living family memory archive, oral history platform, and relationship-aware calendar built with Sarvam AI.",
+    "A voice-first living family memory album and calendar built with Sarvam AI across 11 Indian languages.",
   applicationName: "Smriti",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
+  appleWebApp: {
+    capable: true,
+    title: "Smriti",
+    statusBarStyle: "default",
+  },
   keywords: [
     "Smriti",
     "family memory archive",

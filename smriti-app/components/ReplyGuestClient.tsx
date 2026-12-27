@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { formatDurationMs } from "@/lib/client/session";
+import { STARTER_LANGUAGES } from "@/lib/languages";
+import type { StarterLang } from "@/lib/types";
 import { BrandMark } from "./BrandMark";
 
 interface ReplyQuestionPayload {
@@ -28,7 +30,7 @@ export function ReplyGuestClient({ token }: { token: string }) {
   const [question, setQuestion] = useState<ReplyQuestionPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [goneMsg, setGoneMsg] = useState<string | null>(null);
-  const [sourceLang, setSourceLang] = useState<"en-IN" | "bn-IN" | "hi-IN">("en-IN");
+  const [sourceLang, setSourceLang] = useState<StarterLang>("en-IN");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -164,14 +166,14 @@ export function ReplyGuestClient({ token }: { token: string }) {
                 Language you&apos;ll speak in
                 <select
                   value={sourceLang}
-                  onChange={(e) =>
-                    setSourceLang(e.target.value as "en-IN" | "bn-IN" | "hi-IN")
-                  }
+                  onChange={(e) => setSourceLang(e.target.value as StarterLang)}
                   className="mt-1 w-full rounded-2xl border border-[#171A3D]/15 bg-[#FAF7F2] px-3 py-2.5 text-sm"
                 >
-                  <option value="en-IN">English / Hinglish</option>
-                  <option value="bn-IN">বাংলা (Bengali)</option>
-                  <option value="hi-IN">हिन्दी (Hindi)</option>
+                  {STARTER_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code}>
+                      {l.nativeName} ({l.englishName})
+                    </option>
+                  ))}
                 </select>
               </label>
 

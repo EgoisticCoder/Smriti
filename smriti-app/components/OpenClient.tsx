@@ -10,23 +10,26 @@ import {
   Copy,
   Headphones,
   KeyRound,
+  LayoutDashboard,
   Loader2,
   Mail,
   Plus,
   Share2,
   UserPlus,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
 import {
+  clearSessionCache,
   ensureAuthSession,
   fetchSessionInfo,
   launchDemoSandbox,
   setStoredFamilyId,
   type SessionInfo,
 } from "@/lib/client/session";
+import { STARTER_LANGUAGES } from "@/lib/languages";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { StarterLang } from "@/lib/types";
 import { FloatingNav } from "./FloatingNav";
+import { VoiceOnboardingGuide } from "./VoiceOnboardingGuide";
 
 interface CreatedInvites {
   family_id: string;
@@ -44,12 +47,12 @@ export function OpenClient() {
 
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [loadingSession, setLoadingSession] = useState(true);
-  const [voiceGuideOn, setVoiceGuideOn] = useState(false);
 
   // Create Family state
   const [familyName, setFamilyName] = useState("");
   const [adminName, setAdminName] = useState("");
-  const [prefLang, setPrefLang] = useState<"en-IN" | "bn-IN" | "hi-IN">("en-IN");
+  const [adminPhone, setAdminPhone] = useState("");
+  const [prefLang, setPrefLang] = useState<StarterLang>("en-IN");
   const [requireApproval, setRequireApproval] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createdResult, setCreatedResult] = useState<CreatedInvites | null>(null);
@@ -60,12 +63,11 @@ export function OpenClient() {
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinMessage, setJoinMessage] = useState<string | null>(null);
 
-  // Email backup state
+  // Email backup
   const [backupEmail, setBackupEmail] = useState("");
   const [backupStatus, setBackupStatus] = useState<string | null>(null);
   const [backupBusy, setBackupBusy] = useState(false);
 
-  // Sandbox / global feedback
   const [sandboxBusy, setSandboxBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -87,39 +89,11 @@ export function OpenClient() {
     };
   }, []);
 
-  // Gentle opt-in Web Speech voice guide (strictly on user click, never speaks codes/passwords!)
-  const toggleVoiceGuide = () => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) {
-      setVoiceGuideOn((v) => !v);
-      return;
-    }
-    if (voiceGuideOn) {
-      window.speechSynthesis.cancel();
-      setVoiceGuideOn(false);
-      return;
-    }
-    setVoiceGuideOn(true);
-    const utter = new SpeechSynthesisUtterance(
-      "Welcome to Smriti. You can create a new private family archive on the left, or join an existing family using an invite link or code on the right. Invite codes are never spoken aloud for your privacy."
-    );
-    utter.lang = "en-IN";
-    utter.rate = 0.94;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utter);
-  };
-
-  const handleCopy = async (text: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      window.setTimeout(() => setCopiedKey(null), 2000);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
-
-  const handleCreateFamily = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitCreate = async (vals: {
+    familyName: string;
+    yourName: string;
+    phone: string;
+  }) => {
     setErrorMsg(null);
     setCreateBusy(true);
     try {
@@ -128,29 +102,30 @@ export function OpenClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          display_name: familyName,
-          member_name: adminName,
+          display_name: vals.familyName,
+          member_name: vals.yourName,
           preferred_lang: prefLang,
           requires_approval: requireApproval,
+          admin_support_phone: vals.phone.trim() || undefined,
         }),
       });
       const payload = await res.json();
-      if (!res.ok) {
-        throw new Error(payload.error || "Could not create family.");
-      }
+      if (!res.ok) throw new Error(payload.error || "Could not create your family.");
+      clearSessionCache();
       setStoredFamilyId(payload.family_id);
       setCreatedResult(payload as CreatedInvites);
-      const updated = await fetchSessionInfo();
+      const updated = await fetchSessionInfo(true);
       setSession(updated);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not create family.");
+      const msg = err instanceof Error ? err.message : "Could not create your family.";
+      setErrorMsg(msg);
+      throw err;
     } finally {
       setCreateBusy(false);
     }
   };
 
-  const handleJoinFamily = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitJoin = async (vals: { yourName: string; inviteCode: string }) => {
     setErrorMsg(null);
     setJoinMessage(null);
     setJoinBusy(true);
@@ -160,33 +135,38 @@ export function OpenClient() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          code: inviteCode,
-          display_name: joinName,
+          code: vals.inviteCode,
+          display_name: vals.yourName,
         }),
       });
       const payload = await res.json();
-      if (!res.ok) {
-        throw new Error(payload.error || "Could not join family.");
-      }
+      if (!res.ok) throw new Error(payload.error || "Could not join family.");
+      clearSessionCache();
       if (payload.status === "pending_approval") {
-        setJoinMessage(
-          payload.message || "Request sent! A Co-Admin will approve your entry shortly."
-        );
+        setJoinMessage("Request sent! Your family admin will approve you soon.");
       } else {
         if (payload.family_id) setStoredFamilyId(payload.family_id);
-        setJoinMessage(
-          payload.status === "already_member"
-            ? "You are already part of this family! Opening your archive…"
-            : "Welcome home! Opening your family archive…"
-        );
-        const updated = await fetchSessionInfo();
+        setJoinMessage("Welcome home! Taking you to your family dashboard…");
+        const updated = await fetchSessionInfo(true);
         setSession(updated);
-        window.setTimeout(() => router.push("/listen"), 900);
+        window.setTimeout(() => router.push("/dashboard"), 800);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not join family.");
+      const msg = err instanceof Error ? err.message : "Could not join family.";
+      setErrorMsg(msg);
+      throw err;
     } finally {
       setJoinBusy(false);
+    }
+  };
+
+  const handleCopy = async (text: string, key: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      window.setTimeout(() => setCopiedKey(null), 2000);
+    } catch {
+      // ignore
     }
   };
 
@@ -198,15 +178,11 @@ export function OpenClient() {
     try {
       const supabase = createSupabaseBrowserClient();
       const { error } = await supabase.auth.updateUser({ email: backupEmail.trim() });
-      if (error) {
-        throw new Error(error.message);
-      }
-      setBackupStatus(
-        "Verification email sent! Confirm the link in your inbox to keep access across devices."
-      );
+      if (error) throw new Error(error.message);
+      setBackupStatus("Check your email inbox to confirm and keep your family access safe.");
       setBackupEmail("");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not link email backup.");
+      setErrorMsg(err instanceof Error ? err.message : "Could not save backup email.");
     } finally {
       setBackupBusy(false);
     }
@@ -217,86 +193,71 @@ export function OpenClient() {
     setSandboxBusy(true);
     try {
       await launchDemoSandbox();
-      router.push("/listen?demo=1");
+      clearSessionCache();
+      router.push("/dashboard");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not start demo sandbox.");
+      setErrorMsg(err instanceof Error ? err.message : "Could not start demo.");
     } finally {
       setSandboxBusy(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-20 text-[#171A3D]">
+    <div className="min-h-screen bg-[#F4EFE6] pb-28 text-[#151624] lg:pb-20">
       <FloatingNav tone="editorial" />
 
-      <main className="mx-auto max-w-5xl px-4 pt-28 sm:px-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
-              Welcome to Smriti
-            </span>
-            <h1 className="font-editorial mt-2 text-4xl font-semibold sm:text-5xl">
-              Open your family archive
-            </h1>
-            <p className="mt-2 max-w-xl text-sm text-[#525878]">
-              Start anonymously in seconds with zero passwords, or join via a private invite code shared by a Co-Admin.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={toggleVoiceGuide}
-            aria-pressed={voiceGuideOn}
-            className={`inline-flex min-h-[54px] shrink-0 items-center justify-center gap-2.5 rounded-full border-2 px-5 py-3 text-sm font-semibold transition ${
-              voiceGuideOn
-                ? "border-[#171A3D] bg-[#171A3D] text-white"
-                : "border-[#F26E22] bg-[#FFF5ED] text-[#B94A0F] hover:bg-[#F26E22] hover:text-white"
-            }`}
-          >
-            {voiceGuideOn ? (
-              <>
-                <VolumeX className="h-5 w-5" aria-hidden="true" />
-                <span>Voice Guide On (Tap to Stop)</span>
-              </>
-            ) : (
-              <>
-                <Volume2 className="h-5 w-5" aria-hidden="true" />
-                <span>Tap to Turn On Voice Guide</span>
-              </>
-            )}
-          </button>
+      <main className="mx-auto max-w-5xl px-4 pt-24 sm:px-6 sm:pt-28">
+        <div>
+          <span className="text-xs font-semibold uppercase tracking-widest text-[#C94B1A]">
+            Get Started
+          </span>
+          <h1 className="font-editorial mt-1.5 text-4xl font-semibold sm:text-5xl">
+            Open your family album
+          </h1>
+          <p className="mt-2 max-w-xl text-sm text-[#4E4B5C]">
+            Start in seconds with no password needed — type below OR let our interactive voice helper fill it out for you.
+          </p>
         </div>
 
-        {/* Error banner */}
+        {/* REAL CONVERSATIONAL VOICE SETUP */}
+        <div className="mt-6">
+          <VoiceOnboardingGuide
+            prefilledCode={prefilledCode}
+            onFillCreate={({ familyName: fn, yourName, phone }) => {
+              if (fn !== undefined) setFamilyName(fn);
+              if (yourName !== undefined) setAdminName(yourName);
+              if (phone !== undefined) setAdminPhone(phone);
+            }}
+            onSubmitCreate={submitCreate}
+            onFillJoin={({ yourName, inviteCode: ic }) => {
+              if (yourName !== undefined) setJoinName(yourName);
+              if (ic !== undefined) setInviteCode(ic);
+            }}
+            onSubmitJoin={submitJoin}
+          />
+        </div>
+
         {errorMsg ? (
-          <div
-            role="alert"
-            className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"
-          >
+          <div role="alert" className="mt-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
             {errorMsg}
           </div>
         ) : null}
 
-        {/* Existing memberships switcher */}
+        {/* Existing Families Switcher */}
         {!loadingSession && session && session.memberships.length > 0 ? (
-          <section className="archival-card mt-8 rounded-3xl p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-editorial text-xl font-semibold">Your family archives</h2>
-              <span className="text-xs text-[#525878]">
-                {session.user.is_anonymous ? "Anonymous session" : session.user.email}
-              </span>
-            </div>
+          <section className="archival-card mt-7 rounded-3xl p-5 sm:p-6">
+            <h2 className="font-editorial text-2xl font-semibold">Your Families</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {session.memberships.map((m) => (
                 <div
                   key={m.family_id}
-                  className="flex items-center justify-between gap-3 rounded-2xl border border-[#171A3D]/10 bg-[#FAF7F2] p-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#151624]/10 bg-[#FAF7F2] p-4"
                 >
                   <div>
-                    <div className="font-semibold text-[#171A3D]">{m.family_name}</div>
-                    <div className="mt-0.5 text-xs text-[#525878]">
-                      Role: <span className="capitalize">{m.role}</span>
-                      {m.is_sandbox ? " · 48h Demo Sandbox" : ""}
+                    <div className="font-semibold">{m.family_name}</div>
+                    <div className="mt-0.5 text-xs capitalize text-[#4E4B5C]">
+                      {m.role}
+                      {m.is_sandbox ? " · Demo Sandbox" : ""}
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -304,21 +265,24 @@ export function OpenClient() {
                       type="button"
                       onClick={() => {
                         setStoredFamilyId(m.family_id);
-                        router.push("/calendar");
+                        clearSessionCache();
+                        router.push("/dashboard");
                       }}
-                      className="rounded-full border border-[#171A3D]/15 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#171A3D] hover:text-white"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#151624] px-3.5 py-1.5 text-xs font-semibold text-white"
                     >
-                      Open
+                      <LayoutDashboard className="h-3.5 w-3.5" />
+                      Dashboard
                     </button>
                     <button
                       type="button"
                       onClick={() => {
                         setStoredFamilyId(m.family_id);
+                        clearSessionCache();
                         router.push("/listen");
                       }}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#F26E22] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#FF8238]"
+                      className="inline-flex items-center gap-1 rounded-full bg-[#C94B1A] px-3.5 py-1.5 text-xs font-semibold text-white"
                     >
-                      <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
+                      <Headphones className="h-3.5 w-3.5" />
                       Listen
                     </button>
                   </div>
@@ -328,42 +292,33 @@ export function OpenClient() {
           </section>
         ) : null}
 
-        {/* Two clear cards */}
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <div className="mt-7 grid gap-6 lg:grid-cols-2">
           {/* Create Family Card */}
           <section className="archival-card rounded-[28px] p-6 sm:p-7">
-            <div className="flex items-center gap-2.5 text-[#F26E22]">
-              <Plus className="h-5 w-5" aria-hidden="true" />
-              <span className="text-xs font-semibold uppercase tracking-wider">
-                Create Family Archive
-              </span>
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C94B1A]">
+              <Plus className="h-4 w-4" />
+              <span>Create a New Family</span>
             </div>
-            <h2 className="font-editorial mt-2 text-2xl font-semibold">
-              Start a new private vault
+            <h2 className="font-editorial mt-2 text-3xl font-semibold">
+              Start a private album
             </h2>
-            <p className="mt-1 text-xs text-[#525878]">
-              You become the founding Co-Admin. We&apos;ll generate separate invite codes for contributors and listen-only elders.
-            </p>
 
             {createdResult ? (
               <div className="mt-5 space-y-4">
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-                  <strong>{createdResult.display_name}</strong> is ready! Copy these one-time invite codes now — we only store SHA-256 hashes on the server.
+                  <strong>{createdResult.display_name}</strong> is ready! Share these invite codes with your family on WhatsApp.
                 </div>
 
                 {(["contributor", "listener"] as const).map((role) => {
                   const inv = createdResult.invites[role];
                   const waHref = `https://wa.me/?text=${encodeURIComponent(inv.share_message)}`;
                   return (
-                    <div
-                      key={role}
-                      className="rounded-2xl border border-[#171A3D]/12 bg-[#FAF7F2] p-4"
-                    >
+                    <div key={role} className="rounded-2xl border border-[#151624]/12 bg-[#FAF7F2] p-4">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase tracking-wider text-[#525878]">
-                          {role} invite code
+                        <span className="text-xs font-semibold uppercase text-[#4E4B5C]">
+                          {role === "listener" ? "Elder Listener code" : "Contributor code"}
                         </span>
-                        <code className="rounded-lg bg-[#171A3D] px-2.5 py-1 text-sm font-bold tracking-wider text-[#F5C451]">
+                        <code className="rounded-lg bg-[#151624] px-2.5 py-1 text-sm font-bold text-[#E6BF70]">
                           {inv.code}
                         </code>
                       </div>
@@ -371,180 +326,182 @@ export function OpenClient() {
                         <button
                           type="button"
                           onClick={() => handleCopy(inv.share_message, role)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#171A3D]/15 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-[#171A3D] hover:text-white"
+                          className="inline-flex items-center gap-1 rounded-full border border-[#151624]/15 bg-white px-3 py-1.5 text-xs font-semibold"
                         >
-                          {copiedKey === role ? (
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
-                          <span>{copiedKey === role ? "Copied!" : "Copy message"}</span>
+                          {copiedKey === role ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                          {copiedKey === role ? "Copied!" : "Copy message"}
                         </button>
                         <a
                           href={waHref}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+                          className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white"
                         >
-                          <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Share on WhatsApp</span>
+                          <Share2 className="h-3.5 w-3.5" />
+                          WhatsApp
                         </a>
                       </div>
                     </div>
                   );
                 })}
 
-                <div className="flex flex-wrap gap-3 pt-2">
+                <div className="flex flex-wrap gap-3">
                   <Link
-                    href="/add"
-                    className="inline-flex items-center gap-2 rounded-full bg-[#F26E22] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#FF8238]"
+                    href="/dashboard"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#C94B1A] px-6 py-3 text-sm font-semibold text-white"
                   >
-                    <span>Add First Memory</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <LayoutDashboard className="h-4 w-4" />
+                    Go to My Dashboard
                   </Link>
                   <Link
-                    href="/calendar"
-                    className="inline-flex items-center rounded-full border border-[#171A3D]/20 px-5 py-2.5 text-sm font-semibold hover:bg-[#171A3D] hover:text-white"
+                    href="/add"
+                    className="inline-flex items-center rounded-full border border-[#151624]/20 px-5 py-3 text-sm font-semibold"
                   >
-                    Go to Calendar
+                    Add First Story
                   </Link>
                 </div>
               </div>
             ) : (
-              <form onSubmit={handleCreateFamily} className="mt-5 space-y-4">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  submitCreate({
+                    familyName,
+                    yourName: adminName,
+                    phone: adminPhone,
+                  }).catch(() => {});
+                }}
+                className="mt-5 space-y-4"
+              >
                 <label className="block">
-                  <span className="text-xs font-medium text-[#525878]">Family name</span>
+                  <span className="text-xs font-medium text-[#4E4B5C]">Family name</span>
                   <input
                     required
                     value={familyName}
                     onChange={(e) => setFamilyName(e.target.value)}
                     placeholder="e.g., The Sen Family"
-                    className="mt-1 w-full rounded-2xl border border-[#171A3D]/15 bg-[#FAF7F2] px-4 py-3 text-sm focus:border-[#F26E22] focus:outline-none"
+                    className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
                   />
                 </label>
                 <label className="block">
-                  <span className="text-xs font-medium text-[#525878]">Your display name</span>
+                  <span className="text-xs font-medium text-[#4E4B5C]">Your name</span>
                   <input
                     required
                     value={adminName}
                     onChange={(e) => setAdminName(e.target.value)}
-                    placeholder="e.g., Riya (Didi)"
-                    className="mt-1 w-full rounded-2xl border border-[#171A3D]/15 bg-[#FAF7F2] px-4 py-3 text-sm focus:border-[#F26E22] focus:outline-none"
+                    placeholder="e.g., Riya"
+                    className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
                   />
                 </label>
                 <label className="block">
-                  <span className="text-xs font-medium text-[#525878]">Preferred language</span>
+                  <span className="text-xs font-medium text-[#4E4B5C]">
+                    Your phone number (optional — shown as the family help line)
+                  </span>
+                  <input
+                    value={adminPhone}
+                    onChange={(e) => setAdminPhone(e.target.value)}
+                    placeholder="+91 98XXXXXXXX"
+                    className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-xs font-medium text-[#4E4B5C]">Language</span>
                   <select
                     value={prefLang}
-                    onChange={(e) =>
-                      setPrefLang(e.target.value as "en-IN" | "bn-IN" | "hi-IN")
-                    }
-                    className="mt-1 w-full rounded-2xl border border-[#171A3D]/15 bg-[#FAF7F2] px-4 py-3 text-sm focus:border-[#F26E22] focus:outline-none"
+                    onChange={(e) => setPrefLang(e.target.value as StarterLang)}
+                    className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
                   >
-                    <option value="en-IN">English (India)</option>
-                    <option value="bn-IN">বাংলা (Bengali)</option>
-                    <option value="hi-IN">हिन्दी (Hindi)</option>
+                    {STARTER_LANGUAGES.map((l) => (
+                      <option key={l.code} value={l.code}>
+                        {l.nativeName} — {l.englishName}
+                      </option>
+                    ))}
                   </select>
                 </label>
-                <label className="flex items-center gap-2.5 text-xs text-[#525878]">
+                <label className="flex items-center gap-2.5 text-xs text-[#4E4B5C]">
                   <input
                     type="checkbox"
                     checked={requireApproval}
                     onChange={(e) => setRequireApproval(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#F26E22]"
+                    className="h-4 w-4 accent-[#C94B1A]"
                   />
-                  <span>Require Co-Admin approval before new members enter</span>
+                  <span>Approve new members before they enter</span>
                 </label>
 
                 <button
                   type="submit"
                   disabled={createBusy}
-                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#171A3D] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#23275E] disabled:opacity-60"
+                  className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#151624] px-5 py-3 text-sm font-semibold text-white hover:bg-[#C94B1A] disabled:opacity-60"
                 >
-                  {createBusy ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                  )}
-                  <span>Create Private Archive</span>
+                  {createBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                  <span>Create Family Album</span>
                 </button>
               </form>
             )}
 
-            <div className="mt-5 border-t border-[#171A3D]/10 pt-4">
-              <button
-                type="button"
-                onClick={handleSandbox}
-                disabled={sandboxBusy}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#F26E22]/35 bg-[#FFF5ED] px-4 py-2.5 text-xs font-semibold text-[#B94A0F] transition hover:bg-[#F26E22] hover:text-white disabled:opacity-60"
-              >
-                {sandboxBusy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                <span>Or launch 48-hour Demo Sandbox</span>
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleSandbox}
+              disabled={sandboxBusy}
+              className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#C94B1A]/35 bg-[#FFF5ED] py-2.5 text-xs font-semibold text-[#A83C12] hover:bg-[#C94B1A] hover:text-white"
+            >
+              {sandboxBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Headphones className="h-3.5 w-3.5" />}
+              <span>Or try the demo family (opens Dashboard)</span>
+            </button>
           </section>
 
           {/* Join Family Card */}
           <section className="archival-card rounded-[28px] p-6 sm:p-7">
-            <div className="flex items-center gap-2.5 text-[#171A3D]">
-              <UserPlus className="h-5 w-5 text-[#F26E22]" aria-hidden="true" />
-              <span className="text-xs font-semibold uppercase tracking-wider">
-                Join Existing Family
-              </span>
+            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#151624]">
+              <UserPlus className="h-4 w-4 text-[#C94B1A]" />
+              <span>Join a Family</span>
             </div>
-            <h2 className="font-editorial mt-2 text-2xl font-semibold">
-              Enter your invite code
+            <h2 className="font-editorial mt-2 text-3xl font-semibold">
+              Use an invite code
             </h2>
-            <p className="mt-1 text-xs text-[#525878]">
-              Received a WhatsApp link or code from a relative? Paste it below. We keep invite codes silent when Voice Guide is on.
+            <p className="mt-1 text-xs text-[#4E4B5C]">
+              Paste the code from your WhatsApp invite. We never read codes aloud for privacy.
             </p>
 
-            <form onSubmit={handleJoinFamily} className="mt-5 space-y-4">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submitJoin({ yourName: joinName, inviteCode }).catch(() => {});
+              }}
+              className="mt-5 space-y-4"
+            >
               <label className="block">
-                <span className="text-xs font-medium text-[#525878]">Invite code</span>
+                <span className="text-xs font-medium text-[#4E4B5C]">Invite code</span>
                 <div className="relative mt-1">
-                  <KeyRound
-                    className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#525878]"
-                    aria-hidden="true"
-                  />
+                  <KeyRound className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#4E4B5C]" />
                   <input
                     required
                     value={inviteCode}
                     onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
                     placeholder="XXXXX-XXXXX"
-                    className="w-full rounded-2xl border border-[#171A3D]/15 bg-[#FAF7F2] py-3 pl-10 pr-4 font-mono text-sm uppercase tracking-wider focus:border-[#F26E22] focus:outline-none"
+                    className="w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] py-3 pl-10 pr-4 font-mono text-sm uppercase tracking-wider"
                   />
                 </div>
               </label>
 
               <label className="block">
-                <span className="text-xs font-medium text-[#525878]">
-                  How should family see your name?
-                </span>
+                <span className="text-xs font-medium text-[#4E4B5C]">Your name</span>
                 <input
                   required
                   value={joinName}
                   onChange={(e) => setJoinName(e.target.value)}
-                  placeholder="e.g., Baba, Mejo Kakima, Arjun"
-                  className="mt-1 w-full rounded-2xl border border-[#171A3D]/15 bg-[#FAF7F2] px-4 py-3 text-sm focus:border-[#F26E22] focus:outline-none"
+                  placeholder="e.g., Baba, Arjun, Masi"
+                  className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
                 />
               </label>
 
               <button
                 type="submit"
                 disabled={joinBusy}
-                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#F26E22] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#FF8238] disabled:opacity-60"
+                className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#C94B1A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#B84014] disabled:opacity-60"
               >
-                {joinBusy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span>Join Family Archive</span>
+                {joinBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                <span>Accept Invite &amp; Join</span>
               </button>
             </form>
 
@@ -556,51 +513,42 @@ export function OpenClient() {
           </section>
         </div>
 
-        {/* Email Backup Prompt Banner for Anonymous Contributors */}
+        {/* Email backup banner */}
         {!loadingSession && session?.user.is_anonymous ? (
-          <section className="mt-8 rounded-3xl border border-[#F5C451]/60 bg-[#FFFBF0] p-6">
-            <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+          <section className="mt-7 rounded-3xl border border-[#E6BF70] bg-[#FFFBF0] p-6">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
               <div className="max-w-xl">
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[#8A6200]">
-                  <AlertTriangle className="h-4 w-4" aria-hidden="true" />
-                  <span>Optional Email Backup</span>
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase text-[#8A6200]">
+                  <AlertTriangle className="h-4 w-4" />
+                  <span>Keep Your Access Safe</span>
                 </div>
-                <h3 className="font-editorial mt-1.5 text-2xl font-semibold text-[#171A3D]">
-                  Protect your anonymous archive session
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#525878]">
-                  Clearing browser storage removes an anonymous session. Linking an email keeps your family role safe across devices.{" "}
-                  <strong>Important:</strong> entering an email already tied to another account swaps you into that account.
+                <p className="mt-1 text-xs leading-relaxed text-[#4E4B5C]">
+                  Add an email so you don&apos;t lose your family album if you clear your browser. (If that email already belongs to another account, it will switch to that account.)
                 </p>
               </div>
-              <form onSubmit={handleBackupEmail} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
+              <form onSubmit={handleBackupEmail} className="flex w-full max-w-md gap-2">
                 <label className="relative flex-1">
-                  <span className="sr-only">Email address for backup</span>
-                  <Mail
-                    className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#525878]"
-                    aria-hidden="true"
-                  />
+                  <span className="sr-only">Backup email</span>
+                  <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#4E4B5C]" />
                   <input
                     type="email"
                     required
                     value={backupEmail}
                     onChange={(e) => setBackupEmail(e.target.value)}
                     placeholder="you@example.com"
-                    className="w-full rounded-full border border-[#171A3D]/20 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-[#F26E22] focus:outline-none"
+                    className="w-full rounded-full border border-[#151624]/20 bg-white py-2.5 pl-10 pr-4 text-sm"
                   />
                 </label>
                 <button
                   type="submit"
                   disabled={backupBusy}
-                  className="inline-flex shrink-0 items-center justify-center rounded-full bg-[#171A3D] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#23275E] disabled:opacity-60"
+                  className="shrink-0 rounded-full bg-[#151624] px-5 py-2.5 text-xs font-semibold text-white"
                 >
-                  {backupBusy ? "Sending…" : "Link Email"}
+                  {backupBusy ? "Saving…" : "Save"}
                 </button>
               </form>
             </div>
-            {backupStatus ? (
-              <p className="mt-3 text-xs font-medium text-emerald-800">{backupStatus}</p>
-            ) : null}
+            {backupStatus ? <p className="mt-2 text-xs font-medium text-emerald-800">{backupStatus}</p> : null}
           </section>
         ) : null}
       </main>

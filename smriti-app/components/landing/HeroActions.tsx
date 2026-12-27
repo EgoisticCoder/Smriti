@@ -154,7 +154,7 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
             {tab === "create" ? (
               <div className="space-y-4 text-[14.5px] leading-relaxed text-[#4E4B5C]">
                 <p>
-                  Begin an isolated family archive with private signed media links, EXIF stripping, multi-voice stories, and Co-Admin invites.
+                  Start a private family album with multiple stories per photo, easy voice-guided setup, birthday reminders, and a family help number.
                 </p>
                 <Link
                   href="/open?mode=create"
@@ -166,7 +166,7 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
             ) : (
               <div className="space-y-4 text-[14.5px] leading-relaxed text-[#4E4B5C]">
                 <p>
-                  Have an invite code or a 48-hour reply link from a relative? Step into your family circle in seconds.
+                  Have an invite code from a relative? Join your family circle by typing or speaking — no complicated signup needed.
                 </p>
                 <Link
                   href="/open?mode=join"

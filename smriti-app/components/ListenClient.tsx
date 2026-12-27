@@ -17,7 +17,11 @@ import {
   HelpCircle,
   Check,
   Copy,
+  Globe,
   Share2,
+  Sparkles,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import {
@@ -53,9 +57,18 @@ export function ListenClient() {
   const [noFamily, setNoFamily] = useState(false);
 
   const [todaysMemory, setTodaysMemory] = useState<TodaysMemory | null>(null);
+  const [supportContact, setSupportContact] = useState<{
+    name: string;
+    phone: string;
+  } | null>(null);
   const [askResult, setAskResult] = useState<AskResponse | null>(null);
   const [activeMatch, setActiveMatch] = useState<AskMatch | null>(null);
-  const [activeAudioBadge, setActiveAudioBadge] = useState<"original" | "translated">("original");
+  const [activeAudioMode, setActiveAudioMode] = useState<
+    "original" | "translated" | "ai_demo"
+  >("original");
+  const [showFullTranscript, setShowFullTranscript] = useState(false);
+  const [combining, setCombining] = useState(false);
+  const [combinedText, setCombinedText] = useState<string | null>(null);
   const [jumpNotice, setJumpNotice] = useState<string | null>(null);
   const [thinking, setThinking] = useState(false);
   const [statusText, setStatusText] = useState("");
@@ -101,6 +114,12 @@ export function ListenClient() {
         if (res.ok) {
           const data = await res.json();
           setTodaysMemory(data.todays_memory ?? null);
+          if (data.family?.admin_support_phone) {
+            setSupportContact({
+              name: data.family.admin_support_name || "Family Admin",
+              phone: data.family.admin_support_phone,
+            });
+          }
         }
         setLoading(false);
       })
@@ -126,13 +145,13 @@ export function ListenClient() {
     async (
       url: string | null,
       startMs: number,
-      badge: "original" | "translated",
+      mode: "original" | "translated" | "ai_demo",
       cueTag?: string | null
     ) => {
       const audio = audioRef.current;
       if (!audio || !url) return;
       await unlockEarcons();
-      setActiveAudioBadge(badge);
+      setActiveAudioMode(mode);
       setJumpNotice(
         startMs > 0
           ? `${langCfg.ui.jumpCue} ${formatDurationMs(startMs)}${cueTag ? ` · ${cueTag}` : ""}`
@@ -167,6 +186,8 @@ export function ListenClient() {
 
       setAskResult(payload);
       setFamilyQSent(null);
+      setShowFullTranscript(false);
+      setCombinedText(null);
 
       if (!payload.found || payload.matches.length === 0) {
         playUnansweredBell();
@@ -188,11 +209,16 @@ export function ListenClient() {
         const targetUrl = useTranslated
           ? first.translated_audio_url
           : first.original_audio_url;
-        // Translated summary starts at 0; original recording jumps directly to start_ms!
+        const nextMode: "original" | "translated" | "ai_demo" = useTranslated
+          ? "translated"
+          : first.is_ai_audio
+            ? "ai_demo"
+            : "original";
+        // Translated snippet starts at 0; original/sample recording jumps directly to start_ms!
         playUrlAt(
           targetUrl,
           useTranslated ? 0 : first.start_ms,
-          useTranslated ? "translated" : "original",
+          nextMode,
           first.matched_tag
         );
       };
@@ -350,6 +376,8 @@ export function ListenClient() {
     await unlockEarcons();
     setActiveMatch(null);
     setAskResult(null);
+    setShowFullTranscript(false);
+    setCombinedText(null);
     setStatusText(
       `${todaysMemory.story.speaker_name}: ${todaysMemory.story.occasion ?? langCfg.ui.todaysMemory}`
     );
@@ -357,9 +385,29 @@ export function ListenClient() {
     playUrlAt(
       todaysMemory.story.audio_url,
       0,
-      "original",
+      todaysMemory.story.is_ai_audio ? "ai_demo" : "original",
       todaysMemory.story.occasion ?? langCfg.ui.todaysMemory
     );
+  };
+
+  const handleCombineActivePhoto = async () => {
+    if (!activeMatch?.photo_id) return;
+    setCombining(true);
+    setErrorText(null);
+    try {
+      const res = await fetch(
+        `/api/photos/${encodeURIComponent(activeMatch.photo_id)}/combine`,
+        { method: "POST" }
+      );
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not combine stories.");
+      setCombinedText(data.summary?.combined_text || null);
+      setStatusText("Combined both family voices into one short story.");
+    } catch (err) {
+      setErrorText(err instanceof Error ? err.message : "Could not combine stories.");
+    } finally {
+      setCombining(false);
+    }
   };
 
   const handleAskTheFamily = async () => {
@@ -424,6 +472,19 @@ export function ListenClient() {
   const displayTranscript = activeMatch
     ? activeMatch.transcript
     : todaysMemory?.story.transcript_clean ?? todaysMemory?.story.transcript_raw ?? null;
+  const displaySnippet = activeMatch
+    ? activeMatch.matched_snippet || askResult?.one_line_answer || displayTranscript
+    : displayTranscript;
+
+  const badgeLabel =
+    activeAudioMode === "translated"
+      ? langCfg.ui.aiSummaryVoice
+      : activeAudioMode === "ai_demo"
+        ? langCfg.ui.aiDemoVoice
+        : langCfg.ui.originalVoice;
+
+  const isRealHumanVoice = activeAudioMode === "original";
+  const quickLangs = STARTER_LANGUAGES.slice(0, 3);
 
   return (
     <div
@@ -439,10 +500,10 @@ export function ListenClient() {
       />
 
       <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-5 px-4 py-6 sm:px-6">
-        {/* Top bar: Exit + EN/BN/HI Switcher + High-Contrast Light/Dark */}
-        <header className="flex flex-wrap items-center justify-between gap-3">
+        {/* Top bar: Dashboard Exit + 11-Language Picker + High-Contrast Light/Dark */}
+        <header className="flex flex-wrap items-center justify-between gap-2.5">
           <Link
-            href="/calendar"
+            href="/dashboard"
             className={`inline-flex min-h-[48px] items-center gap-2 rounded-2xl border-2 px-4 text-base font-semibold ${
               highContrastLight
                 ? "border-[#11132A] bg-white text-[#11132A]"
@@ -450,11 +511,11 @@ export function ListenClient() {
             }`}
           >
             <ArrowLeft className="h-5 w-5" aria-hidden="true" />
-            <span>Home</span>
+            <span>{langCfg.ui.dashboard}</span>
           </Link>
 
-          <div className="flex items-center gap-2" role="group" aria-label="Language switcher">
-            {STARTER_LANGUAGES.map((l) => {
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Language switcher">
+            {quickLangs.map((l) => {
               const selected = lang === l.code;
               return (
                 <button
@@ -462,7 +523,7 @@ export function ListenClient() {
                   type="button"
                   onClick={() => handleLangChange(l.code as StarterLang)}
                   aria-pressed={selected}
-                  className={`min-h-[48px] min-w-[56px] rounded-2xl border-2 px-3 text-base font-bold ${
+                  className={`min-h-[48px] min-w-[48px] rounded-2xl border-2 px-2.5 text-sm font-bold ${
                     selected
                       ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
                       : highContrastLight
@@ -474,6 +535,37 @@ export function ListenClient() {
                 </button>
               );
             })}
+
+            <label className="relative inline-flex items-center">
+              <Globe
+                className={`pointer-events-none absolute left-2.5 h-4 w-4 ${
+                  highContrastLight ? "text-[#11132A]" : "text-white"
+                }`}
+                aria-hidden="true"
+              />
+              <select
+                aria-label="Choose from all 11 Indian languages"
+                value={lang}
+                onChange={(e) => handleLangChange(e.target.value as StarterLang)}
+                className={`min-h-[48px] rounded-2xl border-2 pl-8 pr-3 text-sm font-bold ${
+                  !quickLangs.some((q) => q.code === lang)
+                    ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
+                    : highContrastLight
+                      ? "border-[#11132A] bg-white text-[#11132A]"
+                      : "border-white/35 bg-[#171B3A] text-white"
+                }`}
+              >
+                {STARTER_LANGUAGES.map((l) => (
+                  <option
+                    key={l.code}
+                    value={l.code}
+                    className="bg-[#0E1126] text-white"
+                  >
+                    {l.nativeName}
+                  </option>
+                ))}
+              </select>
+            </label>
 
             <button
               type="button"
@@ -506,8 +598,27 @@ export function ListenClient() {
                 : "border-[#FF7A2F] bg-[#241B18] text-white"
             }`}
           >
-            Demo Sandbox active. Try asking about <strong>&ldquo;railway station chai&rdquo;</strong> or <strong>&ldquo;blue tin recipe&rdquo;</strong>.
+            Demo active (voices in this sample use clearly labeled <strong>AI sample voices</strong>). Try asking about <strong>&ldquo;railway station chai&rdquo;</strong> or <strong>&ldquo;blue tin recipe&rdquo;</strong>.
           </div>
+        ) : null}
+
+        {supportContact ? (
+          <a
+            href={`tel:${supportContact.phone}`}
+            className={`flex min-h-[56px] items-center justify-between gap-3 rounded-2xl border-2 px-4 py-2.5 text-base font-bold ${
+              highContrastLight
+                ? "border-[#065F46] bg-[#ECFDF5] text-[#065F46]"
+                : "border-[#34D399] bg-[#0B2E26] text-white"
+            }`}
+          >
+            <span className="inline-flex items-center gap-2">
+              <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <span>
+                {langCfg.ui.helpCallAdmin}: {supportContact.name}
+              </span>
+            </span>
+            <span className="text-sm underline">{supportContact.phone}</span>
+          </a>
         ) : null}
 
         {/* Live accessible status announcer */}
@@ -690,14 +801,12 @@ export function ListenClient() {
                   )}
                   <span
                     className={`absolute left-3 top-3 rounded-xl px-3 py-1.5 text-sm font-bold ${
-                      activeAudioBadge === "original"
+                      isRealHumanVoice
                         ? "bg-[#0E1126] text-[#F5C451]"
                         : "bg-[#FF7A2F] text-[#0E1126]"
                     }`}
                   >
-                    {activeAudioBadge === "original"
-                      ? langCfg.ui.originalVoice
-                      : langCfg.ui.translatedVoice}
+                    {badgeLabel}
                   </span>
                 </div>
 
@@ -715,8 +824,102 @@ export function ListenClient() {
                     ) : null}
                   </div>
 
-                  {displayTranscript ? (
-                    <p className="text-lg leading-relaxed">{displayTranscript}</p>
+                  {/* Honest explanation when audio is AI-generated or translated */}
+                  {!isRealHumanVoice ? (
+                    <p
+                      className={`rounded-xl border-2 px-3.5 py-2 text-sm font-semibold ${
+                        highContrastLight
+                          ? "border-[#C94B1A] bg-[#FFF5ED] text-[#8C310C]"
+                          : "border-[#FF7A2F] bg-[#2A1914] text-[#FFD4BA]"
+                      }`}
+                    >
+                      {activeAudioMode === "translated"
+                        ? "This playback is an AI-translated voice summarizing the key part in your language."
+                        : "This demo story uses an AI sample voice. Your family’s real uploads always play in their own voice."}
+                    </p>
+                  ) : null}
+
+                  {/* Concise recalled snippet ONLY first; full story behind toggle */}
+                  {displaySnippet ? (
+                    <div className="space-y-2">
+                      <p className="text-lg font-medium leading-relaxed">
+                        {displaySnippet}
+                      </p>
+                      {activeMatch &&
+                      displayTranscript &&
+                      displayTranscript.trim() !== displaySnippet.trim() ? (
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => setShowFullTranscript((v) => !v)}
+                            className={`inline-flex items-center gap-1.5 text-sm font-bold underline ${mutedText}`}
+                          >
+                            {showFullTranscript ? (
+                              <>
+                                <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                                <span>Hide full story text</span>
+                              </>
+                            ) : (
+                              <>
+                                <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                                <span>Show full story text</span>
+                              </>
+                            )}
+                          </button>
+                          {showFullTranscript ? (
+                            <p
+                              className={`mt-2 rounded-2xl border-2 p-3.5 text-base leading-relaxed ${
+                                highContrastLight
+                                  ? "border-[#11132A]/20 bg-white text-[#11132A]"
+                                  : "border-white/20 bg-[#0E1126] text-white"
+                              }`}
+                            >
+                              {displayTranscript}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+
+                  {/* Inline Combine 2 Stories when multiple voices share this photo */}
+                  {activeMatch?.photo_id &&
+                  (activeMatch.photo_story_count ?? 0) >= 2 ? (
+                    <div className="space-y-2">
+                      <button
+                        type="button"
+                        disabled={combining}
+                        onClick={handleCombineActivePhoto}
+                        className={`flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border-2 px-4 text-base font-bold ${
+                          highContrastLight
+                            ? "border-[#11132A] bg-[#FFFBF0] text-[#11132A]"
+                            : "border-[#F5C451] bg-[#242014] text-[#F5C451]"
+                        }`}
+                      >
+                        {combining ? (
+                          <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Sparkles className="h-5 w-5" aria-hidden="true" />
+                        )}
+                        <span>
+                          Combine {activeMatch.photo_story_count} Voices on This Photo
+                        </span>
+                      </button>
+                      {combinedText ? (
+                        <div
+                          className={`rounded-2xl border-2 p-4 text-base leading-relaxed ${
+                            highContrastLight
+                              ? "border-[#C88E1A] bg-[#FFFBF0] text-[#11132A]"
+                              : "border-[#F5C451] bg-[#1B1D34] text-white"
+                          }`}
+                        >
+                          <div className="mb-1 text-xs font-bold uppercase tracking-wide text-[#F5C451]">
+                            AI-combined summary (all voices kept intact)
+                          </div>
+                          <p>{combinedText}</p>
+                        </div>
+                      ) : null}
+                    </div>
                   ) : null}
 
                   {askResult?.topic_to_call && activeCallMember ? (
@@ -754,7 +957,11 @@ export function ListenClient() {
                                 ? activeMatch.translated_audio_url
                                 : activeMatch.original_audio_url,
                               useTrans ? 0 : activeMatch.start_ms,
-                              useTrans ? "translated" : "original",
+                              useTrans
+                                ? "translated"
+                                : activeMatch.is_ai_audio
+                                  ? "ai_demo"
+                                  : "original",
                               activeMatch.matched_tag
                             );
                           } else {
@@ -768,7 +975,7 @@ export function ListenClient() {
                       </button>
                     )}
 
-                    {/* Always allow hearing raw original voice even when translated summary exists */}
+                    {/* Always allow hearing the full source clip even when translated snippet exists */}
                     {activeMatch?.translated_audio_url && activeMatch.original_audio_url ? (
                       <button
                         type="button"
@@ -776,7 +983,7 @@ export function ListenClient() {
                           playUrlAt(
                             activeMatch.original_audio_url,
                             activeMatch.start_ms,
-                            "original",
+                            activeMatch.is_ai_audio ? "ai_demo" : "original",
                             activeMatch.matched_tag
                           )
                         }
@@ -786,7 +993,9 @@ export function ListenClient() {
                             : "border-white text-white"
                         }`}
                       >
-                        {langCfg.ui.originalVoice}
+                        {activeMatch.is_ai_audio
+                          ? langCfg.ui.aiDemoVoice
+                          : langCfg.ui.originalVoice}
                       </button>
                     ) : null}
                   </div>

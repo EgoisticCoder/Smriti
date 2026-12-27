@@ -20,8 +20,8 @@ const ACTS: ActMeta[] = [
     label: "Capture",
     title: "Save a photograph and thirty seconds of voice.",
     summary:
-      "EXIF and GPS are stripped inside the browser before upload. Sarvam transcribes the story and drafts a neutral scene caption—never guessing faces—until a family member confirms it.",
-    badge: "EXIF stripped · Human-confirmed",
+      "Hidden location details are removed on your phone before upload. Smriti writes down your story, flags similar copies so albums stay tidy, and waits for you to confirm before sharing.",
+    badge: "Private photo cleanup · Human-confirmed",
     progressPoint: 0.08,
   },
   {
@@ -29,17 +29,17 @@ const ACTS: ActMeta[] = [
     label: "Ask by voice",
     title: "One calm button. Ask as if calling home.",
     summary:
-      "An elder opens /listen, holds a single large tactile button (or Spacebar), and speaks about a half-remembered day in English, Bengali, Hindi, or Hinglish. Zero reading required.",
-    badge: "Hold Space or tap · EN · BN · HI",
+      "Open Easy Listen Mode, tap one big button (or press Spacebar), and ask about a trip, song, or recipe in any of 11 Indian languages or Hinglish. No tiny menus to hunt through.",
+    badge: "Tap or hold · 11 Indian languages",
     progressPoint: 0.48,
   },
   {
     num: "03",
-    label: "Hear home — or ask",
-    title: "The real recording first. Never a guess.",
+    label: "Hear the exact part",
+    title: "Only the moment you asked for. Never a guess.",
     summary:
-      "Answers strictly from confirmed memories. Plays a one-line cue followed by Baba's original recording (or translates via Bulbul). If nothing matches, it routes gently to the family inbox with a 48h /reply/[token] link.",
-    badge: "Zero guessing · 48h reply link",
+      "Smriti jumps right to the sentence you asked about (and clearly labels AI translations). If two relatives shared stories on one photo, combine them in one tap. Nothing found? It asks your family via a 48-hour voice link.",
+    badge: "Short answers · 48h private reply link",
     progressPoint: 0.9,
   },
 ];
@@ -493,7 +493,7 @@ export function EditorialWalkthrough() {
                           ref={exifStampRef}
                           className="absolute top-3.5 right-3.5 bg-[#121324]/92 text-[#E6BF70] border border-[#E6BF70]/70 px-3 py-1.5 rounded-[2px] font-code text-[9.5px] tracking-[0.16em] uppercase shadow-lg"
                         >
-                          EXIF &amp; GPS Stripped ✓
+                          Location Data Removed ✓
                         </div>
                       </div>
                       <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between font-code text-[9.5px] text-[#4E4B5C] tracking-[0.12em]">
@@ -571,10 +571,10 @@ export function EditorialWalkthrough() {
                       ))}
                     </div>
 
-                    {/* Sleek Dark /listen Elder Device */}
+                    {/* Sleek Dark Easy Listen Mode Device */}
                     <div className="relative rounded-[22px] bg-[#121324] text-[#F4EFE6] p-7 sm:p-8 wt-shadow-night border border-[#F4EFE6]/14">
                       <div className="flex items-center justify-between font-code text-[9.5px] tracking-[0.14em] text-[#ABA8BA] uppercase mb-8">
-                        <span>/listen</span>
+                        <span>Easy Listen</span>
                         <span className="inline-flex items-center gap-1.5 text-[#E6BF70]">
                           <span className="w-1.5 h-1.5 rounded-full bg-[#E56A32] breathe-dot" />
                           Listening
@@ -703,8 +703,8 @@ export function EditorialWalkthrough() {
                         </p>
                       </div>
                       <div className="relative z-10 mt-5 pt-3 border-t border-[#151624]/12 font-code text-[9.5px] text-[#A83C12] flex items-center justify-between">
-                        <span>/reply/[token]</span>
-                        <span className="uppercase">Single-use</span>
+                        <span>Private voice reply link</span>
+                        <span className="uppercase">One-time</span>
                       </div>
                     </div>
                   </div>

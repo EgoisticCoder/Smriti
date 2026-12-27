@@ -14,6 +14,8 @@ import {
 } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
+import { ALL_LANG_CODES } from "@/lib/types";
+
 export const runtime = "nodejs";
 
 const burstLimit = createRateLimiter(10, 60_000);
@@ -21,8 +23,9 @@ const burstLimit = createRateLimiter(10, 60_000);
 const CreateFamilySchema = z.object({
   display_name: z.string().trim().min(2).max(80),
   member_name: z.string().trim().min(1).max(80),
-  preferred_lang: z.enum(["en-IN", "bn-IN", "hi-IN"]).default("en-IN"),
+  preferred_lang: z.enum(ALL_LANG_CODES).default("en-IN"),
   requires_approval: z.boolean().default(false),
+  admin_support_phone: z.string().trim().max(32).optional(),
 });
 
 export async function GET(request: Request) {
@@ -114,6 +117,31 @@ export async function POST(request: Request) {
     }
 
     const familyId = (created as { family_id: string }).family_id;
+    const memberId = (created as { member_id: string }).member_id;
+
+    if (parsed.data.admin_support_phone?.trim()) {
+      await Promise.all([
+        admin
+          .from("families")
+          .update({
+            admin_support_name: parsed.data.member_name,
+            admin_support_phone: parsed.data.admin_support_phone.trim(),
+          })
+          .eq("id", familyId),
+        admin
+          .from("family_members")
+          .update({ phone_number: parsed.data.admin_support_phone.trim() })
+          .eq("id", memberId),
+        admin.from("notifications").insert({
+          family_id: familyId,
+          target_role: null,
+          kind: "support_info",
+          title: `Need help? Call ${parsed.data.member_name}`,
+          body: `Family admin helpline: ${parsed.data.admin_support_phone.trim()}`,
+          action_url: `tel:${parsed.data.admin_support_phone.trim()}`,
+        }),
+      ]);
+    }
     const contributorCode = generateInviteCode();
     const listenerCode = generateInviteCode();
     const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();

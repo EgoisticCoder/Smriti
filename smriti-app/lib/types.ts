@@ -1,6 +1,31 @@
 export type FamilyRole = "admin" | "contributor" | "listener";
 
-export type StarterLang = "en-IN" | "bn-IN" | "hi-IN";
+export type StarterLang =
+  | "en-IN"
+  | "bn-IN"
+  | "hi-IN"
+  | "gu-IN"
+  | "kn-IN"
+  | "ml-IN"
+  | "mr-IN"
+  | "od-IN"
+  | "pa-IN"
+  | "ta-IN"
+  | "te-IN";
+
+export const ALL_LANG_CODES = [
+  "en-IN",
+  "bn-IN",
+  "hi-IN",
+  "gu-IN",
+  "kn-IN",
+  "ml-IN",
+  "mr-IN",
+  "od-IN",
+  "pa-IN",
+  "ta-IN",
+  "te-IN",
+] as const;
 
 export type ProcessingStatus = "pending" | "processing" | "done" | "skipped" | "failed";
 
@@ -22,6 +47,32 @@ export interface FamilyRow {
   is_sandbox: boolean;
   owner_user_id: string | null;
   expires_at: string | null;
+  admin_support_phone: string | null;
+  admin_support_name: string | null;
+  created_at: string;
+}
+
+export type NotificationKind =
+  | "query_raised"
+  | "join_request"
+  | "duplicate_found"
+  | "birthday"
+  | "remembrance"
+  | "story_added"
+  | "support_info"
+  | "gentle_checkin"
+  | "reply_received";
+
+export interface NotificationRow {
+  id: string;
+  family_id: string;
+  recipient_user_id: string | null;
+  target_role: FamilyRole | null;
+  kind: NotificationKind;
+  title: string;
+  body: string;
+  action_url: string | null;
+  read_at: string | null;
   created_at: string;
 }
 
@@ -126,6 +177,7 @@ export interface PhotoStoryRow {
   confirmed_at: string | null;
   confirmed_by: string | null;
   trashed_at: string | null;
+  is_ai_audio?: boolean;
   created_at: string;
 }
 
@@ -241,6 +293,7 @@ export interface AskMatch {
   original_audio_url: string | null;
   translated_audio_url: string | null;
   transcript: string | null;
+  matched_snippet: string | null;
   source_lang: string;
   start_ms: number;
   end_ms: number;
@@ -249,10 +302,13 @@ export interface AskMatch {
   speaker_name: string;
   speaker_member_id: string | null;
   is_deceased: boolean;
+  is_ai_audio: boolean;
   can_call: boolean;
   phone_number_if_allowed: string | null;
-  audio_mode: "original" | "translated";
+  audio_mode: "original" | "translated" | "ai_demo";
+  voice_label: string;
   caption: string | null;
+  photo_story_count?: number;
 }
 
 export interface AskResponse {
