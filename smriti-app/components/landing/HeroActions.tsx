@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
@@ -12,6 +13,7 @@ interface HeroActionsProps {
 
 export function HeroActions({ onStartSandbox }: HeroActionsProps) {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [tab, setTab] = useState<"create" | "join">("create");
   const [busy, setBusy] = useState(false);
@@ -19,13 +21,22 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
     if (!modalOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setModalOpen(false);
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [modalOpen]);
 
   const handleSandboxClick = async () => {
@@ -43,22 +54,133 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
       setErrMsg(
         err instanceof Error
           ? err.message
-          : "Could not start demo sandbox. Please open /open."
+          : "Could not start demo sandbox. Please open My Family."
       );
     } finally {
       setBusy(false);
     }
   };
 
+  const dialog =
+    modalOpen && mounted
+      ? createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6"
+            style={{ backgroundColor: "rgba(12, 13, 24, 0.78)" }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="family-dialog-title"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setModalOpen(false);
+            }}
+          >
+            <div
+              className="relative w-full max-w-md rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] p-7 text-[#151624] sm:p-8"
+              style={{
+                boxShadow: "0 36px 96px -20px rgba(8, 10, 24, 0.65)",
+              }}
+            >
+              <div className="mb-6 flex items-start justify-between gap-4">
+                <div>
+                  <p className="font-code mb-1.5 text-[10px] uppercase tracking-[0.16em] text-[#A83C12]">
+                    Private Family Album
+                  </p>
+                  <h3
+                    id="family-dialog-title"
+                    className="font-editorial text-4xl leading-none text-[#151624]"
+                  >
+                    Open My Family
+                  </h3>
+                </div>
+                <button
+                  ref={closeRef}
+                  type="button"
+                  onClick={() => setModalOpen(false)}
+                  aria-label="Close Open My Family dialog"
+                  className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#151624]/20 bg-white text-lg text-[#151624] transition-colors hover:border-[#C94B1A] hover:text-[#C94B1A]"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div
+                className="mb-6 flex gap-6 border-b border-[#151624]/14"
+                role="tablist"
+                aria-label="Family access options"
+              >
+                {(["create", "join"] as const).map((key) => {
+                  const active = tab === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setTab(key)}
+                      className={`-mb-[1px] cursor-pointer border-b-2 pb-3 text-[14px] font-semibold transition-colors ${
+                        active
+                          ? "border-[#C94B1A] text-[#151624]"
+                          : "border-transparent text-[#4E4B5C] hover:text-[#151624]"
+                      }`}
+                    >
+                      {key === "create" ? "Create Family" : "Join Family"}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {tab === "create" ? (
+                <div className="space-y-4 text-[14.5px] leading-relaxed text-[#4E4B5C]">
+                  <p>
+                    Start a private family album with multiple stories per photo, easy voice-guided setup, birthday reminders, and a family help number.
+                  </p>
+                  <Link
+                    href="/open?mode=create"
+                    onClick={() => setModalOpen(false)}
+                    className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#151624] px-6 py-3.5 text-sm font-semibold text-[#FAF7F2] transition-colors hover:bg-[#C94B1A]"
+                  >
+                    Continue to Create Family →
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-4 text-[14.5px] leading-relaxed text-[#4E4B5C]">
+                  <p>
+                    Have an invite code from a relative? Join your family circle by typing or speaking — no complicated signup needed.
+                  </p>
+                  <Link
+                    href="/open?mode=join"
+                    onClick={() => setModalOpen(false)}
+                    className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#151624] px-6 py-3.5 text-sm font-semibold text-[#FAF7F2] transition-colors hover:bg-[#C94B1A]"
+                  >
+                    Continue to Join Family →
+                  </Link>
+                </div>
+              )}
+
+              <div className="mt-5 border-t border-[#151624]/10 pt-4 text-center">
+                <Link
+                  href="/dashboard"
+                  onClick={() => setModalOpen(false)}
+                  className="text-xs font-semibold text-[#A83C12] hover:underline"
+                >
+                  Already in a family? Open Dashboard →
+                </Link>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
     <>
-      <div className="flex flex-wrap items-center gap-6">
+      <div className="flex flex-wrap items-center gap-5 sm:gap-6">
         <button
           type="button"
           onClick={handleSandboxClick}
           disabled={busy}
           data-sandbox-hook="POST /api/sandbox"
-          className="cta-pill inline-flex items-center gap-3 rounded-full bg-[#C94B1A] hover:bg-[#B84014] px-7 py-3.5 text-[14.5px] font-medium tracking-[0.01em] text-[#FAF7F2] disabled:opacity-70 cursor-pointer"
+          className="cta-pill inline-flex cursor-pointer items-center gap-3 rounded-full bg-[#C94B1A] px-7 py-3.5 text-[14.5px] font-medium tracking-[0.01em] text-[#FAF7F2] hover:bg-[#B84014] disabled:opacity-70"
         >
           {busy ? (
             <>
@@ -76,7 +198,7 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
         <button
           type="button"
           onClick={() => setModalOpen(true)}
-          className="link-editorial text-[14.5px] font-medium text-[#151624] hover:text-[#A83C12] transition-colors cursor-pointer"
+          className="link-editorial cursor-pointer text-[14.5px] font-semibold text-[#151624] transition-colors hover:text-[#A83C12]"
         >
           Open My Family
         </button>
@@ -91,94 +213,7 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
         </p>
       ) : null}
 
-      {modalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#121324]/70 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="family-dialog-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalOpen(false);
-          }}
-        >
-          <div className="dialog-bloom w-full max-w-md bg-[#FAF7F2] text-[#151624] border border-[#151624]/15 rounded-[6px] p-7 sm:p-8 shadow-[0_32px_90px_-24px_rgba(18,19,36,0.55)]">
-            <div className="flex items-start justify-between gap-4 mb-6">
-              <div>
-                <p className="font-code text-[10px] tracking-[0.16em] text-[#A83C12] uppercase mb-1.5">
-                  Private Family Album
-                </p>
-                <h3
-                  id="family-dialog-title"
-                  className="font-editorial text-4xl leading-none text-[#151624]"
-                >
-                  Open My Family
-                </h3>
-              </div>
-              <button
-                ref={closeRef}
-                type="button"
-                onClick={() => setModalOpen(false)}
-                aria-label="Close Open My Family dialog"
-                className="w-9 h-9 rounded-full border border-[#151624]/16 text-[#151624] hover:border-[#C94B1A] hover:text-[#C94B1A] flex items-center justify-center text-lg transition-colors cursor-pointer"
-              >
-                ×
-              </button>
-            </div>
-
-            <div
-              className="flex border-b border-[#151624]/14 mb-6 gap-6"
-              role="tablist"
-              aria-label="Family access options"
-            >
-              {(["create", "join"] as const).map((key) => {
-                const active = tab === key;
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setTab(key)}
-                    className={`pb-3 text-[14px] font-medium border-b-2 -mb-[1px] transition-colors cursor-pointer ${
-                      active
-                        ? "border-[#C94B1A] text-[#151624]"
-                        : "border-transparent text-[#4E4B5C] hover:text-[#151624]"
-                    }`}
-                  >
-                    {key === "create" ? "Create Family" : "Join Family"}
-                  </button>
-                );
-              })}
-            </div>
-
-            {tab === "create" ? (
-              <div className="space-y-4 text-[14.5px] leading-relaxed text-[#4E4B5C]">
-                <p>
-                  Start a private family album with multiple stories per photo, easy voice-guided setup, birthday reminders, and a family help number.
-                </p>
-                <Link
-                  href="/open?mode=create"
-                  className="cta-pill mt-2 w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-6 py-3 text-sm font-medium text-[#FAF7F2]"
-                >
-                  Continue to Create Family →
-                </Link>
-              </div>
-            ) : (
-              <div className="space-y-4 text-[14.5px] leading-relaxed text-[#4E4B5C]">
-                <p>
-                  Have an invite code from a relative? Join your family circle by typing or speaking — no complicated signup needed.
-                </p>
-                <Link
-                  href="/open?mode=join"
-                  className="cta-pill mt-2 w-full inline-flex items-center justify-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-6 py-3 text-sm font-medium text-[#FAF7F2]"
-                >
-                  Continue to Join Family →
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      {dialog}
     </>
   );
 }

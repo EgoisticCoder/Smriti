@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Check,
   Compass,
+  Copy,
   Download,
   Headphones,
   HelpCircle,
@@ -110,7 +111,13 @@ export function DashboardClient() {
   const [joining, setJoining] = useState(false);
 
   // Quick invite create
-  const [freshCode, setFreshCode] = useState<{ code: string; waUrl: string } | null>(null);
+  const [freshCode, setFreshCode] = useState<{
+    code: string;
+    link: string;
+    shareMessage: string;
+    waUrl: string;
+  } | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState<"code" | "msg" | null>(null);
 
   // Combine stories state
   const [combiningId, setCombiningId] = useState<string | null>(null);
@@ -241,8 +248,11 @@ export function DashboardClient() {
     });
     const json = await res.json();
     if (res.ok && json.code) {
+      const link = `https://smriti-sarvam.vercel.app/open?code=${encodeURIComponent(json.code)}`;
       setFreshCode({
         code: json.code,
+        link,
+        shareMessage: json.share_message,
         waUrl: `https://wa.me/?text=${encodeURIComponent(json.share_message)}`,
       });
     }
@@ -805,17 +815,60 @@ export function DashboardClient() {
                       </button>
                     </div>
                     {freshCode ? (
-                      <div className="mt-3 flex items-center justify-between gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-xs">
-                        <code className="font-bold text-[#151624]">{freshCode.code}</code>
-                        <a
-                          href={freshCode.waUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 font-semibold text-white"
-                        >
-                          <Share2 className="h-3 w-3" />
-                          WhatsApp
-                        </a>
+                      <div className="mt-3 overflow-hidden rounded-2xl border border-[#151624]/15 bg-[#FCF9F3]">
+                        <div className="bg-gradient-to-r from-[#1B1E4B] to-[#121436] px-3.5 py-2 text-[11px] font-semibold text-[#E6BF70]">
+                          Smriti · Invite Card Ready
+                        </div>
+                        <div className="space-y-2.5 p-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <code className="rounded-lg bg-[#151624] px-2.5 py-1 text-xs font-bold tracking-wider text-[#E6BF70]">
+                              {freshCode.code}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await navigator.clipboard.writeText(freshCode.code);
+                                setCopiedInvite("code");
+                                setTimeout(() => setCopiedInvite(null), 1800);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#151624]/20 bg-white px-2.5 py-1 text-[11px] font-semibold"
+                            >
+                              {copiedInvite === "code" ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                              {copiedInvite === "code" ? "Copied" : "Copy Code"}
+                            </button>
+                          </div>
+                          <a
+                            href={freshCode.link}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="block truncate rounded-lg border border-[#151624]/10 bg-white px-2.5 py-1.5 text-[11px] text-[#A83C12] underline"
+                          >
+                            {freshCode.link}
+                          </a>
+                          <div className="flex flex-wrap gap-2">
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                await navigator.clipboard.writeText(freshCode.shareMessage);
+                                setCopiedInvite("msg");
+                                setTimeout(() => setCopiedInvite(null), 1800);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#151624]/15 bg-white px-3 py-1 text-[11px] font-semibold"
+                            >
+                              <Copy className="h-3 w-3" />
+                              {copiedInvite === "msg" ? "Copied!" : "Copy Message"}
+                            </button>
+                            <a
+                              href={freshCode.waUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1 text-[11px] font-semibold text-white"
+                            >
+                              <Share2 className="h-3 w-3" />
+                              WhatsApp
+                            </a>
+                          </div>
+                        </div>
                       </div>
                     ) : null}
                   </section>

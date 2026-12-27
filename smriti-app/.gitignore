@@ -26,3 +26,7 @@ yarn-pnpm-debug.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local Sarvam pronunciation check audio output
+scripts/audio-check/
+tmp-audio/

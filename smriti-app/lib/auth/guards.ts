@@ -319,14 +319,26 @@ export function sanitizeInviteMessage(
   role: FamilyRole,
   siteUrl: string
 ): string {
-  const joinUrl = `${siteUrl.replace(/\/$/, "")}/open?code=${encodeURIComponent(code)}`;
+  const cleanBase = siteUrl.replace(/\/$/, "");
+  const joinUrl = `${cleanBase}/open?code=${encodeURIComponent(code)}`;
   const roleDesc =
     role === "listener"
       ? "listen to family stories"
       : role === "contributor"
         ? "add photos and voice memories"
-        : "help manage our family archive";
-  return `You're invited to join the ${familyName} archive on Smriti (স্মৃতি) to ${roleDesc}.\n\nOpen: ${joinUrl}\nOr enter code: ${code}\n\nSpeak once. Hear them forever.`;
+        : "help manage our family album";
+  // Keep URL isolated on its own line with blank lines around it so WhatsApp renders a clickable preview card!
+  return [
+    `You're invited to join *${familyName}* on Smriti (স্মৃতি) to ${roleDesc}.`,
+    "",
+    `Tap to join:`,
+    `${joinUrl}`,
+    "",
+    `Or enter this code:`,
+    `*${code}*`,
+    "",
+    `Speak once. Hear them forever.`,
+  ].join("\n");
 }
 
 export async function logAudit(

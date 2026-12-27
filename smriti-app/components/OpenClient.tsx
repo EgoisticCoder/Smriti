@@ -312,34 +312,65 @@ export function OpenClient() {
                 {(["contributor", "listener"] as const).map((role) => {
                   const inv = createdResult.invites[role];
                   const waHref = `https://wa.me/?text=${encodeURIComponent(inv.share_message)}`;
+                  const joinLink = `https://smriti-sarvam.vercel.app/open?code=${encodeURIComponent(inv.code)}`;
                   return (
-                    <div key={role} className="rounded-2xl border border-[#151624]/12 bg-[#FAF7F2] p-4">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-semibold uppercase text-[#4E4B5C]">
-                          {role === "listener" ? "Elder Listener code" : "Contributor code"}
-                        </span>
-                        <code className="rounded-lg bg-[#151624] px-2.5 py-1 text-sm font-bold text-[#E6BF70]">
-                          {inv.code}
-                        </code>
+                    <div key={role} className="overflow-hidden rounded-2xl border border-[#151624]/15 bg-[#FCF9F3]">
+                      {/* Mini themed share card preview */}
+                      <div className="bg-gradient-to-r from-[#1B1E4B] to-[#121436] px-4 py-3 text-[#FAF7F2]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#E6BF70]">
+                            {role === "listener" ? "Elder Listener Invite" : "Contributor Invite"}
+                          </span>
+                          <span className="font-editorial text-sm">Smriti · স্মৃতি</span>
+                        </div>
+                        <p className="mt-1 text-xs text-[#D0CBE0]">
+                          Join <strong>{createdResult.display_name}</strong>
+                        </p>
                       </div>
-                      <div className="mt-3 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(inv.share_message, role)}
-                          className="inline-flex items-center gap-1 rounded-full border border-[#151624]/15 bg-white px-3 py-1.5 text-xs font-semibold"
-                        >
-                          {copiedKey === role ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                          {copiedKey === role ? "Copied!" : "Copy message"}
-                        </button>
+
+                      <div className="space-y-3 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <code className="rounded-lg bg-[#151624] px-3 py-1.5 text-sm font-bold tracking-wider text-[#E6BF70]">
+                            {inv.code}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(inv.code, `${role}-code`)}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#151624]/20 bg-white px-3 py-1.5 text-xs font-semibold hover:border-[#C94B1A]"
+                          >
+                            {copiedKey === `${role}-code` ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                            {copiedKey === `${role}-code` ? "Code Copied!" : "Copy Code"}
+                          </button>
+                        </div>
+
                         <a
-                          href={waHref}
+                          href={joinLink}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white"
+                          className="block truncate rounded-xl border border-[#151624]/10 bg-white px-3 py-2 text-xs font-medium text-[#A83C12] underline"
                         >
-                          <Share2 className="h-3.5 w-3.5" />
-                          WhatsApp
+                          {joinLink}
                         </a>
+
+                        <div className="flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(inv.share_message, role)}
+                            className="inline-flex items-center gap-1 rounded-full border border-[#151624]/15 bg-white px-3.5 py-1.5 text-xs font-semibold"
+                          >
+                            {copiedKey === role ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                            {copiedKey === role ? "Copied!" : "Copy Message"}
+                          </button>
+                          <a
+                            href={waHref}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white"
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                            Share on WhatsApp
+                          </a>
+                        </div>
                       </div>
                     </div>
                   );

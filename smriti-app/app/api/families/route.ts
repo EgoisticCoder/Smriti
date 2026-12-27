@@ -12,6 +12,7 @@ import {
   sanitizeInviteMessage,
   slugifyFamilyName,
 } from "@/lib/auth/guards";
+import { getPublicSiteUrl } from "@/lib/config/siteUrl";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 import { ALL_LANG_CODES } from "@/lib/types";
@@ -172,7 +173,7 @@ export async function POST(request: Request) {
       throw new HttpError(500, "INVITE_CREATION_FAILED", "Family created, but invite codes failed.");
     }
 
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    const siteUrl = getPublicSiteUrl(request);
 
     return NextResponse.json(
       {

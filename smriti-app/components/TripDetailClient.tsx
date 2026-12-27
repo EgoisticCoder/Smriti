@@ -11,6 +11,7 @@ import {
   Mic,
   Pause,
   Play,
+  QrCode,
   Sparkles,
   Users,
 } from "lucide-react";
@@ -363,22 +364,33 @@ export function TripDetailClient({ tripId }: { tripId: string }) {
                                     {story.source_lang} · {formatDurationMs(story.duration_ms)} ·{" "}
                                     <span
                                       className={
-                                        story.is_ai_audio
+                                        story.is_sample || story.is_ai_audio
                                           ? "font-semibold text-[#C94B1A]"
                                           : "font-semibold text-emerald-700"
                                       }
                                     >
-                                      {story.is_ai_audio ? "AI sample voice" : "Real family voice"}
+                                      {story.is_sample || story.is_ai_audio
+                                        ? "Sample voice"
+                                        : "Original voice"}
                                     </span>
                                   </div>
                                 </div>
                               </div>
 
-                              <button
-                                type="button"
-                                onClick={() => playStory(story, 0, false)}
-                                className="inline-flex items-center gap-1 rounded-full bg-[#171A3D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#F26E22]"
-                              >
+                              <div className="flex items-center gap-1.5">
+                                <Link
+                                  href={`/memory/${story.id}/card`}
+                                  title="Print QR Postcard"
+                                  className="inline-flex items-center gap-1 rounded-full border border-[#171A3D]/15 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#171A3D] hover:border-[#F26E22]"
+                                >
+                                  <QrCode className="h-3 w-3" aria-hidden="true" />
+                                  Card
+                                </Link>
+                                <button
+                                  type="button"
+                                  onClick={() => playStory(story, 0, false)}
+                                  className="inline-flex items-center gap-1 rounded-full bg-[#171A3D] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#F26E22]"
+                                >
                                 {isPlaying ? (
                                   <>
                                     <Pause className="h-3 w-3" aria-hidden="true" />
@@ -390,7 +402,8 @@ export function TripDetailClient({ tripId }: { tripId: string }) {
                                     Play
                                   </>
                                 )}
-                              </button>
+                                </button>
+                              </div>
                             </div>
 
                             {story.transcript_clean || story.transcript_raw ? (

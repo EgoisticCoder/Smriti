@@ -92,7 +92,7 @@ export async function POST(
           mimeType: audioMimeFromPath(story.audio_path),
           languageCode: "auto",
           vocabulary: vocabHints,
-          contextHint: "Short oral family memory recording in Indian English, Bengali, Hindi, or Hinglish.",
+          contextHint: "Short oral family memory recording in an Indian language (English, Bengali, Hindi, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, or Telugu).",
         });
 
         transcriptRaw = result.transcriptRaw || result.text;

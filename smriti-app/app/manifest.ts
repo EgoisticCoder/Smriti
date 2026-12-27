@@ -6,12 +6,12 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Smriti",
     description:
       "Speak once. Hear them forever. Save family stories in 30 seconds and listen to real voices anytime.",
-    start_url: "/dashboard",
+    start_url: "/listen",
     scope: "/",
     display: "standalone",
     orientation: "portrait-primary",
-    background_color: "#F4EFE6",
-    theme_color: "#151624",
+    background_color: "#0E1126",
+    theme_color: "#1B1E4B",
     categories: ["lifestyle", "social", "productivity"],
     icons: [
       {

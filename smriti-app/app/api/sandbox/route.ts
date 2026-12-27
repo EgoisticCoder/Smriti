@@ -122,9 +122,10 @@ export async function POST(request: Request) {
       return u.user.id;
     };
 
-    const [daduUserId, maUserId] = await Promise.all([
+    const [daduUserId, maUserId, riyaUserId] = await Promise.all([
       createSandboxPersonaUser("dadu"),
       createSandboxPersonaUser("ma"),
+      createSandboxPersonaUser("riya"),
     ]);
 
     // Calculate upcoming birthday (3 days from now) for remembrance card demonstration
@@ -167,15 +168,29 @@ export async function POST(request: Request) {
           favorite_notes:
             "Keeps handwritten hilsa mustard recipes in a blue tin and loves brass evening lamps.",
         },
+        {
+          family_id: familyId,
+          user_id: riyaUserId,
+          display_name: "Riya (Granddaughter)",
+          role: "contributor",
+          phone_number: "+919800000002",
+          dob: null,
+          is_deceased: false,
+          hide_contact_from_members: false,
+          preferred_lang: "en-IN",
+          favorite_notes:
+            "Always carried the film camera on family train trips and remembers every chai stop.",
+        },
       ])
       .select("id, display_name");
 
-    if (mErr || !insertedMembers || insertedMembers.length < 2) {
+    if (mErr || !insertedMembers || insertedMembers.length < 3) {
       throw new HttpError(500, "SANDBOX_MEMBERS_FAILED", mErr?.message ?? "Members seed failed.");
     }
 
     const daduMemberId = insertedMembers.find((m) => m.display_name.startsWith("Dadu"))!.id;
     const maMemberId = insertedMembers.find((m) => m.display_name.startsWith("Ma"))!.id;
+    const riyaMemberId = insertedMembers.find((m) => m.display_name.startsWith("Riya"))!.id;
 
     // Set family admin helpline contact so members always know who to call for help
     await admin
@@ -234,13 +249,13 @@ export async function POST(request: Request) {
     void pujaPhotoExists;
     void kitchenPhotoExists;
 
-    const [daduAudioPath, maAudioPath, pujaAudioPath, kitchenAudioPath] = await Promise.all([
+    const [daduAudioPath, maAudioPath, riyaAudioPath, pujaAudioPath, kitchenAudioPath] = await Promise.all([
       seedDemoAudio(
         "demo/dadu-puri-story.mp3",
         `${familyId}/demo/dadu-puri-story.mp3`,
         fallbackWav,
         {
-          text: "We boarded the Howrah express just after sunset with two steel tiffin boxes. Oh, we went to the railway station at Kharagpur around midnight just to drink hot ginger chai in clay cups while fog drifted across platform four.",
+          text: "We boarded the Howrah Express just after sunset with two steel tiffin boxes. Oh, we went to the railway station at Kharagpur around midnight just to drink hot ginger chai in clay cups while fog drifted across platform four.",
           lang: "en-IN",
           speaker: "shubh_en_narration_gentle",
         }
@@ -251,6 +266,16 @@ export async function POST(request: Request) {
         fallbackWav,
         {
           text: "Baba always swore the tea tasted sweeter near the railway station bookstall. I remember we nearly dropped the muri packet when the whistle blew early and everyone burst out laughing.",
+          lang: "en-IN",
+          speaker: "aditi_en_stories",
+        }
+      ),
+      seedDemoAudio(
+        "demo/ma-puri-story.mp3",
+        `${familyId}/demo/riya-puri-story.mp3`,
+        fallbackWav,
+        {
+          text: "From the window seat I watched platform four glow orange in the fog. Dadu handed me half his clay cup of ginger chai and said, never sleep through Kharagpur on the Howrah Express.",
           lang: "en-IN",
           speaker: "aditi_en_stories",
         }
@@ -363,11 +388,12 @@ export async function POST(request: Request) {
     await admin.from("photo_credit_members").insert([
       { photo_id: puriPhotoId, member_id: daduMemberId },
       { photo_id: puriPhotoId, member_id: maMemberId },
+      { photo_id: puriPhotoId, member_id: riyaMemberId },
       { photo_id: pujaPhotoId, member_id: maMemberId },
       { photo_id: kitchenPhotoId, member_id: maMemberId },
     ]);
 
-    // Seed 4 stories — puriPhotoId has 2 independent speakers (multi-perspective!)
+    // Seed 5 stories — puriPhotoId has 3 independent speakers (Dadu, Ma & Riya!)
     const { data: stories, error: sErr } = await admin
       .from("photo_stories")
       .insert([
@@ -381,11 +407,12 @@ export async function POST(request: Request) {
           duration_ms: 16224,
           source_lang: "en-IN",
           is_ai_audio: true,
+          is_sample: true,
           transcript_raw:
-            "We boarded the Howrah express just after sunset with two steel tiffin boxes. Oh, we went to the railway station at Kharagpur around midnight just to drink hot ginger chai in clay cups while the fog drifted across platform four.",
+            "We boarded the Howrah Express just after sunset with two steel tiffin boxes. Oh, we went to the railway station at Kharagpur around midnight just to drink hot ginger chai in clay cups while fog drifted across platform four.",
           transcript_clean:
-            "We boarded the Howrah express just after sunset with two steel tiffin boxes. We stopped at Kharagpur railway station around midnight just to drink hot ginger chai in clay cups while fog drifted across platform four.",
-          people: ["Dadu", "Ma"],
+            "We boarded the Howrah Express just after sunset with two steel tiffin boxes. We stopped at Kharagpur railway station around midnight just to drink hot ginger chai in clay cups while fog drifted across platform four.",
+          people: ["Dadu", "Ma", "Riya"],
           occasion: "Puri Trip",
           fuzzy_date: "December 2023",
           transcription_status: "done",
@@ -404,11 +431,36 @@ export async function POST(request: Request) {
           duration_ms: 13008,
           source_lang: "en-IN",
           is_ai_audio: true,
+          is_sample: true,
           transcript_raw:
-            "Baba always swore the tea tasted sweeter near the railway station bookstall. I remember we nearly dropped the mustard puffed rice packet when the whistle blew early and everyone burst out laughing.",
+            "Baba always swore the tea tasted sweeter near the railway station bookstall. I remember we nearly dropped the muri packet when the whistle blew early and everyone burst out laughing.",
           transcript_clean:
             "Baba always swore the tea tasted sweeter near the railway station bookstall. I remember we nearly dropped the muri packet when the whistle blew early and everyone burst out laughing.",
-          people: ["Dadu", "Ma"],
+          people: ["Dadu", "Ma", "Riya"],
+          occasion: "Puri Trip",
+          fuzzy_date: "December 2023",
+          transcription_status: "done",
+          tags_status: "done",
+          segments_status: "done",
+          confirmed_at: nowIso,
+          confirmed_by: user.id,
+        },
+        {
+          family_id: familyId,
+          photo_id: puriPhotoId,
+          trip_id: puriTripId,
+          speaker_member_id: riyaMemberId,
+          origin: "contributor",
+          audio_path: riyaAudioPath,
+          duration_ms: 13008,
+          source_lang: "en-IN",
+          is_ai_audio: true,
+          is_sample: true,
+          transcript_raw:
+            "From the window seat I watched platform four glow orange in the fog. Dadu handed me half his clay cup of ginger chai and said, never sleep through Kharagpur on the Howrah Express.",
+          transcript_clean:
+            "From the window seat I watched platform four glow orange in the fog. Dadu handed me half his clay cup of ginger chai and said, never sleep through Kharagpur on the Howrah Express.",
+          people: ["Dadu", "Riya"],
           occasion: "Puri Trip",
           fuzzy_date: "December 2023",
           transcription_status: "done",
@@ -427,6 +479,7 @@ export async function POST(request: Request) {
           duration_ms: 6216,
           source_lang: "bn-IN",
           is_ai_audio: true,
+          is_sample: true,
           transcript_raw:
             "সন্ধ্যাবেলা প্রদীপ জ্বালিয়ে ঢাকের আওয়াজ শুনতে শুনতে পুরো উঠোনটা আলোয় ভরে যেত।",
           transcript_clean:
@@ -450,6 +503,7 @@ export async function POST(request: Request) {
           duration_ms: 9576,
           source_lang: "hi-IN",
           is_ai_audio: true,
+          is_sample: true,
           transcript_raw:
             "रविवार को सुबह-सुबह नीले डिब्बे से पुरानी सरसों इलिश की रेसिपी निकलती थी, और रसोई में जीरे और सरसों के तेल की खुशबू फैल जाती थी।",
           transcript_clean:
@@ -466,12 +520,13 @@ export async function POST(request: Request) {
       ])
       .select("id, audio_path");
 
-    if (sErr || !stories || stories.length < 4) {
+    if (sErr || !stories || stories.length < 5) {
       throw new HttpError(500, "SANDBOX_STORIES_FAILED", sErr?.message ?? "Stories seed failed.");
     }
 
     const daduStoryId = stories.find((s) => s.audio_path.includes("dadu-puri"))!.id;
     const maPuriStoryId = stories.find((s) => s.audio_path.includes("ma-puri"))!.id;
+    const riyaPuriStoryId = stories.find((s) => s.audio_path.includes("riya-puri"))!.id;
     const pujaStoryId = stories.find((s) => s.audio_path.includes("puja-courtyard"))!.id;
     const kitchenStoryId = stories.find((s) => s.audio_path.includes("kitchen-story"))!.id;
 
@@ -523,6 +578,17 @@ export async function POST(request: Request) {
       },
       {
         family_id: familyId,
+        story_id: riyaPuriStoryId,
+        start_ms: 0,
+        end_ms: 13008,
+        text_snippet:
+          "From the window seat I watched platform four glow orange in the fog. Dadu handed me half his clay cup of ginger chai.",
+        summary_tag: "Window seat fog & Dadu's chai",
+        keywords: ["riya", "window", "fog", "dadu", "clay", "chai", "kharagpur", "howrah"],
+        timestamp_source: "estimated",
+      },
+      {
+        family_id: familyId,
         story_id: pujaStoryId,
         start_ms: 0,
         end_ms: 6216,
@@ -549,8 +615,8 @@ export async function POST(request: Request) {
       family_id: familyId,
       photo_id: puriPhotoId,
       combined_text:
-        "Dadu remembers boarding the Howrah express after sunset with steel tiffin boxes and stopping at Kharagpur railway station at midnight for ginger chai in clay cups. Ma adds her own smile to the same moment — recalling that Baba swore the tea tasted sweeter near the bookstall, and how everyone laughed when the whistle nearly made them drop the muri packet.",
-      source_story_ids: [daduStoryId, maPuriStoryId],
+        "Dadu remembers boarding the Howrah Express after sunset with steel tiffin boxes and stopping at Kharagpur railway station at midnight for ginger chai in clay cups. Ma smiles at the same photo — recalling Baba swore the tea tasted sweeter near the bookstall and everyone laughing when the whistle nearly spilled the muri packet. Riya adds her window-seat memory of platform four glowing orange in the fog while Dadu shared half his cup with her.",
+      source_story_ids: [daduStoryId, maPuriStoryId, riyaPuriStoryId],
     });
 
     // Seed 1 open demo question
@@ -640,7 +706,7 @@ export async function POST(request: Request) {
         seeded: {
           trips: 2,
           photos: 3,
-          stories: 4,
+          stories: 5,
           deceased_profiles: 1,
           open_questions: 1,
         },

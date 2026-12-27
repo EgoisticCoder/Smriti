@@ -12,12 +12,15 @@ import {
   Loader2,
   MessageSquarePlus,
   Mic,
+  QrCode,
   RotateCcw,
   Share2,
+  Sparkles,
   Square,
   Trash2,
   Upload,
 } from "lucide-react";
+import Link from "next/link";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { fetchSessionInfo, formatDateShort, formatDurationMs } from "@/lib/client/session";
 import { STARTER_LANGUAGES } from "@/lib/languages";
@@ -88,6 +91,16 @@ export function AddStudioClient() {
   const [draftOccasion, setDraftOccasion] = useState("");
   const [draftFuzzyDate, setDraftFuzzyDate] = useState("");
   const [processingNote, setProcessingNote] = useState<string | null>(null);
+  const [largeText, setLargeText] = useState(false);
+
+  // V3: 1 Gentle Follow-Up Question + last confirmed story postcard shortcut
+  const [followUp, setFollowUp] = useState<{
+    storyId: string;
+    photoId: string | null;
+    question: string;
+  } | null>(null);
+  const [followUpBusy, setFollowUpBusy] = useState(false);
+  const [publishedStoryId, setPublishedStoryId] = useState<string | null>(null);
 
   // Questions form
   const [qText, setQText] = useState("");
@@ -124,6 +137,11 @@ export function AddStudioClient() {
   }, []);
 
   useEffect(() => {
+    try {
+      setLargeText(window.localStorage.getItem("smriti_large_text") === "1");
+    } catch {
+      // ignore
+    }
     fetchSessionInfo()
       .then((info) => {
         if (!info?.activeFamilyId) {
@@ -334,10 +352,35 @@ export function AddStudioClient() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not confirm story.");
+      const confirmedId = draftStory.id;
+      const confirmedPhotoId = draftStory.photo_id;
+      setPublishedStoryId(confirmedId);
       setDraftStory(null);
       setProcessedPhoto(null);
-      setStatusMsg("Memory confirmed and now live in Calendar, Trips & Listen Mode!");
+      setStatusMsg("Memory confirmed and now live in Calendar, Trips & Easy Listen Mode!");
       await loadWorkspace(familyId);
+
+      // Fetch 1 gentle follow-up question in the background so blank-mic never happens
+      setFollowUpBusy(true);
+      try {
+        const fuRes = await fetch(`/api/stories/${confirmedId}/follow-up`, {
+          method: "POST",
+        });
+        if (fuRes.ok) {
+          const fuData = await fuRes.json();
+          if (fuData.question) {
+            setFollowUp({
+              storyId: confirmedId,
+              photoId: confirmedPhotoId,
+              question: fuData.question,
+            });
+          }
+        }
+      } catch {
+        // Non-blocking optional prompt
+      } finally {
+        setFollowUpBusy(false);
+      }
     } catch (err) {
       setErrMsg(err instanceof Error ? err.message : "Confirmation failed.");
     } finally {
@@ -422,7 +465,11 @@ export function AddStudioClient() {
   const isEditor = role === "admin" || role === "contributor";
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
+    <div
+      className={`min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20 ${
+        largeText ? "text-[1.12rem]" : ""
+      }`}
+    >
       <FloatingNav tone="editorial" />
       <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -434,7 +481,31 @@ export function AddStudioClient() {
               Add a Photo or Voice Memory
             </h1>
           </div>
-          <div className="flex flex-wrap gap-1.5 rounded-full border border-[#171A3D]/12 bg-white p-1 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setLargeText((prev) => {
+                  const next = !prev;
+                  try {
+                    window.localStorage.setItem("smriti_large_text", next ? "1" : "0");
+                  } catch {
+                    // ignore
+                  }
+                  return next;
+                });
+              }}
+              aria-pressed={largeText}
+              aria-label="Toggle large text"
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-extrabold ${
+                largeText
+                  ? "border-[#171A3D] bg-[#171A3D] text-white"
+                  : "border-[#171A3D]/20 bg-white text-[#171A3D]"
+              }`}
+            >
+              A+
+            </button>
+            <div className="flex flex-wrap gap-1.5 rounded-full border border-[#171A3D]/12 bg-white p-1 shadow-sm">
             {(
               [
                 { id: "studio", label: "Record & Upload" },
@@ -456,6 +527,7 @@ export function AddStudioClient() {
                 {t.label}
               </button>
             ))}
+            </div>
           </div>
         </div>
 
@@ -471,8 +543,62 @@ export function AddStudioClient() {
               </div>
             ) : null}
             {statusMsg ? (
-              <div className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
-                {statusMsg}
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
+                <span>{statusMsg}</span>
+                {publishedStoryId ? (
+                  <Link
+                    href={`/memory/${publishedStoryId}/card`}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#171A3D] px-3.5 py-1.5 text-xs font-semibold text-white"
+                  >
+                    <QrCode className="h-3.5 w-3.5" aria-hidden="true" />
+                    Print QR Postcard
+                  </Link>
+                ) : null}
+              </div>
+            ) : null}
+            {followUpBusy ? (
+              <div className="mt-4 flex items-center gap-2 rounded-2xl border border-[#171A3D]/10 bg-white px-4 py-3 text-xs text-[#525878]">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#F26E22]" />
+                <span>Thinking of one gentle follow-up question…</span>
+              </div>
+            ) : null}
+            {followUp ? (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#F5C451] bg-[#FFFBF0] p-5">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#8A6200]">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>1 Gentle Follow-Up Question</span>
+                  </div>
+                  <p className="font-editorial text-2xl text-[#171A3D]">
+                    &ldquo;{followUp.question}&rdquo;
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab("studio");
+                      if (followUp.photoId) {
+                        setExistingPhotoId(followUp.photoId);
+                        setProcessedPhoto(null);
+                      }
+                      recorder.clearClip();
+                      setFollowUp(null);
+                      setStatusMsg("Recorder attached to the same photo — tap the mic to record your reply!");
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#F26E22] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#FF8238]"
+                  >
+                    <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                    Record Reply
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFollowUp(null)}
+                    className="rounded-full border border-[#171A3D]/20 bg-white px-4 py-2.5 text-xs font-semibold"
+                  >
+                    Dismiss
+                  </button>
+                </div>
               </div>
             ) : null}
             {duplicateAlert ? (
@@ -651,9 +777,10 @@ export function AddStudioClient() {
                           else recorder.startRecording();
                         }
                       }}
-                      onPointerDown={() => {
-                        if (recorder.mode === "hold" && recorder.state !== "recording") {
-                          recorder.startRecording();
+                      onPointerDown={(e) => {
+                        if (recorder.mode === "hold") {
+                          e.preventDefault();
+                          if (recorder.state !== "recording") recorder.startRecording();
                         }
                       }}
                       onPointerUp={() => {
@@ -661,7 +788,14 @@ export function AddStudioClient() {
                           recorder.stopRecording();
                         }
                       }}
-                      className={`flex h-24 w-24 items-center justify-center rounded-full shadow-xl transition ${
+                      onPointerCancel={() => {
+                        if (recorder.mode === "hold" && recorder.state === "recording") {
+                          recorder.stopRecording();
+                        }
+                      }}
+                      className={`flex h-24 w-24 select-none items-center justify-center rounded-full shadow-xl transition ${
+                        recorder.mode === "hold" ? "touch-none" : ""
+                      } ${
                         recorder.state === "recording"
                           ? "scale-105 bg-red-600 ring-8 ring-red-500/30"
                           : "bg-[#F26E22] hover:bg-[#FF8238]"

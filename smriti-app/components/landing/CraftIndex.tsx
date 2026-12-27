@@ -12,7 +12,7 @@ const CAPABILITIES: Array<{
     num: "01",
     name: "Dictate",
     role: "Voice to Text",
-    detail: "Turns short 30-second family stories and spoken questions into clean text across 11 Indian languages and Hinglish.",
+    detail: "Turns short 30-second family stories and spoken questions into clean text across 11 Indian languages.",
   },
   {
     num: "02",
@@ -130,7 +130,7 @@ export function CraftIndex() {
               All 11 Indian languages live today
             </p>
             <p className="text-[13.5px] text-[#ABA8BA]">
-              Hinglish voice questions understood naturally too.
+              Switch languages anytime across both dashboard and Easy Listen Mode.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">

@@ -10,6 +10,7 @@ import {
   logAudit,
   resolveUserFamilyMember,
 } from "@/lib/auth/guards";
+import { getPublicSiteUrl } from "@/lib/config/siteUrl";
 import { verifyStorageObjectExists } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -116,14 +117,16 @@ export async function POST(request: Request) {
         throw new HttpError(500, "REPLY_TOKEN_FAILED", tokErr.message);
       }
 
-      const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(
-        /\/$/,
-        ""
-      );
+      const siteUrl = getPublicSiteUrl(request);
       replyLink = `${siteUrl}/reply/${rawToken}`;
-      const shareText = `We have a quick family memory question for you on Smriti (স্মৃতি)${
-        d.question_text ? `: "${d.question_text}"` : ""
-      }\n\nTap to reply with a 30-second voice note (no login needed, link expires in 48h):\n${replyLink}`;
+      const shareText = [
+        `We have a quick family memory question for you on *Smriti (স্মৃতি)*${
+          d.question_text ? `:\n"${d.question_text}"` : "."
+        }`,
+        "",
+        "Tap to reply with a 30-second voice note (no login needed, expires in 48h):",
+        `${replyLink}`,
+      ].join("\n");
       whatsappShareUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
     }
 

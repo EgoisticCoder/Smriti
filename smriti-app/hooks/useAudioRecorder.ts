@@ -79,6 +79,7 @@ export function useAudioRecorder(
   const analyserRef = useRef<AnalyserNode | null>(null);
   const meterCtxRef = useRef<AudioContext | null>(null);
   const clipUrlRef = useRef<string | null>(null);
+  const cancelRequestedRef = useRef(false);
   const onClipReadyRef = useRef(options.onClipReady);
   onClipReadyRef.current = options.onClipReady;
 
@@ -116,18 +117,25 @@ export function useAudioRecorder(
   }, []);
 
   const stopRecording = useCallback(() => {
+    cancelRequestedRef.current = true;
     const rec = recorderRef.current;
     if (rec && rec.state === "recording") {
       try {
         rec.stop();
+        return;
       } catch {
         stopTracksAndTimers();
         setState("idle");
+        return;
       }
     }
+    // If stop was pressed while getUserMedia was still resolving, clean up immediately
+    stopTracksAndTimers();
+    setState((prev) => (prev === "recording" ? "idle" : prev));
   }, [stopTracksAndTimers]);
 
   const startRecording = useCallback(async () => {
+    cancelRequestedRef.current = false;
     setErrorMessage(null);
     setIsInAppBrowserBlocked(false);
 
@@ -162,6 +170,13 @@ export function useAudioRecorder(
           autoGainControl: true,
         },
       });
+
+      // User released Hold button or tapped Stop before microphone finished opening
+      if (cancelRequestedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        setState("idle");
+        return;
+      }
       streamRef.current = stream;
 
       const { mimeType, extension } = pickSupportedMime();

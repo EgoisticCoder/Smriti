@@ -178,6 +178,8 @@ export interface PhotoStoryRow {
   confirmed_by: string | null;
   trashed_at: string | null;
   is_ai_audio?: boolean;
+  is_sample?: boolean;
+  follow_up_question?: string | null;
   created_at: string;
 }
 
@@ -303,12 +305,28 @@ export interface AskMatch {
   speaker_member_id: string | null;
   is_deceased: boolean;
   is_ai_audio: boolean;
+  is_sample: boolean;
   can_call: boolean;
   phone_number_if_allowed: string | null;
-  audio_mode: "original" | "translated" | "ai_demo";
-  voice_label: string;
+  audio_mode: "original" | "translated" | "sample";
+  voice_label: "Original voice" | "Sample voice" | "Translated voice";
   caption: string | null;
   photo_story_count?: number;
+}
+
+export interface ShareCardPayload {
+  story_id: string;
+  photo_url: string | null;
+  audio_url: string | null;
+  quote: string;
+  speaker_name: string;
+  fuzzy_date: string | null;
+  occasion: string | null;
+  is_sample: boolean;
+  voice_label: "Original voice" | "Sample voice";
+  source_lang: string;
+  duration_ms: number | null;
+  expires_at: string;
 }
 
 export interface AskResponse {

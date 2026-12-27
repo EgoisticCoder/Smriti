@@ -153,8 +153,8 @@ export function PeopleClient() {
               People &amp; Remembrance
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-[#525878]">
-              See everyone in your family group, add phone numbers for one-tap calling, and browse photos by person. Automatic face grouping is currently{" "}
-              <strong>{clusteringEnabled ? "turned on" : "turned off"}</strong>.
+              See everyone in your family group, add phone numbers for one-tap calling, and browse photos by person.
+              {clusteringEnabled ? " Automatic face grouping is turned on for this family." : ""}
             </p>
           </div>
         </div>

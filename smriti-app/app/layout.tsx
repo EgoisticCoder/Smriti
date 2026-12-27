@@ -76,6 +76,12 @@ const silkscreen = Silkscreen({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL &&
+      !/^https?:\/\/(localhost|127\.0\.0\.1)/i.test(process.env.NEXT_PUBLIC_SITE_URL)
+      ? process.env.NEXT_PUBLIC_SITE_URL
+      : "https://smriti-sarvam.vercel.app"
+  ),
   title: {
     default: "Smriti (স্মৃতি) — Speak once. Hear them forever.",
     template: "%s · Smriti (স্মৃতি)",

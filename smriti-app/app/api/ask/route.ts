@@ -340,12 +340,14 @@ export async function POST(request: Request) {
       const transcript = (s.transcript_clean || s.transcript_raw || "").trim();
       const matchedSnippet = (seg?.text_snippet || draftOneLine || transcript).trim();
       const sameLang = isSameLanguage(s.source_lang, targetLang);
-      const isAiSource = Boolean(s.is_ai_audio);
+      const isSample = Boolean(s.is_sample || s.is_ai_audio);
       let translatedAudioUrl: string | null = null;
-      let audioMode: "original" | "translated" | "ai_demo" = isAiSource
-        ? "ai_demo"
+      let audioMode: "original" | "translated" | "sample" = isSample
+        ? "sample"
         : "original";
-      let voiceLabel = isAiSource ? "AI sample voice" : "Real family voice";
+      let voiceLabel: "Original voice" | "Sample voice" | "Translated voice" = isSample
+        ? "Sample voice"
+        : "Original voice";
 
       // When translating to another language, speak ONLY the concise relevant snippet!
       if (!sameLang && matchedSnippet) {
@@ -363,11 +365,11 @@ export async function POST(request: Request) {
           });
           translatedAudioUrl = tts.signedUrl;
           audioMode = "translated";
-          voiceLabel = "AI voice (translated)";
+          voiceLabel = "Translated voice";
         } catch (err) {
           console.warn("[smriti:ask-translate-story-warn]", s.id, err);
-          audioMode = isAiSource ? "ai_demo" : "original";
-          voiceLabel = isAiSource ? "AI sample voice" : "Real family voice";
+          audioMode = isSample ? "sample" : "original";
+          voiceLabel = isSample ? "Sample voice" : "Original voice";
         }
       }
 
@@ -395,7 +397,8 @@ export async function POST(request: Request) {
         speaker_name: member?.display_name ?? "Family Member",
         speaker_member_id: member?.id ?? null,
         is_deceased: isDeceased,
-        is_ai_audio: isAiSource,
+        is_ai_audio: isSample,
+        is_sample: isSample,
         can_call: canCall,
         phone_number_if_allowed: canCall ? member?.phone_number ?? null : null,
         audio_mode: audioMode,

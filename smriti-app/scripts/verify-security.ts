@@ -187,9 +187,23 @@ async function main() {
     assert(crossApi.status === 403, `Cross-family GET /api/memories -> 403 (got ${crossApi.status})`);
 
     // 4. Secret tables blocked directly for authenticated JWT
-    for (const tbl of ["family_invites", "question_reply_tokens", "usage_counters"]) {
+    for (const tbl of [
+      "family_invites",
+      "question_reply_tokens",
+      "memory_share_tokens",
+      "usage_counters",
+    ]) {
       const { error: secErr } = await clientB.from(tbl).select("*").limit(1);
       assert(Boolean(secErr), `Direct SELECT on secret table '${tbl}' denied`);
+    }
+
+    // Cross-family isolation on audio_cache and questions
+    for (const tbl of ["audio_cache", "questions"]) {
+      const { data: rows } = await clientB
+        .from(tbl)
+        .select("id")
+        .eq("family_id", famA.family_id);
+      assert((rows ?? []).length === 0, `RLS cross-family '${tbl}' query returned 0 rows`);
     }
 
     // 5. Listener role receives 403 on write/admin routes
@@ -218,7 +232,57 @@ async function main() {
     });
     assert(listenerExport.status === 403, `Listener GET /api/family/export -> 403`);
 
-    // 6. Concurrent single-use reply token race -> only 1 succeeds, replay returns 410 Gone
+    // 6. V3 QR share-card role guard + mint + revoke -> 410 Gone
+    const { data: shareStory } = await admin
+      .from("photo_stories")
+      .insert({
+        family_id: famA.family_id,
+        audio_path: `${famA.family_id}/story/verify-share.wav`,
+        source_lang: "en-IN",
+        transcript_clean: "Howrah Express station chai memory.",
+        is_sample: true,
+        confirmed_at: new Date().toISOString(),
+      })
+      .select("id")
+      .single();
+
+    const listenerShare = await fetch(
+      `${SITE_URL}/api/memories/${shareStory!.id}/share-card`,
+      { method: "POST", headers: { Authorization: `Bearer ${listenerA.jwt}` } }
+    );
+    assert(listenerShare.status === 403, `Listener POST share-card -> 403`);
+
+    const listenerFollowUp = await fetch(
+      `${SITE_URL}/api/stories/${shareStory!.id}/follow-up`,
+      { method: "POST", headers: { Authorization: `Bearer ${listenerA.jwt}` } }
+    );
+    assert(listenerFollowUp.status === 403, `Listener POST follow-up -> 403`);
+
+    const adminShareRes = await fetch(
+      `${SITE_URL}/api/memories/${shareStory!.id}/share-card`,
+      { method: "POST", headers: { Authorization: `Bearer ${userA.jwt}` } }
+    );
+    const adminShare = (await adminShareRes.json()) as { share_url: string };
+    assert(adminShareRes.status === 201 && Boolean(adminShare.share_url), `Admin POST share-card -> 201`);
+    const shareToken = adminShare.share_url.split("/share/")[1]!;
+
+    const liveShareGet = await fetch(`${SITE_URL}/api/share/${shareToken}`);
+    const liveShareJson = (await liveShareGet.json()) as { voice_label?: string };
+    assert(
+      liveShareGet.status === 200 && liveShareJson.voice_label === "Sample voice",
+      `GET active share token -> 200 Sample voice`
+    );
+
+    const revokeShare = await fetch(
+      `${SITE_URL}/api/memories/${shareStory!.id}/share-card`,
+      { method: "DELETE", headers: { Authorization: `Bearer ${userA.jwt}` } }
+    );
+    assert(revokeShare.status === 200, `DELETE share-card revoked -> 200`);
+
+    const revokedGet = await fetch(`${SITE_URL}/api/share/${shareToken}`);
+    assert(revokedGet.status === 410, `GET revoked QR share token -> 410 Gone`);
+
+    // 7. Concurrent single-use reply token race -> only 1 succeeds, replay returns 410 Gone
     const qRes = await fetch(`${SITE_URL}/api/questions`, {
       method: "POST",
       headers: {

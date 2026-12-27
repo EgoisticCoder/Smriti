@@ -45,14 +45,20 @@ const GentleNudgeCopySchema = z.object({
   body: z.string().min(5).max(600),
 });
 
+const FollowUpQuestionSchema = z.object({
+  question: z.string().min(5).max(240),
+});
+
 async function callSarvam105B(
   systemPrompt: string,
   userPrompt: string,
-  maxTokens = 700,
-  temperature = 0.2
+  maxTokens = 900,
+  temperature = 0.2,
+  modelOverride?: string
 ): Promise<string> {
   const { apiKey, baseUrl } = requireSarvamKey();
   const cfg = getSarvamConfig();
+  const model = modelOverride?.trim() || cfg.llmModel;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 25_000);
@@ -65,8 +71,9 @@ async function callSarvam105B(
         "api-subscription-key": apiKey,
       },
       body: JSON.stringify({
-        model: cfg.llmModel,
-        max_tokens: Math.max(maxTokens, 1024),
+        model,
+        // Generous headroom so reasoning/thinking tokens cannot silently truncate JSON
+        max_tokens: Math.max(maxTokens, 1536),
         temperature,
         reasoning_effort: "none",
         response_format: { type: "json_object" },
@@ -80,16 +87,21 @@ async function callSarvam105B(
 
     if (!res.ok) {
       const detail = await res.text().catch(() => "");
-      throw new Error(`Sarvam 105B failed (HTTP ${res.status}): ${detail.slice(0, 240)}`);
+      console.error(`[smriti:llm-http-error] model=${model} status=${res.status}`, detail.slice(0, 240));
+      throw new Error(`Sarvam LLM failed (HTTP ${res.status}): ${detail.slice(0, 240)}`);
     }
 
     const data = (await res.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
+      choices?: Array<{ finish_reason?: string; message?: { content?: string } }>;
     };
 
-    const content = data.choices?.[0]?.message?.content?.trim();
+    const choice = data.choices?.[0];
+    const content = choice?.message?.content?.trim();
     if (!content) {
-      throw new Error("Sarvam 105B returned an empty completion.");
+      console.error(
+        `[smriti:llm-empty] model=${model} finish_reason=${choice?.finish_reason ?? "unknown"}`
+      );
+      throw new Error("Sarvam LLM returned an empty completion.");
     }
     return content;
   } finally {
@@ -137,9 +149,17 @@ Never invent names, dates, or events not spoken in the transcript.`;
   });
 
   const raw = await callSarvam105B(sys, user, 700, 0.1);
-  const parsed = TagsAndSegmentsSchema.safeParse(JSON.parse(extractJsonObject(raw)));
+  let extracted: string;
+  try {
+    extracted = extractJsonObject(raw);
+  } catch (e) {
+    console.error("[smriti:llm-json-extract-failed] extractTagsAndSegments", raw.slice(0, 280));
+    throw e;
+  }
+  const parsed = TagsAndSegmentsSchema.safeParse(JSON.parse(extracted));
 
   if (!parsed.success) {
+    console.error("[smriti:llm-zod-failed] extractTagsAndSegments", parsed.error.issues);
     throw new Error(`Invalid tag/segment JSON from LLM: ${parsed.error.message}`);
   }
 
@@ -200,12 +220,70 @@ Return ONLY strict JSON matching:
     confirmed_stories: params.stories.slice(0, 40),
   });
 
-  const raw = await callSarvam105B(sys, user, 500, 0.1);
-  const parsed = AskDecisionSchema.safeParse(JSON.parse(extractJsonObject(raw)));
+  const raw = await callSarvam105B(sys, user, 600, 0.1);
+  let extracted: string;
+  try {
+    extracted = extractJsonObject(raw);
+  } catch (e) {
+    console.error("[smriti:llm-json-extract-failed] answerFamilyQuestion", raw.slice(0, 280));
+    throw e;
+  }
+  const parsed = AskDecisionSchema.safeParse(JSON.parse(extracted));
   if (!parsed.success) {
+    console.error("[smriti:llm-zod-failed] answerFamilyQuestion", parsed.error.issues);
     throw new Error(`Invalid Q&A JSON from LLM: ${parsed.error.message}`);
   }
   return parsed.data;
+}
+
+export async function generateFollowUpQuestion(params: {
+  transcript: string;
+  photoCaption?: string | null;
+  lang: string;
+  speakerName?: string | null;
+}): Promise<string> {
+  const sys = `You are a gentle family historian helping someone keep a memory alive.
+Given a short family voice story (and optional neutral scene caption), write EXACTLY ONE short, warm, specific follow-up question in the SAME language code requested (${params.lang}).
+RULES:
+- Ask about a real detail already hinted at in the story (e.g., "Who bought the clay-cup chai at the station?").
+- NEVER invent names, places, dates, or events not present in the transcript or caption.
+- Keep it under 18 words and easy for an elder to answer in 15 seconds.
+Return ONLY strict JSON: {"question": string}.`;
+
+  const user = JSON.stringify({
+    story_language: params.lang,
+    speaker: params.speakerName ?? null,
+    transcript: params.transcript.slice(0, 2500),
+    photo_caption: params.photoCaption ?? null,
+  });
+
+  const fastModel = process.env.SARVAM_CONVERSATIONS_MODEL?.trim() || undefined;
+  let raw: string;
+  try {
+    raw = await callSarvam105B(sys, user, 300, 0.25, fastModel);
+  } catch (err) {
+    // Clean fallback to primary sarvam-105b if optional conversations alias is unavailable
+    if (fastModel) {
+      console.warn("[smriti:follow-up-fallback]", err);
+      raw = await callSarvam105B(sys, user, 300, 0.25);
+    } else {
+      throw err;
+    }
+  }
+
+  let extracted: string;
+  try {
+    extracted = extractJsonObject(raw);
+  } catch (e) {
+    console.error("[smriti:llm-json-extract-failed] generateFollowUpQuestion", raw.slice(0, 280));
+    throw e;
+  }
+  const parsed = FollowUpQuestionSchema.safeParse(JSON.parse(extracted));
+  if (!parsed.success) {
+    console.error("[smriti:llm-zod-failed] generateFollowUpQuestion", parsed.error.issues);
+    throw new Error(`Invalid follow-up JSON from LLM: ${parsed.error.message}`);
+  }
+  return parsed.data.question.trim();
 }
 
 export async function suggestTripTitle(params: {

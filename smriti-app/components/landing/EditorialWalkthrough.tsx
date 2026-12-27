@@ -29,17 +29,17 @@ const ACTS: ActMeta[] = [
     label: "Ask by voice",
     title: "One calm button. Ask as if calling home.",
     summary:
-      "Open Easy Listen Mode, tap one big button (or press Spacebar), and ask about a trip, song, or recipe in any of 11 Indian languages or Hinglish. No tiny menus to hunt through.",
+      "Open Easy Listen Mode, tap one big button (or press Spacebar), and ask about a trip, song, or recipe in any of 11 Indian languages. No tiny menus to hunt through.",
     badge: "Tap or hold · 11 Indian languages",
     progressPoint: 0.48,
   },
   {
     num: "03",
-    label: "Hear the exact part",
-    title: "Only the moment you asked for. Never a guess.",
+    label: "3 Voices, 1 Photo",
+    title: "Every relative's memory stays intact.",
     summary:
-      "Smriti jumps right to the sentence you asked about (and clearly labels AI translations). If two relatives shared stories on one photo, combine them in one tap. Nothing found? It asks your family via a 48-hour voice link.",
-    badge: "Short answers · 48h private reply link",
+      "Dadu, Ma, and Riya can each attach a different story to the same Puri Trip photo. Never overwrite anyone — listen separately, or combine all 3 in one tap while keeping every clip safe.",
+    badge: "Multi-voice · Zero overwrite · 48h reply link",
     progressPoint: 0.9,
   },
 ];
@@ -623,7 +623,7 @@ export function EditorialWalkthrough() {
                       className="sm:absolute sm:-bottom-8 sm:-right-12 mt-3 sm:mt-0 sm:w-[300px] bg-[#FAF7F2] text-[#151624] border border-[#151624]/14 rounded-[6px] p-4 wt-shadow-paper"
                     >
                       <p className="font-code text-[8.5px] tracking-[0.14em] text-[#A83C12] uppercase mb-1">
-                        Heard Question · Hinglish / BN
+                        Heard Question · Bengali
                       </p>
                       <p className="font-editorial italic text-[22px] leading-snug text-[#151624]">
                         &ldquo;Baba-r shei Durga Puja-r kotha ektu shonao na?&rdquo;
@@ -660,16 +660,24 @@ export function EditorialWalkthrough() {
                           <div className="w-8 h-px bg-[#E56A32]" aria-hidden="true" />
                           <MiniReel spinning />
                         </div>
-                        <h4 className="font-editorial text-[26px] leading-tight text-[#F4EFE6] mb-2">
-                          Original voice first.
+                        <h4 className="font-editorial text-[24px] leading-tight text-[#F4EFE6] mb-2">
+                          3 voices on 1 photo.
                         </h4>
-                        <p className="text-[13px] leading-relaxed text-[#ABA8BA]">
-                          Plays a brief one-line cue followed by Baba&apos;s real recording—or warm Bulbul narration across languages.
-                        </p>
+                        <div className="space-y-2 text-[12px] text-[#E6E2F0]">
+                          <div className="rounded-md bg-[#1A1B31] px-3 py-2 border border-[#F4EFE6]/10">
+                            <span className="font-semibold text-[#E6BF70]">Dadu:</span> &ldquo;Howrah Express midnight chai in clay cups.&rdquo;
+                          </div>
+                          <div className="rounded-md bg-[#1A1B31] px-3 py-2 border border-[#F4EFE6]/10">
+                            <span className="font-semibold text-[#E6BF70]">Ma:</span> &ldquo;Nearly dropped the muri packet laughing!&rdquo;
+                          </div>
+                          <div className="rounded-md bg-[#1A1B31] px-3 py-2 border border-[#F4EFE6]/10">
+                            <span className="font-semibold text-[#E6BF70]">Riya:</span> &ldquo;Platform four glowing orange in the fog.&rdquo;
+                          </div>
+                        </div>
                       </div>
-                      <div className="mt-5 pt-3 border-t border-[#F4EFE6]/12 flex items-center justify-between font-code text-[9px] tracking-[0.12em] text-[#E56A32] uppercase">
-                        <span>Zero voice cloning</span>
-                        <span>● Playing</span>
+                      <div className="mt-4 pt-3 border-t border-[#F4EFE6]/12 flex items-center justify-between font-code text-[9px] tracking-[0.12em] text-[#E56A32] uppercase">
+                        <span>Combine 3 stories</span>
+                        <span>● All kept</span>
                       </div>
                     </div>
 
