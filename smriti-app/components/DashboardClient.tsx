@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   AlertCircle,
+  ArrowLeft,
   CalendarDays,
   Check,
   Compass,
@@ -17,6 +18,7 @@ import {
   Mic,
   PhoneCall,
   Plus,
+  QrCode,
   Share2,
   Sparkles,
   Star,
@@ -71,6 +73,7 @@ interface DashboardResponse {
     coarse_location: string | null;
     signed_url: string | null;
     story_count: number;
+    first_story_id?: string | null;
     has_combined: boolean;
     combined_text: string | null;
   }>;
@@ -87,6 +90,15 @@ interface DashboardResponse {
   unread_notifications: number;
 }
 
+function getInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export function DashboardClient() {
   const searchParams = useSearchParams();
   const highlightTab = searchParams.get("tab") ?? "overview";
@@ -96,21 +108,17 @@ export function DashboardClient() {
   const [loading, setLoading] = useState(true);
   const [noFamily, setNoFamily] = useState(false);
 
-  // Admin helpline editing
   const [supportName, setSupportName] = useState("");
   const [supportPhone, setSupportPhone] = useState("");
   const [savingSupport, setSavingSupport] = useState(false);
 
-  // Own phone number editing
   const [myPhone, setMyPhone] = useState("");
   const [savingMyPhone, setSavingMyPhone] = useState(false);
 
-  // Accept invite card right inside dashboard
   const [joinCode, setJoinCode] = useState("");
   const [joinName, setJoinName] = useState("");
   const [joining, setJoining] = useState(false);
 
-  // Quick invite create
   const [freshCode, setFreshCode] = useState<{
     code: string;
     link: string;
@@ -119,7 +127,6 @@ export function DashboardClient() {
   } | null>(null);
   const [copiedInvite, setCopiedInvite] = useState<"code" | "msg" | null>(null);
 
-  // Combine stories state
   const [combiningId, setCombiningId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
@@ -156,8 +163,7 @@ export function DashboardClient() {
   }, []);
 
   useEffect(() => {
-    const stored = getStoredFamilyId();
-    loadDashboard(stored);
+    loadDashboard(getStoredFamilyId());
   }, [loadDashboard]);
 
   const switchFamily = (fid: string) => {
@@ -295,7 +301,7 @@ export function DashboardClient() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || "Could not combine stories.");
       invalidateCachePrefix("dashboard:");
-      setStatusMsg("Both stories have been woven together with both speakers credited!");
+      setStatusMsg("Stories combined smoothly with every speaker credited!");
       await loadDashboard(data.family.id);
     } catch (err) {
       setErrMsg(err instanceof Error ? err.message : "Could not combine stories.");
@@ -313,94 +319,179 @@ export function DashboardClient() {
 
       <main className="mx-auto max-w-6xl px-4 pt-24 sm:px-6 sm:pt-28">
         {loading && !data ? (
-          <div className="space-y-4">
-            <div className="skeleton-shimmer h-14 w-72 rounded-2xl" />
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="skeleton-shimmer h-28 rounded-3xl" />
-              ))}
+          <div className="space-y-6">
+            <div className="skeleton-shimmer h-56 w-full rounded-[32px]" />
+            <div className="grid gap-6 lg:grid-cols-12">
+              <div className="skeleton-shimmer h-80 rounded-[28px] lg:col-span-7" />
+              <div className="skeleton-shimmer h-80 rounded-[28px] lg:col-span-5" />
             </div>
-            <div className="skeleton-shimmer h-72 rounded-3xl" />
           </div>
         ) : noFamily || !data ? (
-          <EmptyFamilyState
-            title="Start or join your family"
-            description="Create a private family album, accept an invite code, or try the demo sandbox with sample stories."
-          />
+          <div className="space-y-4">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4E4B5C] hover:text-[#C94B1A]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Welcome Page
+            </Link>
+            <EmptyFamilyState
+              title="Start or join your family"
+              description="Create a private family album, accept an invite code, or try the demo sandbox with sample stories."
+            />
+          </div>
         ) : (
-          <div className="space-y-7">
-            {/* Header + Family Switcher */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#151624] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#E6BF70]">
-                    {isAdmin ? "Family Admin" : isEditor ? "Family Contributor" : "Family Listener"} Dashboard
-                  </span>
-                  {data.family.is_sandbox ? (
-                    <span className="rounded-full bg-[#FFF5ED] px-3 py-1 text-[11px] font-semibold text-[#C94B1A]">
-                      Demo Sandbox · 48h
+          <div className="space-y-8">
+            {/* ── MIDNIGHT-TWILIGHT FAMILY COMMAND HERO ── */}
+            <section className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#1B1E4B] via-[#121436] to-[#0C0E24] p-6 text-[#FAF7F2] shadow-[0_32px_70px_-28px_rgba(12,14,36,0.65)] sm:p-9">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[#C94B1A]/25 blur-3xl"
+              />
+              <div className="relative z-10 flex flex-col gap-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <Link
+                      href="/"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#FAF7F2] transition hover:bg-white/20"
+                    >
+                      <ArrowLeft className="h-3.5 w-3.5" />
+                      Welcome Page
+                    </Link>
+                    <span className="rounded-full bg-[#E6BF70]/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-[#E6BF70]">
+                      {isAdmin ? "Family Admin" : isEditor ? "Contributor" : "Listener"}
                     </span>
-                  ) : null}
-                </div>
-                <h1 className="font-editorial mt-2 text-4xl font-semibold sm:text-5xl">
-                  {data.family.display_name}
-                </h1>
-                <p className="mt-1 text-sm text-[#4E4B5C]">
-                  Welcome back, <strong>{data.viewer_member.display_name}</strong>. Everything happening in your family is right here.
-                </p>
-              </div>
+                    {data.family.is_sandbox ? (
+                      <span className="rounded-full bg-[#FF7A2F]/20 px-3 py-1 text-[11px] font-semibold text-[#FFD1BA]">
+                        Demo Sandbox · 48h
+                      </span>
+                    ) : null}
+                  </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {data.all_memberships.length > 1 ? (
-                  <select
-                    aria-label="Switch family"
-                    value={data.family.id}
-                    onChange={(e) => switchFamily(e.target.value)}
-                    className="rounded-full border border-[#151624]/15 bg-white px-4 py-2 text-xs font-semibold"
-                  >
-                    {data.all_memberships.map((m) => (
-                      <option key={m.family_id} value={m.family_id}>
-                        {m.family_name} ({m.role})
-                      </option>
-                    ))}
-                  </select>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => pwa.setGuideOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#151624]/15 bg-white px-4 py-2 text-xs font-semibold hover:border-[#C94B1A]"
-                >
-                  <Download className="h-3.5 w-3.5 text-[#C94B1A]" />
-                  <span>{pwa.isInstalled ? "App Guide" : "Install App"}</span>
-                </button>
-                <Link
-                  href="/add"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#C94B1A] px-4 py-2 text-xs font-semibold text-white hover:bg-[#B84014]"
-                >
-                  <Mic className="h-3.5 w-3.5" />
-                  <span>Add Story</span>
-                </Link>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {data.all_memberships.length > 1 ? (
+                      <select
+                        aria-label="Switch family"
+                        value={data.family.id}
+                        onChange={(e) => switchFamily(e.target.value)}
+                        className="rounded-full border border-white/25 bg-[#1B1E4B] px-4 py-1.5 text-xs font-semibold text-white"
+                      >
+                        {data.all_memberships.map((m) => (
+                          <option key={m.family_id} value={m.family_id}>
+                            {m.family_name} ({m.role})
+                          </option>
+                        ))}
+                      </select>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => pwa.setGuideOpen(true)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                    >
+                      <Download className="h-3.5 w-3.5 text-[#E6BF70]" />
+                      {pwa.isInstalled ? "App Guide" : "Install App"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+                  <div>
+                    <h1 className="font-editorial text-4xl font-semibold leading-[1.02] tracking-tight sm:text-5xl lg:text-6xl">
+                      {data.family.display_name}
+                    </h1>
+                    <p className="mt-2.5 text-sm text-[#D0CBE0] sm:text-base">
+                      Welcome back, <strong className="text-white">{data.viewer_member.display_name}</strong>. Your photos, voice stories, questions, and reminders all live here.
+                    </p>
+                  </div>
+
+                  {/* Primary Action Dock */}
+                  <div className="flex flex-wrap gap-2.5">
+                    <Link
+                      href="/listen"
+                      className="inline-flex items-center gap-2 rounded-full bg-[#FF7A2F] px-5 py-3 text-sm font-bold text-[#0E1126] shadow-lg transition hover:bg-[#FF9254]"
+                    >
+                      <Headphones className="h-4 w-4" />
+                      Easy Listen Mode
+                    </Link>
+                    <Link
+                      href="/add"
+                      className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/20"
+                    >
+                      <Mic className="h-4 w-4 text-[#E6BF70]" />
+                      Record Story
+                    </Link>
+                  </div>
+                </div>
+
+                {/* Translucent KPI Stat Tiles */}
+                <div className="grid grid-cols-2 gap-3 pt-2 sm:grid-cols-4">
+                  {[
+                    { label: "Saved Photos", val: data.stats.photos, href: "/trips", icon: Compass },
+                    { label: "Voice Stories", val: data.stats.stories, href: "/listen", icon: Headphones },
+                    { label: "Family Members", val: data.stats.members, href: "/people", icon: Users },
+                    { label: "Open Questions", val: data.stats.open_queries, href: "#queries-section", icon: HelpCircle },
+                  ].map((s) => {
+                    const Icon = s.icon;
+                    return (
+                      <Link
+                        key={s.label}
+                        href={s.href}
+                        className="group rounded-2xl border border-white/12 bg-white/[0.06] p-4 transition hover:bg-white/[0.11]"
+                      >
+                        <div className="flex items-center justify-between text-[#D0CBE0]">
+                          <span className="text-xs font-medium">{s.label}</span>
+                          <Icon className="h-4 w-4 text-[#E6BF70] transition group-hover:scale-110" />
+                        </div>
+                        <div className="font-editorial mt-2 text-3xl font-semibold text-white sm:text-4xl">
+                          {s.val}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
               </div>
+            </section>
+
+            {/* Quick Nav Shortcuts */}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {[
+                { href: "/calendar", label: "Calendar & Birthdays", icon: CalendarDays },
+                { href: "/trips", label: "Trips & Albums", icon: Compass },
+                { href: "/people", label: "Family Directory", icon: Users },
+                { href: "/add", label: "Upload & Follow-Ups", icon: Plus },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="flex items-center justify-center gap-2 rounded-2xl border border-[#151624]/12 bg-white px-4 py-3.5 text-xs font-semibold text-[#151624] shadow-sm transition hover:-translate-y-0.5 hover:border-[#C94B1A] sm:text-sm"
+                  >
+                    <Icon className="h-4 w-4 text-[#C94B1A]" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
             </div>
 
             {statusMsg ? (
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-950">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-5 py-3.5 text-sm font-medium text-emerald-950">
                 {statusMsg}
               </div>
             ) : null}
             {errMsg ? (
-              <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
+              <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 px-5 py-3.5 text-sm text-red-900">
                 {errMsg}
               </div>
             ) : null}
 
-            {/* Actionable Alerts Banner */}
-            {(data.stats.open_queries > 0 || data.stats.pending_joins > 0 || data.stats.duplicates > 0) ? (
+            {/* Actionable Alerts */}
+            {data.stats.open_queries > 0 || data.stats.pending_joins > 0 || data.stats.duplicates > 0 ? (
               <div className="grid gap-3 md:grid-cols-3">
                 {data.stats.open_queries > 0 ? (
                   <a
                     href="#queries-section"
-                    className="flex items-center gap-3 rounded-2xl border border-[#C94B1A]/35 bg-[#FFF5ED] p-4 text-sm font-medium text-[#8C310C] hover:bg-[#FFEBD9]"
+                    className="flex items-center gap-3 rounded-2xl border border-[#C94B1A]/35 bg-[#FFF5ED] p-4 text-sm font-medium text-[#8C310C] transition hover:bg-[#FFEBD9]"
                   >
                     <HelpCircle className="h-5 w-5 shrink-0" />
                     <span>
@@ -435,71 +526,13 @@ export function DashboardClient() {
               </div>
             ) : null}
 
-            {/* Quick Stats Grid */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                { label: "Saved Photos", val: data.stats.photos, href: "/trips", icon: Compass },
-                { label: "Voice Stories", val: data.stats.stories, href: "/listen", icon: Headphones },
-                { label: "Family Members", val: data.stats.members, href: "/people", icon: Users },
-                { label: "Open Questions", val: data.stats.open_queries, href: "#queries-section", icon: HelpCircle },
-              ].map((s) => {
-                const Icon = s.icon;
-                return (
-                  <Link
-                    key={s.label}
-                    href={s.href}
-                    className="archival-card rounded-3xl p-5 transition hover:-translate-y-0.5"
-                  >
-                    <div className="flex items-center justify-between text-[#4E4B5C]">
-                      <span className="text-xs font-medium">{s.label}</span>
-                      <Icon className="h-4 w-4 text-[#C94B1A]" />
-                    </div>
-                    <div className="font-editorial mt-2 text-4xl font-semibold">{s.val}</div>
-                  </Link>
-                );
-              })}
-            </div>
-
-            {/* Quick Launch Row */}
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Link
-                href="/listen"
-                className="flex items-center justify-center gap-2 rounded-2xl bg-[#151624] px-4 py-3.5 text-sm font-semibold text-white hover:bg-[#C94B1A]"
-              >
-                <Headphones className="h-4 w-4" />
-                Easy Listen Mode
-              </Link>
-              <Link
-                href="/calendar"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-[#151624]/15 bg-white px-4 py-3.5 text-sm font-semibold hover:border-[#C94B1A]"
-              >
-                <CalendarDays className="h-4 w-4 text-[#C94B1A]" />
-                Family Calendar
-              </Link>
-              <Link
-                href="/trips"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-[#151624]/15 bg-white px-4 py-3.5 text-sm font-semibold hover:border-[#C94B1A]"
-              >
-                <Compass className="h-4 w-4 text-[#C94B1A]" />
-                Trips &amp; Albums
-              </Link>
-              <Link
-                href="/add"
-                className="flex items-center justify-center gap-2 rounded-2xl border border-[#151624]/15 bg-white px-4 py-3.5 text-sm font-semibold hover:border-[#C94B1A]"
-              >
-                <Plus className="h-4 w-4 text-[#C94B1A]" />
-                Record 30s Story
-              </Link>
-            </div>
-
-            <div className="grid gap-6 lg:grid-cols-12">
-              {/* Left 7 columns: Queries, Join Requests, Multi-Voice Combine */}
-              <div className="space-y-6 lg:col-span-7">
-                {/* Pending Join Requests (Admin) */}
+            {/* ── MAIN TWO-COLUMN WORKSPACE ── */}
+            <div className="grid gap-7 lg:grid-cols-12">
+              <div className="space-y-7 lg:col-span-7">
                 {isAdmin && data.join_requests.length > 0 ? (
                   <section
                     id="joins-section"
-                    className={`archival-card rounded-[28px] p-6 ${
+                    className={`archival-card rounded-[28px] p-6 sm:p-7 ${
                       highlightTab === "joins" ? "ring-2 ring-[#C94B1A]" : ""
                     }`}
                   >
@@ -540,10 +573,110 @@ export function DashboardClient() {
                   </section>
                 ) : null}
 
-                {/* Family Queries Inbox */}
+                {/* Recent Photos, Multi-Voice Combine & Printable QR Postcard */}
+                <section className="archival-card rounded-[28px] p-6 sm:p-7">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="font-editorial text-3xl font-semibold">
+                        Recent Family Moments
+                      </h2>
+                      <p className="text-xs text-[#4E4B5C]">
+                        Combine multiple voices on one picture or print a QR postcard.
+                      </p>
+                    </div>
+                    <Link href="/trips" className="shrink-0 text-xs font-semibold text-[#C94B1A] hover:underline">
+                      All albums →
+                    </Link>
+                  </div>
+
+                  {data.recent_photos.length === 0 ? (
+                    <div className="mt-5 rounded-2xl border border-dashed border-[#151624]/20 bg-[#FAF7F2] p-8 text-center">
+                      <p className="text-sm text-[#4E4B5C]">
+                        Upload your first photo and 30-second voice story in Add Story.
+                      </p>
+                      <Link
+                        href="/add"
+                        className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#C94B1A] px-5 py-2.5 text-xs font-semibold text-white"
+                      >
+                        <Mic className="h-3.5 w-3.5" /> Add First Story
+                      </Link>
+                    </div>
+                  ) : (
+                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                      {data.recent_photos.map((p) => (
+                        <div
+                          key={p.id}
+                          className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#151624]/10 bg-[#FAF7F2]"
+                        >
+                          <div>
+                            <div className="relative aspect-[16/10] w-full overflow-hidden">
+                              {p.signed_url ? (
+                                <img
+                                  src={p.signed_url}
+                                  alt={p.occasion ?? "Family photo"}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                <ArchivalPlaceholder hint={p.occasion ?? p.coarse_location} />
+                              )}
+                              <span className="absolute right-2.5 top-2.5 rounded-full bg-[#121436]/85 px-2.5 py-1 text-[10px] font-bold text-[#E6BF70]">
+                                {p.story_count} {p.story_count === 1 ? "voice" : "voices"}
+                              </span>
+                            </div>
+                            <div className="p-4">
+                              <div className="font-editorial text-xl font-semibold leading-tight">
+                                {p.occasion ?? p.coarse_location ?? "Family Memory"}
+                              </div>
+                              {p.coarse_location && p.occasion ? (
+                                <div className="mt-0.5 text-[11px] text-[#4E4B5C]">
+                                  {p.coarse_location}
+                                </div>
+                              ) : null}
+                              {p.combined_text ? (
+                                <p className="mt-2.5 line-clamp-3 rounded-xl border border-[#E6BF70]/50 bg-[#FFFBF0] p-2.5 text-[11px] leading-relaxed text-[#4E4B5C]">
+                                  <strong className="text-[#8A6200]">Combined story:</strong>{" "}
+                                  {p.combined_text}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2 px-4 pb-4">
+                            {isEditor && p.story_count >= 2 ? (
+                              <button
+                                type="button"
+                                onClick={() => handleCombine(p.id)}
+                                disabled={combiningId === p.id}
+                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-[#151624] px-3 py-2 text-[11px] font-semibold text-white transition hover:bg-[#C94B1A] disabled:opacity-60"
+                              >
+                                {combiningId === p.id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Sparkles className="h-3 w-3 text-[#E6BF70]" />
+                                )}
+                                {p.has_combined ? "Refresh Combined" : `Combine ${p.story_count} Voices`}
+                              </button>
+                            ) : null}
+                            {p.first_story_id ? (
+                              <Link
+                                href={`/memory/${p.first_story_id}/card`}
+                                className="inline-flex items-center justify-center gap-1 rounded-full border border-[#151624]/18 bg-white px-3 py-2 text-[11px] font-semibold text-[#151624] hover:border-[#C94B1A]"
+                              >
+                                <QrCode className="h-3.5 w-3.5 text-[#C94B1A]" />
+                                QR Postcard
+                              </Link>
+                            ) : null}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                {/* Family Questions Inbox */}
                 <section
                   id="queries-section"
-                  className={`archival-card rounded-[28px] p-6 ${
+                  className={`archival-card rounded-[28px] p-6 sm:p-7 ${
                     highlightTab === "queries" ? "ring-2 ring-[#C94B1A]" : ""
                   }`}
                 >
@@ -560,7 +693,7 @@ export function DashboardClient() {
                   </div>
                   {data.questions.length === 0 ? (
                     <p className="mt-3 text-sm text-[#4E4B5C]">
-                      No questions yet. Whenever an elder asks something Smriti doesn&apos;t know yet, it shows up right here with alerts!
+                      No questions yet. Whenever an elder asks something Smriti doesn&apos;t know yet, it shows up here with alerts!
                     </p>
                   ) : (
                     <ul className="mt-4 space-y-3">
@@ -595,89 +728,96 @@ export function DashboardClient() {
                     </ul>
                   )}
                 </section>
-
-                {/* Recent Photos & Combine 2 Stories */}
-                <section className="archival-card rounded-[28px] p-6">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-editorial text-2xl font-semibold">
-                      Recent Photos &amp; Combined Stories
-                    </h2>
-                    <Link href="/trips" className="text-xs font-semibold text-[#C94B1A] hover:underline">
-                      All albums →
-                    </Link>
-                  </div>
-                  {data.recent_photos.length === 0 ? (
-                    <p className="mt-3 text-sm text-[#4E4B5C]">
-                      Upload your first photo and 30-second voice story in Add Story.
-                    </p>
-                  ) : (
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                      {data.recent_photos.map((p) => (
-                        <div
-                          key={p.id}
-                          className="overflow-hidden rounded-2xl border border-[#151624]/10 bg-[#FAF7F2]"
-                        >
-                          <div className="aspect-[16/10] w-full overflow-hidden">
-                            {p.signed_url ? (
-                              <img
-                                src={p.signed_url}
-                                alt={p.occasion ?? "Family photo"}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              <ArchivalPlaceholder hint={p.occasion ?? p.coarse_location} />
-                            )}
-                          </div>
-                          <div className="p-3.5">
-                            <div className="font-semibold text-sm">
-                              {p.occasion ?? p.coarse_location ?? "Family Memory"}
-                            </div>
-                            <div className="mt-0.5 text-xs text-[#4E4B5C]">
-                              {p.story_count} {p.story_count === 1 ? "voice story" : "voice stories"}
-                            </div>
-                            {p.combined_text ? (
-                              <p className="mt-2 line-clamp-3 rounded-xl bg-[#FFFBF0] p-2 text-[11px] leading-relaxed text-[#4E4B5C]">
-                                <strong className="text-[#8A6200]">Combined (AI-woven):</strong>{" "}
-                                {p.combined_text}
-                              </p>
-                            ) : null}
-                            {isEditor && p.story_count >= 2 ? (
-                              <button
-                                type="button"
-                                onClick={() => handleCombine(p.id)}
-                                disabled={combiningId === p.id}
-                                className="mt-2.5 inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-[#151624] py-2 text-xs font-semibold text-white hover:bg-[#C94B1A] disabled:opacity-60"
-                              >
-                                {combiningId === p.id ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : (
-                                  <Sparkles className="h-3.5 w-3.5 text-[#E6BF70]" />
-                                )}
-                                <span>
-                                  {p.has_combined ? "Refresh Combined Story" : "Combine 2 Stories"}
-                                </span>
-                              </button>
-                            ) : null}
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </section>
               </div>
 
-              {/* Right 5 columns: Members, Helpline, Own Phone, Invites, Accept Invite */}
-              <div className="space-y-6 lg:col-span-5">
-                {/* Admin Support Contact / Helpline */}
+              {/* Right 5 columns */}
+              <div className="space-y-7 lg:col-span-5">
+                {/* Family Members with Initials Avatars */}
+                <section className="archival-card rounded-[28px] p-6 sm:p-7">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-editorial text-2xl font-semibold">
+                      Who&apos;s in Your Family
+                    </h2>
+                    <Link href="/people" className="text-xs font-semibold text-[#C94B1A] hover:underline">
+                      Manage →
+                    </Link>
+                  </div>
+                  <ul className="mt-4 space-y-2.5">
+                    {data.members.map((m) => (
+                      <li
+                        key={m.id}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-[#151624]/10 bg-[#FAF7F2] px-3.5 py-2.5"
+                      >
+                        <div className="flex min-w-0 items-center gap-3">
+                          <span
+                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                              m.is_deceased
+                                ? "bg-[#F5C451]/35 text-[#8A6200]"
+                                : "bg-[#151624] text-[#FAF7F2]"
+                            }`}
+                          >
+                            {m.is_deceased ? (
+                              <Star className="h-4 w-4 fill-[#F5C451] text-[#C88E1A]" />
+                            ) : (
+                              getInitials(m.display_name)
+                            )}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-semibold">
+                              {m.display_name}
+                            </div>
+                            <div className="text-[11px] capitalize text-[#4E4B5C]">
+                              {m.is_deceased ? "In Loving Memory" : m.role}
+                              {m.is_self ? " · You" : ""}
+                            </div>
+                          </div>
+                        </div>
+                        {!m.is_deceased && m.can_call && m.phone_number ? (
+                          <a
+                            href={`tel:${m.phone_number}`}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-800"
+                          >
+                            <PhoneCall className="h-3 w-3" />
+                            Call
+                          </a>
+                        ) : null}
+                      </li>
+                    ))}
+                  </ul>
+
+                  <form onSubmit={handleSaveMyPhone} className="mt-4 border-t border-[#151624]/10 pt-4">
+                    <label className="text-xs font-semibold text-[#4E4B5C]">
+                      Your phone number (for one-tap calls)
+                      <div className="mt-1.5 flex gap-2">
+                        <input
+                          value={myPhone}
+                          onChange={(e) => setMyPhone(e.target.value)}
+                          placeholder="+91 98XXXXXXXX"
+                          className="min-w-0 flex-1 rounded-full border border-[#151624]/15 bg-[#FAF7F2] px-3.5 py-2 text-xs"
+                        />
+                        <button
+                          type="submit"
+                          disabled={savingMyPhone}
+                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#151624] px-4 py-2 text-xs font-semibold text-white"
+                        >
+                          <Check className="h-3 w-3" />
+                          Save
+                        </button>
+                      </div>
+                    </label>
+                  </form>
+                </section>
+
+                {/* Helpline */}
                 <section className="archival-card rounded-[28px] p-6">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C94B1A]">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C94B1A]">
                     <PhoneCall className="h-4 w-4" />
                     <span>Family Help Number</span>
                   </div>
                   {isAdmin ? (
                     <form onSubmit={handleSaveSupport} className="mt-3 space-y-2.5">
                       <p className="text-xs text-[#4E4B5C]">
-                        Add a phone number so anyone stuck or with a question can call you right from Easy Listen Mode or alerts.
+                        Shown in alerts and Easy Listen Mode so anyone stuck can call you in one tap.
                       </p>
                       <input
                         required
@@ -704,7 +844,7 @@ export function DashboardClient() {
                   ) : data.family.admin_support_phone ? (
                     <div className="mt-3">
                       <p className="text-sm text-[#4E4B5C]">
-                        Need help with the app or have a question? Call{" "}
+                        Need help? Call{" "}
                         <strong className="text-[#151624]">
                           {data.family.admin_support_name || "Family Admin"}
                         </strong>.
@@ -719,84 +859,19 @@ export function DashboardClient() {
                     </div>
                   ) : (
                     <p className="mt-2 text-xs text-[#4E4B5C]">
-                      Your family admin hasn&apos;t added a help number yet.
+                      No help number added yet.
                     </p>
                   )}
                 </section>
 
-                {/* Group Members Directory (Everyone can see who's in the group & call!) */}
-                <section className="archival-card rounded-[28px] p-6">
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-editorial text-2xl font-semibold">
-                      Who&apos;s in {data.family.display_name}
-                    </h2>
-                    <span className="text-xs font-semibold text-[#4E4B5C]">
-                      {data.members.length}
-                    </span>
-                  </div>
-                  <ul className="mt-4 space-y-2.5">
-                    {data.members.map((m) => (
-                      <li
-                        key={m.id}
-                        className="flex items-center justify-between gap-2 rounded-2xl border border-[#151624]/10 bg-[#FAF7F2] px-3.5 py-2.5"
-                      >
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5 text-sm font-semibold">
-                            <span className="truncate">{m.display_name}</span>
-                            {m.is_deceased ? (
-                              <Star className="h-3.5 w-3.5 shrink-0 fill-[#F5C451] text-[#C88E1A]" />
-                            ) : null}
-                          </div>
-                          <div className="text-[11px] capitalize text-[#4E4B5C]">
-                            {m.is_deceased ? "In Loving Memory" : m.role}
-                            {m.is_self ? " · You" : ""}
-                          </div>
-                        </div>
-                        {!m.is_deceased && m.can_call && m.phone_number ? (
-                          <a
-                            href={`tel:${m.phone_number}`}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-700 px-3 py-1.5 text-[11px] font-semibold text-white"
-                          >
-                            <PhoneCall className="h-3 w-3" />
-                            Call
-                          </a>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ul>
-
-                  {/* Let ANY member add/update their own phone number easily */}
-                  <form onSubmit={handleSaveMyPhone} className="mt-4 border-t border-[#151624]/10 pt-4">
-                    <label className="text-xs font-semibold text-[#4E4B5C]">
-                      Your phone number (so family can call you)
-                      <div className="mt-1.5 flex gap-2">
-                        <input
-                          value={myPhone}
-                          onChange={(e) => setMyPhone(e.target.value)}
-                          placeholder="+91 98XXXXXXXX"
-                          className="min-w-0 flex-1 rounded-full border border-[#151624]/15 bg-[#FAF7F2] px-3.5 py-2 text-xs"
-                        />
-                        <button
-                          type="submit"
-                          disabled={savingMyPhone}
-                          className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#151624] px-4 py-2 text-xs font-semibold text-white"
-                        >
-                          <Check className="h-3 w-3" />
-                          Save
-                        </button>
-                      </div>
-                    </label>
-                  </form>
-                </section>
-
-                {/* Quick Invite Generator (Admin) */}
+                {/* Invite Family (Admin) */}
                 {isAdmin ? (
                   <section className="archival-card rounded-[28px] p-6">
                     <h2 className="font-editorial text-xl font-semibold">
                       Invite More Family
                     </h2>
                     <p className="mt-1 text-xs text-[#4E4B5C]">
-                      Create a simple WhatsApp link for someone who adds stories or an elder who just listens.
+                      Create a clickable WhatsApp invite card for relatives or elders.
                     </p>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <button
@@ -804,14 +879,14 @@ export function DashboardClient() {
                         onClick={() => handleQuickInvite("contributor")}
                         className="rounded-full bg-[#151624] py-2 text-xs font-semibold text-white hover:bg-[#C94B1A]"
                       >
-                        + Contributor Link
+                        + Contributor
                       </button>
                       <button
                         type="button"
                         onClick={() => handleQuickInvite("listener")}
                         className="rounded-full border border-[#151624]/20 bg-white py-2 text-xs font-semibold hover:border-[#C94B1A]"
                       >
-                        + Elder Listener Link
+                        + Elder Listener
                       </button>
                     </div>
                     {freshCode ? (
@@ -874,9 +949,9 @@ export function DashboardClient() {
                   </section>
                 ) : null}
 
-                {/* Accept Invite / Join Another Family (visible to EVERYONE!) */}
+                {/* Join Another Family */}
                 <section className="archival-card rounded-[28px] p-6">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C94B1A]">
+                  <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#C94B1A]">
                     <KeyRound className="h-4 w-4" />
                     <span>Have an Invite Code?</span>
                   </div>

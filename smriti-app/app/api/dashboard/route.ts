@@ -160,6 +160,7 @@ export async function GET(request: Request) {
     const recentPhotos: Partial<HydratedPhoto>[] = visiblePhotos.slice(0, 8).map((p) => {
       const pStories = stories.filter((s) => s.photo_id === p.id);
       const comb = combined.find((c) => c.photo_id === p.id);
+      const confirmedStory = pStories.find((s) => Boolean(s.confirmed_at)) ?? pStories[0] ?? null;
       return {
         id: p.id,
         occasion: p.occasion,
@@ -171,10 +172,12 @@ export async function GET(request: Request) {
         duplicate_distance: p.duplicate_distance,
         signed_url: signedMap.get(p.storage_path) ?? null,
         story_count: pStories.length,
+        first_story_id: confirmedStory?.id ?? null,
         has_combined: Boolean(comb),
         combined_text: comb?.combined_text ?? null,
       } as Partial<HydratedPhoto> & {
         story_count: number;
+        first_story_id: string | null;
         has_combined: boolean;
         combined_text: string | null;
       };

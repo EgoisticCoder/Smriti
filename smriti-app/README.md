@@ -1,112 +1,201 @@
 # Smriti (স্মৃতি)
 
 > **Speak once. Hear them forever.**  
-> A voice-first living family memory album, multi-perspective oral history platform, and relationship-aware calendar built for the **Sarvam Year-End Hackathon** (*Track 6: Call Family More / Resolution 06*).
+> A simple, voice-first family memory album, storytelling studio, and birthday calendar built for the **Sarvam Year-End Hackathon** (*Track 6: Call Family More*).
 
-- **Live URL:** [https://smriti-sarvam.vercel.app](https://smriti-sarvam.vercel.app)
-- **Judge Demo Sandbox (Zero Key, Zero APK, Zero USB):** Open the live link and tap **Try Demo Sandbox** to launch an isolated 48-hour family archive (*Puri Winter Trip* with **3 independent voices on 1 photo** — *Dadu (Subir, In Loving Memory)*, *Ma (Ananya)*, and *Riya (Granddaughter)* — plus *Durga Puja Courtyard*, *Sunday Lunch*, an open family question, a helpline number, and clearly labeled **Sample voice** playback).
+- **Live Website:** [https://smriti-sarvam.vercel.app](https://smriti-sarvam.vercel.app)
+- **Pitch Deck (Slides):** [https://smriti-sarvam.vercel.app/pitch-deck.html](https://smriti-sarvam.vercel.app/pitch-deck.html) *(also linked in the website footer)*
+- **Demo & Product Showcase Video:** Embedded below and on the home page
+
+## Watch the Demo & Product Showcase
+
+[![Smriti (স্মৃতি) — Watch the Demo & Showcase Video](public/videos/smriti-demo-poster.jpg)](https://smriti-sarvam.vercel.app/#demo-video)
+
+<video src="public/videos/smriti-demo.mp4" controls width="100%" poster="public/videos/smriti-demo-poster.jpg">
+  Your browser does not support embedded video. Watch online at <a href="https://smriti-sarvam.vercel.app/#demo-video">smriti-sarvam.vercel.app/#demo-video</a>.
+</video>
+
+> **Video chapters:** `0:00` Showcase Intro · `0:13` Two Calm Views · `0:28` 3 Voices on 1 Photo & 1 Gentle Follow-Up Question · `0:46` Easy Listen Mode & 11 Languages · `1:04` Printable A5 QR Postcard & Revoke (`410 Gone`) · `1:22` *In Loving Memory*, Helpline & 26/26 Security Checks · `1:37` Try It Live
 
 ![SMRITI — Final Flow & Architecture](docs/architecture.jpg)
 
 ---
 
-## Sarvam AI Stack (11 Indian Languages Live)
+## What Is Smriti? (In Plain English)
 
-| Model | Role in Smriti | Data Flow & Credit/Cache Controls |
-| :--- | :--- | :--- |
-| **`dictate-v1-2026-11-05`** | Transcribes ≤30s family voice stories and spoken questions across **11 Indian languages** | `POST /v2/dictate` (`multipart/form-data`, `context: { text }`, `vocabulary: [{ word }]`, max 10 MB); inspects `degraded` on every response |
-| **`sarvam-105b`** | Tag & jump-in segment extraction, concise grounded Q&A JSON, 3-voice **Combined Story** synthesis, trip titles, zero-guilt nudges, and **1 Gentle Follow-Up Question** | `POST /v2/chat/completions` (`reasoning_effort: "none"`, `max_tokens >= 1536` headroom, `response_format: { type: "json_object" }`, strict Zod validation + failure logging) |
-| **`gemma4`** | Neutral archival photo scene captions (setting, objects, mood only) | `POST /v2/chat/completions` (base64 `data:image/...` URI; never identifies people) |
-| **`mayura:v1`** | Warm everyday translation across all 11 Indian languages | `POST /translate` (`mode: "modern-colloquial"`, chunked ≤900 chars under 1,000-char limit) |
-| **`bulbul:v4-flash`** | 1-line recall cues, translated snippets, and clearly labeled demo narration MP3s | `POST /text-to-speech` (`pace: 1`, `24000 Hz`, MP3); private per-family `audio_cache` checked **before** every call and purged automatically via `audio_cache_stories` on delete |
-| **`sarvam-prism`** *(env-gated)* | Optional calibrated System-1 grounding gate (`ENABLE_PRISM_GATE`) | `POST /v2/systemone` (`noul` probability vs `PRISM_THRESHOLD`, 3.5s timeout fallback) |
+Every family has hundreds of photos saved on phones and WhatsApp — but almost none of them keep the **voices and stories** behind those photos.
 
-### Supported Languages (All 11 Verified Native `bulbul:v4-flash` Personas)
-
-| Language | Code | Persona ID | Language | Code | Persona ID |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| English | `en-IN` | `aditi_en_stories` *(demo male: `shubh_en_narration_gentle`)* | Marathi | `mr-IN` | `mrunal_mr_narration` |
-| Bengali | `bn-IN` | `roopa_bn_conversational` | Odia | `od-IN` | `soumya_or_stories` |
-| Hindi | `hi-IN` | `roopa_hi_companion` | Punjabi | `pa-IN` | `harpreet_pa_narration` |
-| Gujarati | `gu-IN` | `pooja_gu_conversational` | Tamil | `ta-IN` | `meenakshi_ta_narration` |
-| Kannada | `kn-IN` | `chaitra_kn_narration` | Telugu | `te-IN` | `sravani_te_companion` |
-| Malayalam | `ml-IN` | `anagha_ml_companion` | | | |
+**Smriti fixes that in 3 simple steps:**
+1. **Upload a photo & talk for 30 seconds.** Smriti automatically removes hidden GPS/location data from the photo on your phone first, spots duplicate WhatsApp copies so albums stay tidy, writes down your story, and suggests **1 gentle follow-up question** so you never freeze in front of a blank microphone.
+2. **Let multiple relatives talk about the same photo.** On the *Puri Winter Trip* photo, **Dadu**, **Ma**, and **Riya** each record their own version. Nobody gets overwritten. You can listen to each person separately or press **Combine Stories** to read all perspectives woven together.
+3. **Ask by voice anytime — in any of 11 Indian languages.** Elders open **Easy Listen Mode** (`/listen`), tap or hold one giant button (or press Spacebar), and ask about a moment like *"Howrah Express chai"*. Smriti plays only the matching part (never making up answers) and clearly labels whether you are hearing an **Original voice**, **Sample voice**, or **Translated voice**.
 
 ---
 
-## Key Features (v3)
+## Every Feature & Why It's Special
 
-- **Multi-Perspective Photos (3 Voices, 1 Picture):** Never overwrites relatives' stories. Attach independent clips from *Dadu*, *Ma*, and *Riya* on the same photo, listen individually, or click **Combine Voices** while keeping every original audio file intact.
-- **1 Gentle Follow-Up Question (`/add`):** After confirming a story, Smriti suggests one short, warm, grounded follow-up question (cached on `photo_stories.follow_up_question`) with a **Record Reply** button pre-attached to the same photo.
-- **Printable A5 QR Memory Postcard (`/memory/[id]/card` & `/share/[token]`):** Local inline QR codes (`qrcode` package — zero third-party QR APIs) pointing to revocable, server-hashed SHA-256 tokens (`memory_share_tokens`, 30-day expiry, `DELETE` -> `410 Gone`). Recipients see **only** that one photo, quote, speaker badge, and Play button.
-- **Accessible Easy Listen Mode (`/listen`):** Opaque solid sticky header, zero overlapping controls on 360px mobile screens, **`A+` Large Text toggle** (`smriti_large_text` UI preference), high-contrast Dark/Light themes, Hold-to-Talk & Tap-to-Toggle modes (with race-safe cancellation), Spacebar/Esc keyboard controls, Web Audio earcons unlocked on tap, and concise jump-in recall (`start_ms / 1000 - 0.6s`).
-- **Family Dashboard (`/dashboard`), Notifications & Installable PWA:** Persistent desktop pill nav + mobile bottom tab bar (`Home`, `Calendar`, `Add`, `Listen`, `More`), aggregated `/api/dashboard` + client SWR cache, admin helpline phone number surfaced across alerts and Easy Listen Mode, clickable `https://smriti-sarvam.vercel.app` WhatsApp invite cards with one-tap **Copy Code**, **Copy Message**, and **WhatsApp** buttons, standalone PWA manifest (`start_url: "/listen"`), safe offline shell (`public/sw.js`), and scheduled notification cron (`POST /api/cron/notifications`).
-- **Honest Voice Badges Everywhere:** **`Original voice`** (real uploaded human audio only), **`Sample voice`** (`is_sample = true` for synthetic demo clips), and **`Translated voice`** (Mayura + Bulbul narration in another language).
+### 1. Printable A5 QR Memory Postcards (`/memory/[id]/card` & `/share/[token]`)
+- **Zero-friction access for elders and non-tech relatives:** Print a clean A5 postcard and put it on the fridge or stick it to the back of a framed photo. A grandparent (or a visiting caregiver) simply points their regular phone camera at the QR code and hears that story instantly — **no app login, no invite code, and no digging through menus.**
+- **Share one memory without opening the whole vault:** Want to send just one *Puri Trip* memory to a cousin, friend, or wedding guest without giving them your whole family invite code (which unlocks every private album, phone number, and timeline)? The private `memory_share_tokens` link opens **only that one confirmed memory**, expires automatically after 30 days, and has a one-tap **Revoke QR** button that immediately closes it (`410 Gone`).
+- **Privacy-first QR codes:** Generated locally right inside the browser (`qrcode` library) — we never send memory links to external QR websites.
+
+### 2. Two Calm Views for Every Generation
+- **Family Dashboard (`/dashboard`):** Built for admins and contributors. Shows everyone in the family group, pending join approvals, open questions, duplicate photo alerts, **Combine Stories**, **Accept Invite**, and a **Family Helpline** phone number so anyone stuck can tap to call.
+- **Easy Listen Mode (`/listen`):** Built for elders and low-vision users. Features huge buttons, an opaque sticky top bar, dark/light high-contrast toggle, **`A+` Large Text** switch, Hold-to-Talk & Tap-to-Toggle mic modes, Spacebar/Esc keys, spoken status updates, and gentle sound chimes.
+
+### 3. Live 11-Language Website Switcher
+Use the globe language switcher in the website header (and inside Easy Listen Mode, Open, Add Story, and Guest Reply) to switch instantaneously across all **11 Indian languages**:
+
+| Language | Code | Spoken Voice Persona (`bulbul:v4-flash`) |
+| :--- | :--- | :--- |
+| English | `en-IN` | `aditi_en_stories` *(demo male: `shubh_en_narration_gentle`)* |
+| Bengali (বাংলা) | `bn-IN` | `roopa_bn_conversational` |
+| Hindi (हिन्दी) | `hi-IN` | `roopa_hi_companion` |
+| Gujarati (ગુજરાતી) | `gu-IN` | `pooja_gu_conversational` |
+| Kannada (ಕನ್ನಡ) | `kn-IN` | `chaitra_kn_narration` |
+| Malayalam (മലയാളം) | `ml-IN` | `anagha_ml_companion` |
+| Marathi (मराठी) | `mr-IN` | `mrunal_mr_narration` |
+| Odia (ଓଡ଼ିଆ) | `od-IN` | `soumya_or_stories` |
+| Punjabi (ਪੰਜਾਬੀ) | `pa-IN` | `harpreet_pa_narration` |
+| Tamil (தமிழ்) | `ta-IN` | `meenakshi_ta_narration` |
+| Telugu (తెలుగు) | `te-IN` | `sravani_te_companion` |
+
+### 4. Interactive Voice-Guided Setup (`/open`)
+New relatives can tap the voice helper to create or join a family by speaking. It fills out the form, reads back details to confirm (*"You said your name is Riya, is that right?"*), and never speaks private invite codes aloud.
+
+### 5. Family Calendar, *In Loving Memory* & Reminders (`/calendar`)
+- Birthdays, trips, and past memories appear on one fast monthly calendar (with client caching so switching tabs feels instant).
+- Marking a loved one as **In Loving Memory** (`is_deceased = true`) turns their birthday into a gentle remembrance card and **automatically hides all Call buttons and call topics** everywhere in the app.
+- Installable as a **Phone App (PWA)** from Chrome or Safari with a 3-step visual setup guide and scheduled alerts (`POST /api/cron/notifications`) for birthdays, remembrances, unanswered questions, and weekly check-ins.
+
+### 6. Honest Voice Labels & Concise Recall
+- **`Original voice`:** Always plays first when a real family member recorded in your language.
+- **`Sample voice`:** Clearly flags demo sandbox recordings (`is_sample = true`).
+- **`Translated voice`:** Clearly flags AI-translated playback in another language.
+- Jump-in playback seeks `0.6s` early so the opening word is never cut off, shows **`(estimated)`** when timestamps are proportional, and shows only the short snippet asked for (full text behind a toggle).
+
+### 7. Zero-Login 48-Hour Family Questions (`/reply/[token]`)
+When someone asks a question Smriti doesn't know yet, it refuses to guess and saves it to the family inbox with a private one-time 48-hour WhatsApp link (`https://smriti-sarvam.vercel.app/reply/...`). A relative taps, records up to 30 seconds with no login needed, and the link locks itself after use.
+
+---
+
+## What Happens Behind the Scenes (How Sarvam AI Powers It)
+
+| Sarvam Model | What It Does (Simple Explanation) | Safety / Cost Control |
+| :--- | :--- | :--- |
+| **Dictate (`dictate-v1-2026-11-05`)** | Turns 30-second voice clips into text | 10 MB limit, checks `degraded` fallback |
+| **Gemma 4 (`gemma4`)** | Writes a neutral note about the photo's place/mood | Never guesses anyone's face or name |
+| **Sarvam 105B (`sarvam-105b`)** | Finds the exact moment asked about, combines 3 voices, writes 1 gentle follow-up question, suggests trip titles | `reasoning_effort: "none"`, safe `max_tokens`, strict JSON checks + cached follow-ups |
+| **Mayura (`mayura:v1`)** | Translates buttons, screens & stories warmly across 11 languages | Split into ≤900-char chunks |
+| **Bulbul v4 Flash (`bulbul:v4-flash`)** | Speaks short cues, translated snippets & demo narration | Cached privately per family BEFORE calling API; purged automatically on delete |
+| **Sarvam Prism (`sarvam-prism`)** | Optional extra truth-check (`ENABLE_PRISM_GATE`) | 3.5s timeout fallback |
 
 ---
 
 ## What Smriti Refuses to Do
 
-- **No voice cloning** — real uploaded human voices always play first when languages match; TTS is strictly for 1-line cues, translations, and clearly labeled demo samples.
-- **No guessing unconfirmed memories or inventing speakers** — Q&A searches confirmed, non-trashed DB rows only, validates returned UUIDs against Postgres, and routes unanswered questions to the family inbox.
-- **No auto-dialing** — every `tel:` call button requires an explicit user tap.
-- **No call prompts or `tel:` buttons for `"In Loving Memory"` (`is_deceased = true`) profiles** — shifts birthdays, nudges, and `"Ask {Name} next time:"` prompts to gentle remembrance mode (also suppresses call links when `hide_contact_from_members = true`).
-- **No silent 7-day deletion of duplicate uploads** — merged duplicates rest safely in recoverable **30-day Trash**.
-- **No Sarvam API keys or family archives stored in browser `localStorage`** — all keys stay strictly server-side behind `server-only`, Supabase RLS isolates every family, and private signed URLs expire quickly. Only tiny UI preferences (`smriti_lang`, `smriti_large_text`, active `family_id`) stay in browser storage.
+- **No voice cloning** — real uploaded human voices play first whenever languages match.
+- **No guessing unconfirmed memories** — searches only confirmed, non-trashed family rows.
+- **No auto-dialing** — every `tel:` button requires a deliberate user tap.
+- **No call prompts for deceased profiles** — gentle remembrance wording only.
+- **No silent 7-day deletion** — merged duplicates rest safely in recoverable **30-day Trash**.
+- **No API keys or private archives in browser storage** — keys stay server-side behind `server-only`, Supabase Row-Level Security isolates families, and signed links expire automatically.
 
 ---
 
-## Honest Current Limitations
+## How to Run Smriti Locally (Step by Step)
 
-- The Demo Sandbox uses synthesized **`Sample voice`** clips (explicitly labeled), not real family recordings.
-- Jump-in segment timestamps derived proportionally when STT omits exact timestamps are clearly labeled **`estimated`**.
-- `Gemma 4` drafts neutral scene descriptions and never identifies people; humans review and confirm.
-- Core end-to-end voice QA has focused most heavily on `en-IN`, `bn-IN`, and `hi-IN`; the remaining 8 Indian languages (`gu`, `kn`, `ml`, `mr`, `od`, `pa`, `ta`, `te`) have live `mayura:v1` UI translations and verified `bulbul:v4-flash` native speaker IDs.
-- Automatic biometric face-embedding clustering remains off cleanly by default (`ENABLE_FACE_CLUSTERING=false`).
+You need **Node.js 20+**, a free **Supabase** account, and a **Sarvam AI** API key.
 
----
-
-## Local Setup & Environment Variables
-
+### Step 1 — Install packages
 ```bash
 npm install
-cp .env.example .env.local
 ```
 
-Configure in `.env.local` (never commit real keys):
-- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-- `NEXT_PUBLIC_SITE_URL` *(defaults shareable links to `https://smriti-sarvam.vercel.app` when unset or local)*
-- `SARVAM_API_KEY`, `SARVAM_BASE_URL`, `SARVAM_DICTATE_MODEL`, `SARVAM_LLM_MODEL`, `SARVAM_VISION_MODEL`, `SARVAM_TRANSLATE_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_SPEAKER_EN`, `SARVAM_TTS_SPEAKER_BN`, `SARVAM_TTS_SPEAKER_HI`, `ENABLE_PRISM_GATE`, `PRISM_THRESHOLD`
-- `CRON_SECRET` (`openssl rand -hex 32`)
+### Step 2 — Create your `.env.local` file
+```bash
+cp .env.example .env.local
+```
+Open `.env.local` and paste:
+- `NEXT_PUBLIC_SUPABASE_URL` (from Supabase Project Settings → API)
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` (publishable/anon key)
+- `SUPABASE_SERVICE_ROLE_KEY` (secret/service key — keep private!)
+- `NEXT_PUBLIC_SITE_URL=https://smriti-sarvam.vercel.app` *(or `http://localhost:3000` for local testing; share links default to `https://smriti-sarvam.vercel.app`)*
+- `SARVAM_API_KEY` (from your Sarvam dashboard)
+- `CRON_SECRET` (generate one by running `openssl rand -hex 32`)
 
-Apply additive SQL migrations in order:
+### Step 3 — Set up your Supabase database
+Run these 3 SQL files **in order** inside the Supabase SQL Editor (or with Supabase CLI):
 1. `supabase/migrations/001_smriti_unified.sql`
 2. `supabase/migrations/002_v2_upgrades.sql`
 3. `supabase/migrations/003_v3_share_and_polish.sql`
 
-Configure private Storage buckets (`smriti-media`, `smriti-demo-assets`) using `supabase/STORAGE_SETUP.md`, then run:
+Then follow `supabase/STORAGE_SETUP.md` to create the two private buckets (`smriti-media` and `smriti-demo-assets`) and enable **Anonymous Sign-Ins** in Supabase Auth.
 
+### Step 4 — Start the app
 ```bash
 npm run dev
+```
+Open **http://localhost:3000**. Click **Try Demo Sandbox** to jump straight into a ready-made family with **Dadu**, **Ma**, **Riya**, the **Puri Winter Trip**, **Durga Puja**, **Sunday Lunch**, and a working **Easy Listen Mode** — no password needed!
+
+### Step 5 — (Optional) Re-render the Remotion Demo Video
+The rendered video already lives at `public/videos/smriti-demo.mp4`. To rebuild it locally:
+```bash
+npm --prefix remotion install
+npm --prefix remotion run render
 ```
 
 ---
 
-## Verification & Pronunciation Scripts
+## Clean Repository Map
+
+```text
+Smriti/
+├── README.md                    # Complete plain-English guide
+├── docs/
+│   └── architecture.jpg         # System flow diagram
+├── landing-page/                # Standalone landing page copy
+└── smriti-app/                  # Full Next.js App Router app
+    ├── app/                     # Pages (/, /open, /dashboard, /listen, /calendar, /trips, /add, /people, /settings, /memory/[id]/card, /share/[token], /reply/[token]) + API routes
+    ├── components/              # Clean modular UI components (desktop/mobile nav, 11-lang switcher, PWA guide, notifications, Easy Listen Mode, QR postcard)
+    ├── hooks/                   # Shared 30s voice recorder hook (race-safe Hold/Tap)
+    ├── lib/                     # Auth guards, Supabase clients, Sarvam AI adapters, 11-language translations, caching
+    ├── public/
+    │   ├── icons/               # App home-screen icons
+    │   ├── pitch-deck.html      # Interactive 12-slide HTML pitch deck (linked in footer)
+    │   ├── sw.js                # Safe offline service worker
+    │   └── videos/              # Rendered Remotion demo MP4 + poster image
+    ├── remotion/                # Remotion video source project (matching Smriti's real UI)
+    ├── scripts/                 # verify-security.ts (26 live JWT checks), check-sarvam-audio.ts, eval-questions.json
+    └── supabase/                # Additive SQL migrations (001, 002, 003) + STORAGE_SETUP.md
+```
+
+---
+
+## Honest Current Limitations
+- Demo Sandbox audio clips are synthesized **`Sample voice`** narrations (clearly labeled), not real family recordings.
+- Proportional jump-in timestamps are marked **`estimated`**.
+- `Gemma 4` writes neutral scene descriptions only and never guesses people's identities.
+- Core end-to-end voice QA focused primarily on `en-IN`, `bn-IN`, and `hi-IN`; the remaining 8 languages have live `mayura:v1` translations and verified native `bulbul:v4-flash` voices.
+- Automatic face-embedding clustering is cleanly disabled by default (`ENABLE_FACE_CLUSTERING=false`).
+
+---
+
+## Testing & Verification Commands
 
 ```bash
 npx tsc --noEmit
 npm run lint
 npm run build
 
-# Live JWT security & integrity checklist (requires running server + .env.local)
+# Live JWT security suite (requires running server + .env.local)
 node --env-file=.env.local --import tsx scripts/verify-security.ts
 
-# Save local gitignored pronunciation test MP3s ("Howrah Express", "Durga Puja", "Puri Trip")
+# Local pronunciation check MP3s (gitignored)
 node --env-file=.env.local --import tsx scripts/check-sarvam-audio.ts
 ```
 
-### Latest Verification Output
+### Latest Verified Output (`scripts/verify-security.ts` — 26/26 PASS)
 ```text
 PASS: POST /api/families (Family A) -> 201 (got 201)
 PASS: POST /api/families (Family B) -> 201
@@ -140,7 +229,9 @@ ALL SECURITY & INTEGRITY CHECKS PASSED.
 
 ---
 
-## Vercel Cron Schedules (Optional)
-Both endpoints require `Authorization: Bearer <CRON_SECRET>`:
-- `POST /api/cron/cleanup` — daily sandbox & 30-day Trash purge
-- `POST /api/cron/notifications` — birthday, remembrance, >24h open query, and weekly check-in alerts
+## Deploying to Vercel
+1. Connect your repository (`EgoisticCoder/Smriti_LandingPage`) to Vercel.
+2. Add all variables from `.env.example` in Vercel Settings → Environment Variables (`NEXT_PUBLIC_SITE_URL=https://smriti-sarvam.vercel.app`).
+3. Add optional daily Vercel Crons using `Authorization: Bearer <CRON_SECRET>`:
+   - `POST /api/cron/cleanup` (expired sandboxes & 30-day Trash)
+   - `POST /api/cron/notifications` (birthdays, remembrances, unanswered >24h queries, weekly check-ins)

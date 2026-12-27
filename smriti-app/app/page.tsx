@@ -2,7 +2,9 @@ import React from "react";
 import Link from "next/link";
 import { AnalogMemoryDeck } from "@/components/landing/AnalogMemoryDeck";
 import { CraftIndex } from "@/components/landing/CraftIndex";
+import { DemoVideoSection } from "@/components/landing/DemoVideoSection";
 import { EditorialWalkthrough } from "@/components/landing/EditorialWalkthrough";
+import { FeatureBento } from "@/components/landing/FeatureBento";
 import {
   EmblemLock,
   EmblemVision,
@@ -10,11 +12,13 @@ import {
 } from "@/components/landing/FineArtArtwork";
 import { HeroActions } from "@/components/landing/HeroActions";
 import { LandingInstallSection } from "@/components/landing/LandingInstallSection";
+import { LandingText } from "@/components/landing/LandingText";
 import {
   RevealOnScroll,
   ScrollProgressRail,
 } from "@/components/landing/RevealOnScroll";
 import { SandboxTrigger } from "@/components/landing/SandboxTrigger";
+import { SiteLangSwitcher } from "@/components/SiteLangSwitcher";
 
 const TRUST_ITEMS = [
   {
@@ -69,37 +73,41 @@ export default function HomePage() {
 
           <div className="hidden md:flex items-center gap-6 text-[13.5px] font-medium text-[#4E4B5C]">
             <a href="#walkthrough" className="hover:text-[#151624] transition-colors">
-              How it works
+              <LandingText k="navHowItWorks" fallback="How it works" />
             </a>
             <a href="#modes" className="hover:text-[#151624] transition-colors">
-              Two views
+              <LandingText k="navTwoViews" fallback="Two views" />
+            </a>
+            <a href="#demo-video" className="hover:text-[#151624] transition-colors">
+              <LandingText k="navDemoVideo" fallback="Demo video" />
             </a>
             <a href="#install" className="hover:text-[#151624] transition-colors">
-              Install app
+              <LandingText k="navInstall" fallback="Install app" />
             </a>
             <a href="#privacy" className="hover:text-[#151624] transition-colors">
-              Privacy
+              <LandingText k="navPrivacy" fallback="Privacy" />
             </a>
             <Link href="/dashboard" className="font-semibold text-[#151624] hover:text-[#C94B1A] transition-colors">
-              Dashboard
+              <LandingText k="navDashboard" fallback="Dashboard" />
             </Link>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <SiteLangSwitcher tone="editorial" />
             <Link
               href="/dashboard"
               className="md:hidden inline-flex items-center rounded-full border border-[#151624]/20 px-3 py-1.5 text-[12px] font-semibold text-[#151624]"
             >
-              Dashboard
+              <LandingText k="navDashboard" fallback="Dashboard" />
             </Link>
             <SandboxTrigger
-              className="inline-flex items-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-4 py-1.5 text-[12px] font-medium text-[#FAF7F2] transition-colors shrink-0 cursor-pointer"
+              className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-4 py-1.5 text-[12px] font-medium text-[#FAF7F2] transition-colors shrink-0 cursor-pointer"
             >
               <span
                 className="breathe-dot inline-block w-1.5 h-1.5 rounded-full bg-[#E56A32]"
                 aria-hidden="true"
               />
-              <span>Try Demo</span>
+              <LandingText k="navTryDemo" fallback="Try Demo" />
             </SandboxTrigger>
           </div>
         </nav>
@@ -127,21 +135,25 @@ export default function HomePage() {
                 <div className="hero-rise space-y-5" style={{ animationDelay: "40ms" }}>
                   <p className="font-code text-[11px] tracking-[0.18em] text-[#A83C12] uppercase inline-flex items-center gap-3">
                     <span className="inline-block w-6 h-px bg-[#C94B1A]" aria-hidden="true" />
-                    <span>Call Family More · Voice Archive</span>
+                    <LandingText k="heroEyebrow" fallback="Call Family More · Voice Archive" />
                   </p>
 
                   <h1
                     id="hero-heading"
                     className="font-editorial text-[clamp(3.35rem,7.8vw,6.8rem)] leading-[0.93] tracking-[-0.03em] text-[#151624]"
                   >
-                    Memories shouldn&apos;t
+                    <LandingText k="heroLine1" fallback="Memories shouldn't" />
                     <br />
-                    fade with{" "}
-                    <span className="italic text-[#C94B1A]">sight.</span>
+                    <LandingText k="heroLine2" fallback="fade with" />{" "}
+                    <LandingText
+                      k="heroLine2Accent"
+                      fallback="sight."
+                      className="italic text-[#C94B1A]"
+                    />
                   </h1>
 
                   <p className="font-editorial italic text-2xl sm:text-3xl text-[#4E4B5C] pt-1">
-                    Speak once. Hear them forever.
+                    <LandingText k="heroTagline" fallback="Speak once. Hear them forever." />
                   </p>
                 </div>
 
@@ -149,7 +161,10 @@ export default function HomePage() {
                   className="hero-rise text-[16px] sm:text-[17.5px] leading-[1.65] text-[#4E4B5C] max-w-[520px]"
                   style={{ animationDelay: "150ms" }}
                 >
-                  A voice-first family memory album built with Sarvam AI. Relatives preserve stories in thirty seconds; elders ask about half-remembered days by voice and hear the real recording back.
+                  <LandingText
+                    k="heroBody"
+                    fallback="A voice-first family memory album built with Sarvam AI. Relatives preserve stories in thirty seconds; elders ask about half-remembered days by voice and hear the real recording back."
+                  />
                 </p>
 
                 <div className="hero-rise pt-1" style={{ animationDelay: "250ms" }}>
@@ -256,6 +271,9 @@ export default function HomePage() {
         {/* 4. Pinned 3D GSAP Walkthrough */}
         <EditorialWalkthrough />
 
+        {/* 4.25. Interactive Feature Bento Showcase */}
+        <FeatureBento />
+
         {/* 4.5. Two Views Designed for Every Generation */}
         <section
           id="modes"
@@ -342,6 +360,9 @@ export default function HomePage() {
 
         {/* 5. Nocturnal Craft Index — Sarvam Stack */}
         <CraftIndex />
+
+        {/* 5.25. Embedded Remotion Demo & Product Showcase Video */}
+        <DemoVideoSection />
 
         {/* 5.5. Installable App & Gentle Notifications */}
         <div id="install">
@@ -445,6 +466,17 @@ export default function HomePage() {
             · Call Family More · Sarvam Year-End Hackathon
           </p>
           <div className="flex flex-wrap items-center gap-5 font-code text-[10.5px] tracking-[0.14em] uppercase">
+            <a
+              href="/pitch-deck.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full border border-[#E6BF70]/50 bg-[#E6BF70]/10 px-3.5 py-1.5 text-[#E6BF70] hover:bg-[#E6BF70] hover:text-[#121324] transition-colors"
+            >
+              <LandingText k="footerPitchDeck" fallback="Pitch Deck" />
+            </a>
+            <a href="#demo-video" className="hover:text-[#F4EFE6] transition-colors">
+              Demo Video
+            </a>
             <Link href="/dashboard" className="hover:text-[#F4EFE6] transition-colors">
               Dashboard
             </Link>

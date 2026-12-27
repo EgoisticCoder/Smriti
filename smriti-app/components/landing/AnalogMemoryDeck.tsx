@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ArtInboxPrint, ArtPujaPrint, ArtPuriPrint } from "./FineArtArtwork";
 
 interface ArchivePlate {
@@ -13,6 +13,7 @@ interface ArchivePlate {
   duration: string;
   excerpt: string;
   status: string;
+  audioSrc: string;
   kind: "puja" | "puri" | "inbox";
 }
 
@@ -21,24 +22,26 @@ const PLATES: ArchivePlate[] = [
     id: "puja",
     index: "01",
     title: "Durga Puja Evening",
-    speaker: "Baba's voice",
+    speaker: "Baba's story",
     year: "2018",
     lang: "BN",
-    duration: "00:24",
-    excerpt: "“Ei pandal-e sandhya aarti'r dhak shune chilam amra...”",
-    status: "Original recording",
+    duration: "00:07",
+    excerpt: "“সন্ধ্যাবেলা প্রদীপ জ্বালিয়ে ঢাকের আওয়াজ শুনতে শুনতে পুরো উঠোনটা আলোয় ভরে যেত।”",
+    status: "Sample voice",
+    audioSrc: "/audio/preview-puja.mp3",
     kind: "puja",
   },
   {
     id: "puri",
     index: "02",
-    title: "Puri Beach Morning",
+    title: "Puri Trip Morning",
     speaker: "Dadu's story",
-    year: "2014",
+    year: "2023",
     lang: "EN",
-    duration: "00:28",
-    excerpt: "“Six in the morning, tea in clay cups before the tide came up.”",
-    status: "Original recording",
+    duration: "00:08",
+    excerpt: "“Hot ginger chai in clay cups near Kharagpur station before the tide came up.”",
+    status: "Sample voice",
+    audioSrc: "/audio/preview-puri.mp3",
     kind: "puri",
   },
   {
@@ -50,7 +53,8 @@ const PLATES: ArchivePlate[] = [
     lang: "HI",
     duration: "48H LINK",
     excerpt: "No confirmed memory matched — sealed gently for the family inbox.",
-    status: "Zero guessing",
+    status: "Sample voice",
+    audioSrc: "/audio/preview-inbox.mp3",
     kind: "inbox",
   },
 ];
@@ -87,27 +91,79 @@ function TapeReel({ spinning }: { spinning: boolean }) {
   );
 }
 
-/** Tactile museum-framed archival print + obsidian analog reel-to-reel memory deck. */
+/** Tactile museum-framed archival print + obsidian analog reel-to-reel memory deck with real cached MP3 preview. */
 export function AnalogMemoryDeck() {
   const [activeIdx, setActiveIdx] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-
-  useEffect(() => {
-    if (!isPlaying) return;
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const id = window.setInterval(
-      () => setActiveIdx((prev) => (prev + 1) % PLATES.length),
-      reduced ? 4800 : 3800
-    );
-    return () => window.clearInterval(id);
-  }, [isPlaying]);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const active = PLATES[activeIdx] ?? PLATES[0]!;
 
+  // Sync audio element when active plate changes while playing
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.src !== new URL(active.audioSrc, window.location.origin).href) {
+      audio.src = active.audioSrc;
+      audio.load();
+    }
+    if (isPlaying) {
+      audio.play().catch(() => {
+        setIsPlaying(false);
+      });
+    } else {
+      audio.pause();
+    }
+  }, [active.audioSrc, isPlaying]);
+
+  const handleTogglePlay = () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (isPlaying) {
+      audio.pause();
+      setIsPlaying(false);
+    } else {
+      audio.src = active.audioSrc;
+      audio
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch(() => setIsPlaying(false));
+    }
+  };
+
+  const handleSelectPlate = (idx: number) => {
+    setActiveIdx(idx);
+    const nextPlate = PLATES[idx];
+    const audio = audioRef.current;
+    if (nextPlate && audio && isPlaying) {
+      audio.src = nextPlate.audioSrc;
+      audio.currentTime = 0;
+      audio.play().catch(() => setIsPlaying(false));
+    }
+  };
+
+  const handleEnded = () => {
+    // Automatically advance to the next scene and play its cached MP3 voice!
+    const nextIdx = (activeIdx + 1) % PLATES.length;
+    setActiveIdx(nextIdx);
+    const nextPlate = PLATES[nextIdx];
+    const audio = audioRef.current;
+    if (nextPlate && audio) {
+      audio.src = nextPlate.audioSrc;
+      audio.currentTime = 0;
+      audio.play().catch(() => setIsPlaying(false));
+    }
+  };
+
   return (
     <div className="relative w-full max-w-[490px] mx-auto lg:ml-auto lg:mr-0">
+      <audio
+        ref={audioRef}
+        src={active.audioSrc}
+        preload="none"
+        onEnded={handleEnded}
+        className="hidden"
+      />
       {/* Subtle linen offset backing sheet for layered gallery depth */}
       <div
         aria-hidden="true"
@@ -207,7 +263,7 @@ export function AnalogMemoryDeck() {
                     role="tab"
                     aria-selected={selected}
                     aria-label={`Show ${p.title}`}
-                    onClick={() => setActiveIdx(idx)}
+                    onClick={() => handleSelectPlate(idx)}
                     className={`font-code text-[10px] px-2 py-1 rounded-full transition-colors cursor-pointer ${
                       selected
                         ? "bg-[#F4EFE6] text-[#121324] font-medium"
@@ -222,9 +278,9 @@ export function AnalogMemoryDeck() {
 
             <button
               type="button"
-              onClick={() => setIsPlaying((p) => !p)}
+              onClick={handleTogglePlay}
               aria-pressed={isPlaying}
-              aria-label={isPlaying ? "Pause silent visual preview" : "Play silent visual preview"}
+              aria-label={isPlaying ? "Pause sample voice preview" : "Play sample voice preview"}
               className="inline-flex items-center gap-2 rounded-full bg-[#C94B1A] hover:bg-[#E56A32] text-[#FAF7F2] px-4 py-1.5 font-code text-[10.5px] tracking-[0.08em] uppercase transition-colors cursor-pointer"
             >
               <span aria-hidden="true">{isPlaying ? "❚❚" : "▶"}</span>
@@ -235,7 +291,7 @@ export function AnalogMemoryDeck() {
       </div>
 
       <p className="mt-3 text-right font-code text-[10px] tracking-[0.08em] text-[#4E4B5C]">
-        Silent visual preview · No autoplay audio
+        Sample voice preview (BN · EN · HI) · Tap Preview to listen
       </p>
     </div>
   );

@@ -20,8 +20,10 @@ import {
 import { BrandMark } from "./BrandMark";
 import { NotificationBell } from "./NotificationBell";
 import { PwaGuideModal, usePwaInstall } from "./PwaManager";
+import { SiteLangSwitcher } from "./SiteLangSwitcher";
 
 const DESKTOP_NAV = [
+  { href: "/", label: "Welcome", icon: Home },
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/trips", label: "Trips", icon: Compass },
@@ -61,9 +63,10 @@ export function FloatingNav({ tone = "editorial" }: { tone?: "hero" | "editorial
           }`}
         >
           <Link
-            href="/dashboard"
-            className="flex shrink-0 items-center gap-2 rounded-full px-1.5 py-1"
-            aria-label="Smriti Dashboard"
+            href="/"
+            className="flex shrink-0 items-center gap-2 rounded-full px-1.5 py-1 hover:opacity-85 transition"
+            aria-label="Back to Smriti landing page"
+            title="Go to main landing page"
           >
             <BrandMark className="h-7 w-7" variant={isHero ? "light" : "dark"} />
             <span className="flex items-baseline gap-1.5">
@@ -108,7 +111,8 @@ export function FloatingNav({ tone = "editorial" }: { tone?: "hero" | "editorial
             })}
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <SiteLangSwitcher tone={tone} className="hidden sm:inline-flex" />
             <NotificationBell tone={tone} />
             <button
               type="button"
@@ -189,16 +193,19 @@ export function FloatingNav({ tone = "editorial" }: { tone?: "hero" | "editorial
               transition={{ type: "spring", damping: 30, stiffness: 320 }}
               className="absolute inset-x-0 bottom-0 rounded-t-[28px] border-t border-[#151624]/15 bg-[#FAF7F2] px-5 pb-[max(env(safe-area-inset-bottom),24px)] pt-5 text-[#151624] shadow-2xl"
             >
-              <div className="mb-4 flex items-center justify-between">
+              <div className="mb-4 flex items-center justify-between gap-2">
                 <h2 className="font-editorial text-2xl font-semibold">Where to go</h2>
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(false)}
-                  aria-label="Close menu"
-                  className="rounded-full border border-[#151624]/15 p-2"
-                >
-                  <X className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <SiteLangSwitcher tone="editorial" />
+                  <button
+                    type="button"
+                    onClick={() => setDrawerOpen(false)}
+                    aria-label="Close menu"
+                    className="rounded-full border border-[#151624]/15 p-2"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2.5">
                 {[

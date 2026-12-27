@@ -1,0 +1,14 @@
+{
+  "name": "smriti-remotion",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "render": "remotion render src/index.ts SmritiShowcase ../public/videos/smriti-demo.mp4 --codec=h264 --crf=27 --port=3099 --concurrency=4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.551",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "remotion": "^4.0.551"
+  }
+}

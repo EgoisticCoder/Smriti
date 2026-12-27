@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smriti (স্মৃতি) — Pitch Deck · Sarvam Year-End Hackathon</title>
+  <style>
+    :root {
+      --ivory: #F4EFE6;
+      --card: #FCF9F3;
+      --ink: #151624;
+      --muted: #4E4B5C;
+      --night: #121324;
+      --night-soft: #1B1E4B;
+      --saffron: #C94B1A;
+      --orange: #FF7A2F;
+      --gold: #E6BF70;
+      --hair: rgba(21, 22, 36, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Plus Jakarta Sans", sans-serif;
+      background: var(--night);
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    .serif { font-family: Georgia, "Times New Roman", "Instrument Serif", serif; letter-spacing: -0.025em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.12em; text-transform: uppercase; font-size: 11px; }
+
+    .deck {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: clamp(28px, 5vw, 68px) clamp(24px, 6vw, 88px) 92px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(18px) scale(0.99);
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+      overflow-y: auto;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .light { background: var(--ivory); color: var(--ink); }
+    .dark {
+      background: radial-gradient(ellipse 65% 55% at 80% 15%, rgba(201,75,26,0.18) 0%, transparent 65%),
+                  linear-gradient(155deg, #1B1E4B 0%, #121436 58%, #0B0D1F 100%);
+      color: #FAF7F2;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--saffron);
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .dark .tag { color: var(--gold); }
+    .tag::before {
+      content: "";
+      width: 24px;
+      height: 2px;
+      background: currentColor;
+      display: inline-block;
+    }
+
+    h1 { font-size: clamp(2.8rem, 6.2vw, 5.4rem); line-height: 0.96; font-weight: 600; }
+    h2 { font-size: clamp(2.1rem, 4.4vw, 3.7rem); line-height: 1.04; font-weight: 600; max-width: 980px; }
+    .accent { color: var(--saffron); font-style: italic; }
+    .dark .accent { color: var(--orange); }
+    .lead { margin-top: 18px; font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.6; max-width: 780px; color: var(--muted); }
+    .dark .lead { color: #D4CEE3; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; margin-top: 32px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 30px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 28px; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--hair);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 18px 40px -24px rgba(21, 22, 36, 0.25);
+    }
+    .dark .card {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: none;
+    }
+
+    .card h3 { font-size: 1.25rem; margin-bottom: 8px; }
+    .card p { font-size: 0.95rem; line-height: 1.55; color: var(--muted); }
+    .dark .card p { color: #D4CEE3; }
+
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #151624;
+      color: var(--gold);
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .pill.orange { background: var(--saffron); color: #fff; }
+    .pill.green { background: #065F46; color: #fff; }
+    .pill.soft { background: #FFF5ED; color: #9A3412; border: 1px solid rgba(201,75,26,0.3); }
+
+    .highlight-quote {
+      margin-top: 22px;
+      padding: 18px 22px;
+      border-left: 4px solid var(--saffron);
+      background: #FFFBF0;
+      border-radius: 0 16px 16px 0;
+      font-size: 1.05rem;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .stat-num { font-size: clamp(2.2rem, 4vw, 3.4rem); font-weight: 700; line-height: 1; }
+    .stat-lbl { margin-top: 6px; font-size: 0.85rem; color: var(--muted); }
+    .dark .stat-lbl { color: #CFC9E0; }
+
+    .langs { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+    .lang-chip {
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.2);
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+    }
+    .lang-chip span { color: var(--gold); font-size: 0.72rem; margin-left: 6px; font-family: ui-monospace, monospace; }
+
+    .qr-box {
+      width: 132px;
+      height: 132px;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 10px;
+      background: #fff;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .qr-box i { background: var(--ink); border-radius: 1px; display: block; }
+    .qr-box i.w { background: transparent; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 22px;
+      font-size: 0.92rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.14);
+    }
+    th { color: var(--gold); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
+    td strong { color: #fff; }
+    td { color: #D4CEE3; }
+
+    ul.clean { list-style: none; margin-top: 16px; display: grid; gap: 10px; }
+    ul.clean li {
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--hair);
+      font-size: 0.96rem;
+      line-height: 1.45;
+    }
+    .dark ul.clean li {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.14);
+      color: #F4EFE6;
+    }
+
+    /* Fixed Bottom Navigation */
+    .controls {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 clamp(16px, 4vw, 48px);
+      background: rgba(12, 13, 24, 0.92);
+      border-top: 1px solid rgba(255, 255, 255, 0.14);
+      color: #FAF7F2;
+      z-index: 50;
+      backdrop-filter: blur(8px);
+    }
+    .progress {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--saffron), var(--gold));
+      transition: width 0.35s ease;
+      z-index: 60;
+    }
+    .nav-btn {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.22);
+      padding: 8px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .nav-btn:hover { background: var(--saffron); border-color: var(--saffron); }
+    .nav-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .dots { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; }
+    .dot {
+      width: 8px; height: 8px; border-radius: 999px;
+      background: rgba(255,255,255,0.28); cursor: pointer; border: none;
+      transition: width 0.2s, background 0.2s;
+    }
+    .dot.active { width: 22px; background: var(--orange); }
+
+    .cta-row { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 28px; }
+    .cta {
+      display: inline-flex; align-items: center; gap: 8px;
+      text-decoration: none;
+      padding: 13px 26px; border-radius: 999px;
+      font-weight: 700; font-size: 0.95rem;
+    }
+    .cta.primary { background: var(--saffron); color: #fff; }
+    .cta.secondary { border: 1px solid rgba(255,255,255,0.3); color: #fff; }
+    .cta.dark-outline { border: 1px solid rgba(21,22,36,0.25); color: var(--ink); }
+
+    .top-home {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      z-index: 60;
+      background: rgba(18, 19, 36, 0.85);
+      color: #fff;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+
+    @media print {
+      body { overflow: visible; background: #fff; }
+      .slide { position: static; opacity: 1 !important; transform: none !important; page-break-after: always; height: auto; min-height: 100vh; }
+      .controls, .progress, .top-home { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progressBar"></div>
+  <a class="top-home" href="/">← Back to Smriti</a>
+
+  <main class="deck" id="deck">
+    <!-- SLIDE 1: COVER -->
+    <section class="slide dark active">
+      <div class="tag mono">Sarvam Year-End Hackathon · Track 6: Call Family More</div>
+      <h1 class="serif">Smriti <span style="color:var(--gold); font-size:0.68em">(স্মৃতি)</span><br/><span class="accent">Speak once. Hear them forever.</span></h1>
+      <p class="lead">
+        A voice-first living family memory album, multi-perspective oral history platform, and relationship-aware calendar — built across <strong>11 Indian languages</strong> with zero voice cloning and zero guessing.
+      </p>
+      <div class="grid-4">
+        <div class="card"><div class="stat-num serif" style="color:var(--gold)">11</div><div class="stat-lbl">Indian languages live</div></div>
+        <div class="card"><div class="stat-num serif" style="color:var(--orange)">30s</div><div class="stat-lbl">Max effortless voice clip</div></div>
+        <div class="card"><div class="stat-num serif" style="color:#fff">26/26</div><div class="stat-lbl">Live security checks passing</div></div>
+        <div class="card"><div class="stat-num serif" style="color:var(--gold)">0</div><div class="stat-lbl">Made-up answers</div></div>
+      </div>
+      <div class="cta-row">
+        <a class="cta primary" href="https://smriti-sarvam.vercel.app" target="_blank" rel="noreferrer">Open Live App →</a>
+        <a class="cta secondary" href="/listen?demo=1">Try Easy Listen Demo</a>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: THE PROBLEM -->
+    <section class="slide light">
+      <div class="tag mono">01 · The Problem</div>
+      <h2 class="serif">Photographs survive in folders. <span class="accent">Voices disappear.</span></h2>
+      <p class="lead">Families take thousands of photos every year, yet the laughter, stories, and context behind each photo vanish when elders grow older — and modern photo apps aren't built for aging eyes.</p>
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill soft">Silent Albums</span>
+          <h3>No story behind the picture</h3>
+          <p>WhatsApp compresses photos and buries them under endless chats. Five years later, no one remembers why everyone laughed at Kharagpur station.</p>
+        </div>
+        <div class="card">
+          <span class="pill soft">Inaccessible UX</span>
+          <h3>Too hard for elders</h3>
+          <p>Tiny icons, nested menus, English-only screens, and complex logins lock grandparents and low-vision relatives out of their own memories.</p>
+        </div>
+        <div class="card">
+          <span class="pill soft">All-or-Nothing Sharing</span>
+          <h3>Hard to gift just one memory</h3>
+          <p>Sharing a single trip photo today often means handing over access to the whole family group, private phone numbers, and every timeline entry.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: TWO CALM VIEWS -->
+    <section class="slide light">
+      <div class="tag mono">02 · The Solution</div>
+      <h2 class="serif">One living album. <span class="accent">Two calm views.</span></h2>
+      <p class="lead">Instead of forcing a 22-year-old admin and an 82-year-old grandparent into the same crowded interface, Smriti adapts intentionally by audience.</p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill">For Admins &amp; Contributors</span>
+          <h3 class="serif" style="font-size:2rem">Family Dashboard &amp; Studio</h3>
+          <p>See everyone in the group, upload cleaned photos, record 30-second stories, approve join requests, answer open family questions, merge duplicate copies, set a Family Helpline phone number, and browse the birthday calendar.</p>
+        </div>
+        <div class="card" style="background:var(--night); color:#fff; border-color:rgba(230,191,112,0.35)">
+          <span class="pill orange">For Elders &amp; Low Vision</span>
+          <h3 class="serif" style="font-size:2rem; color:#fff">Easy Listen Mode (/listen)</h3>
+          <p style="color:#D4CEE3">Zero clutter, zero parallax, opaque sticky controls, dark/light high-contrast toggle, <strong>A+ Large Text</strong>, one giant Hold-or-Tap mic button, Spacebar/Esc keys, spoken status updates, and gentle Web Audio earcons.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: 3 VOICES, 1 PHOTO -->
+    <section class="slide dark">
+      <div class="tag mono">03 · Living Oral History</div>
+      <h2 class="serif">3 relatives. 1 photo. <span class="accent">Zero overwrites.</span></h2>
+      <p class="lead">Memories aren't single facts — everyone remembers the same trip differently. Smriti stores independent attributed recordings on the same canonical photo and lets families combine them in one tap.</p>
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill orange">Dadu (Subir) · In Loving Memory</span>
+          <p>“We boarded the Howrah Express after sunset with two steel tiffin boxes and stopped at Kharagpur station at midnight for ginger chai in clay cups.”</p>
+        </div>
+        <div class="card">
+          <span class="pill">Ma (Ananya)</span>
+          <p>“Baba always swore the tea tasted sweeter near the railway station bookstall. We nearly dropped the muri packet when the whistle blew!”</p>
+        </div>
+        <div class="card">
+          <span class="pill green">Riya (Granddaughter)</span>
+          <p>“From the window seat I watched platform four glow orange in the fog. Dadu handed me half his cup and said never sleep through Kharagpur.”</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:20px; border-color:rgba(230,191,112,0.45)">
+        <span class="mono" style="color:var(--gold)">Optional AI-Combined Story (All Raw Voices Kept Safe)</span>
+        <p style="margin-top:8px">Credits every speaker by name (“Dadu remembers… while Ma recalls… and Riya adds…”) — never declaring anyone wrong, and never replacing any raw recording.</p>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: 1 GENTLE FOLLOW-UP QUESTION -->
+    <section class="slide light">
+      <div class="tag mono">04 · Blank-Mic Fix</div>
+      <h2 class="serif">“What should I say?” <span class="accent">Solved gently.</span></h2>
+      <p class="lead">Most oral-history apps fail because people freeze in front of a blank microphone. Right after saving a story, Smriti reads the transcript and offers <strong>exactly one</strong> warm, grounded follow-up question.</p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="pill orange">Real Output Example</span>
+          <p class="serif" style="font-size:1.75rem; color:var(--ink); line-height:1.25; margin:12px 0">“Who packed the two steel tiffin boxes for the Howrah Express?”</p>
+          <p>Generated strictly from words already spoken in the story — never inventing names or facts — and cached in the database so reloading never burns Sarvam credits twice.</p>
+        </div>
+        <div class="card">
+          <span class="pill green">One-Tap Record Reply</span>
+          <h3>Builds multi-voice chapters naturally</h3>
+          <p>Tapping <strong>Record Reply</strong> opens the 30-second recorder pre-attached to the <strong>exact same photo</strong>. Over time, every family photograph grows from one quiet caption into a rich, multi-generation conversation.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: PRINTABLE QR POSTCARDS (USER'S EXACT SPECIALTY!) -->
+    <section class="slide light">
+      <div class="tag mono">05 · Standout Specialty · Printable QR Postcards</div>
+      <h2 class="serif">Point a camera. <span class="accent">Hear just that one story.</span></h2>
+      <div class="grid-2" style="align-items:stretch">
+        <div class="card" style="display:flex; flex-direction:column; gap:14px">
+          <span class="pill orange">Zero-Friction Access for Elders &amp; Caregivers</span>
+          <h3>Works on a fridge or the back of a framed photo</h3>
+          <p>A printed A5 postcard on a fridge or stuck to the back of a framed photo lets a grandparent (or a visiting caregiver) point their regular phone camera at it and hear that story instantly — <strong>no app login, no invite code, and no digging through menus.</strong></p>
+          <span class="pill green" style="margin-top:6px; width:fit-content">Scoped Single-Memory Gifting</span>
+          <p>Sending one <em>Puri Trip</em> memory to a cousin, family friend, or wedding guest should <strong>not</strong> unlock every private album, contact number, and timeline entry. The revocable <code>memory_share_tokens</code> link exposes <strong>only that one confirmed memory</strong>, typically expires after 30 days, and a one-tap <strong>Revoke</strong> button instantly returns <strong>410 Gone</strong>.</p>
+        </div>
+
+        <div class="card" style="background:#FCF9F3; border:1.5px solid rgba(21,22,36,0.22); display:flex; flex-direction:column; justify-content:space-between">
+          <div>
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.12em; margin-bottom:12px">
+              <span>Sen Family Archive</span><span>December 2023</span>
+            </div>
+            <div style="height:120px; border-radius:10px; background:linear-gradient(135deg,#1B1E4B 0%,#C94B1A 100%); display:flex; align-items:flex-end; padding:12px; color:#fff; font-weight:600">
+              Puri Trip · Howrah Express Station Chai
+            </div>
+            <p class="serif" style="font-style:italic; font-size:1.35rem; margin-top:14px; color:var(--ink)">“Never sleep through Kharagpur on the Howrah Express.”</p>
+            <p style="font-size:12px; font-weight:700; color:var(--saffron); margin-top:6px">— DADU (SUBIR) · SAMPLE VOICE</p>
+          </div>
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:18px; padding-top:14px; border-top:1px solid var(--hair)">
+            <div>
+              <div style="font-size:12px; font-weight:800; text-transform:uppercase">Scan to listen</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:2px">Locally generated QR (no third-party leak) · Print A5 ready · Revocable anytime</div>
+            </div>
+            <div class="qr-box" aria-hidden="true">
+              <i></i><i></i><i></i><i class="w"></i><i></i><i></i><i></i>
+              <i></i><i class="w"></i><i></i><i></i><i></i><i class="w"></i><i></i>
+              <i></i><i></i><i></i><i class="w"></i><i></i><i></i><i></i>
+              <i class="w"></i><i></i><i class="w"></i><i></i><i class="w"></i><i class="w"></i><i></i>
+              <i></i><i></i><i></i><i class="w"></i><i></i><i></i><i class="w"></i>
+              <i></i><i class="w"></i><i></i><i></i><i class="w"></i><i></i><i></i>
+              <i></i><i></i><i></i><i class="w"></i><i></i><i class="w"></i><i></i>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: JUMP-IN RECALL & HONEST BADGES -->
+    <section class="slide dark">
+      <div class="tag mono">06 · Truthful Recall &amp; Honesty</div>
+      <h2 class="serif">Hear only the part you asked for. <span class="accent">Always know who is speaking.</span></h2>
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill orange">Concise Jump-In Recall</span>
+          <h3>No retelling the whole clip</h3>
+          <p>Ask about <em>“Howrah Express chai”</em> and Smriti gives only the exact matching snippet (full transcript behind a toggle) and jumps audio to <code>start_ms / 1000 − 0.6s</code> so the first syllable is never clipped.</p>
+        </div>
+        <div class="card">
+          <span class="pill green">Original vs Sample vs Translated</span>
+          <h3>Radical voice honesty</h3>
+          <p>Real human uploads always play first as <strong>Original voice</strong>. Demo TTS clips are strictly flagged <strong>Sample voice</strong>. Cross-language playback is clearly marked <strong>Translated voice</strong>. Estimated timestamps are marked <code>estimated</code>.</p>
+        </div>
+        <div class="card">
+          <span class="pill">Zero Guessing</span>
+          <h3>Unanswered? Ask the Family</h3>
+          <p>If no confirmed story matches, Smriti refuses to invent an answer and generates a 48-hour single-use private voice reply link to send to a relative on WhatsApp — zero login required.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: CALENDAR, REMEMBRANCE & HELPLINE -->
+    <section class="slide light">
+      <div class="tag mono">07 · Relationship-Aware Care</div>
+      <h2 class="serif">Gentle reminders — <span class="accent">never guilt-tripping.</span></h2>
+      <div class="grid-3">
+        <div class="card">
+          <span class="pill">In Loving Memory Mode</span>
+          <h3>Dignified remembrance</h3>
+          <p>When a profile like <em>Dadu (Subir)</em> is marked <code>is_deceased = true</code>, Smriti switches birthdays and nudges to remembrance mode and <strong>automatically hides all Call / <code>tel:</code> buttons and call topics</strong>.</p>
+        </div>
+        <div class="card">
+          <span class="pill orange">Ask {Name} Next Time</span>
+          <h3>Warm reasons to call</h3>
+          <p>For living relatives (when contact privacy allows), Smriti surfaces a real detail from saved memories — turning <em>“I should call Ma”</em> into <em>“Ask Ma about the blue recipe tin.”</em></p>
+        </div>
+        <div class="card">
+          <span class="pill green">Helpline + PWA Alerts</span>
+          <h3>Help is always one tap away</h3>
+          <p>Admins add a Family Helpline phone number shown inside the Dashboard, Easy Listen Mode, and notifications — paired with scheduled birthday, remembrance, and unanswered-query alerts.</p>
+        </div>
+      </div>
+      <div class="highlight-quote">
+        <strong>Smart Photo Hygiene:</strong> Location/EXIF data is removed on your phone before upload. WhatsApp-resized duplicates alert admins side-by-side — merging preserves every voice story and uploader credit, moving the extra copy safely into <strong>30-day recoverable Trash</strong>.
+      </div>
+    </section>
+
+    <!-- SLIDE 9: 11 LANGUAGES & ACCESSIBILITY -->
+    <section class="slide dark">
+      <div class="tag mono">08 · India-Scale Accessibility</div>
+      <h2 class="serif">Every screen &amp; voice in <span class="accent">11 Indian languages.</span></h2>
+      <p class="lead">Switch languages live from the landing page header, top app bar, Dashboard, or Easy Listen Mode — powered by real Sarvam Mayura translations and 11 native Bulbul v4 Flash speaker personas.</p>
+      <div class="langs">
+        <div class="lang-chip">English<span>en-IN</span></div>
+        <div class="lang-chip">বাংলা<span>bn-IN</span></div>
+        <div class="lang-chip">हिन्दी<span>hi-IN</span></div>
+        <div class="lang-chip">ગુજરાતી<span>gu-IN</span></div>
+        <div class="lang-chip">ಕನ್ನಡ<span>kn-IN</span></div>
+        <div class="lang-chip">മലയാളം<span>ml-IN</span></div>
+        <div class="lang-chip">मराठी<span>mr-IN</span></div>
+        <div class="lang-chip">ଓଡ଼ିଆ<span>od-IN</span></div>
+        <div class="lang-chip">ਪੰਜਾਬੀ<span>pa-IN</span></div>
+        <div class="lang-chip">தமிழ்<span>ta-IN</span></div>
+        <div class="lang-chip">తెలుగు<span>te-IN</span></div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><h3>A+ Large Text Toggle</h3><p>Scales readable typography cleanly across Easy Listen Mode and Add Story, saved safely as a tiny UI preference.</p></div>
+        <div class="card"><h3>Race-Safe Hold &amp; Tap Mic</h3><p>Instant cancellation on pointer release or Stop tap, plus Spacebar talk, Escape stop, and iOS-safe Web Audio earcons.</p></div>
+        <div class="card"><h3>Interactive Voice Setup</h3><p>Helps new users fill and submit Create or Join Family by voice — confirming every detail while never reading invite codes aloud.</p></div>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: SARVAM AI ARCHITECTURE -->
+    <section class="slide dark">
+      <div class="tag mono">09 · Sarvam AI Stack</div>
+      <h2 class="serif">Six focused models. <span class="accent">Protected credits.</span></h2>
+      <table>
+        <thead>
+          <tr><th>Sarvam Model</th><th>What It Does in Smriti</th><th>Safety &amp; Credit Guard</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Dictate v2</strong></td><td>Transcribes ≤30s voice memories &amp; spoken questions across 11 languages</td><td>10 MB cap, checks <code>degraded</code> fallback on every call</td></tr>
+          <tr><td><strong>Sarvam 105B</strong></td><td>Grounded recall JSON, tags, 3-voice combine, trip titles &amp; 1 gentle follow-up</td><td><code>reasoning_effort: "none"</code>, generous token headroom, strict Zod validation</td></tr>
+          <tr><td><strong>Gemma 4</strong></td><td>Neutral archival scene descriptions (place, objects, lighting)</td><td>Strictly forbids guessing human names or relationships</td></tr>
+          <tr><td><strong>Mayura v1</strong></td><td>Warm everyday translation across all 11 Indian languages</td><td>Chunked ≤900 chars beneath its 1,000-char request ceiling</td></tr>
+          <tr><td><strong>Bulbul v4 Flash</strong></td><td>1-line recall cues, translated snippets &amp; labeled demo sample clips</td><td>11 native personas; private per-family cache checked BEFORE every API call</td></tr>
+          <tr><td><strong>Sarvam Prism</strong></td><td>Optional calibrated System-1 grounding check</td><td>3.5s timeout fallback, env-gated</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 11: TRUST, SECURITY & REFUSALS -->
+    <section class="slide light">
+      <div class="tag mono">10 · Security &amp; Engineering Honesty</div>
+      <h2 class="serif">What Smriti <span class="accent">refuses to do.</span></h2>
+      <div class="grid-2">
+        <ul class="clean">
+          <li><strong>No voice cloning</strong> — real family recordings always play first when languages match.</li>
+          <li><strong>No guessing memories</strong> — DB-validated IDs only; unanswered questions route to family.</li>
+          <li><strong>No auto-dialing</strong> — every <code>tel:</code> link requires an explicit tap.</li>
+          <li><strong>No call prompts for deceased profiles</strong> — gentle remembrance only.</li>
+        </ul>
+        <ul class="clean">
+          <li><strong>No silent 7-day deletion</strong> — merged duplicates stay in 30-day Trash.</li>
+          <li><strong>No API keys in browser storage</strong> — strictly server-side behind <code>server-only</code>.</li>
+          <li><strong>No leaky share links</strong> — secret tables blocked (0 grants); QR tokens revocable to <code>410 Gone</code>.</li>
+          <li><strong>No vendor lock-in</strong> — full ZIP export of photos, audio, transcripts &amp; trips.</li>
+        </ul>
+      </div>
+      <div class="highlight-quote" style="background:#ECFDF5; border-left-color:#065F46">
+        <strong>Verified Live:</strong> 26/26 automated JWT security &amp; integrity checks passing (cross-family RLS isolation, listener 403 guards, secret table denials, 23505 invite rollback, concurrent reply token race <code>[200, 410]</code>, revoked QR <code>410 Gone</code>, and cache purge on delete).
+      </div>
+    </section>
+
+    <!-- SLIDE 12: CLOSING -->
+    <section class="slide dark" style="text-align:center; align-items:center">
+      <div class="tag mono" style="justify-content:center">Ready for Judges · Zero Key · Zero APK · Zero USB</div>
+      <h1 class="serif">Keep one story alive <span class="accent">tonight.</span></h1>
+      <p class="lead" style="margin-inline:auto">
+        Open the live app, click <strong>Try Demo Sandbox</strong>, hear <em>Dadu</em>, <em>Ma</em>, and <em>Riya</em> on the Puri Trip photo, print a QR postcard, and switch seamlessly across all 11 Indian languages.
+      </p>
+      <div class="cta-row" style="justify-content:center">
+        <a class="cta primary" href="https://smriti-sarvam.vercel.app" target="_blank" rel="noreferrer">Open smriti-sarvam.vercel.app →</a>
+        <a class="cta secondary" href="/listen?demo=1">Launch Easy Listen Mode</a>
+        <a class="cta secondary" href="#" onclick="window.print(); return false;">Print / Save PDF</a>
+      </div>
+      <p class="mono" style="margin-top:34px; color:var(--gold)">Smriti (স্মৃতি) · Built with Sarvam AI · Supabase · Next.js</p>
+    </section>
+  </main>
+
+  <footer class="controls">
+    <button class="nav-btn" id="prevBtn" type="button">← Previous</button>
+    <div style="display:flex; flex-direction:column; align-items:center; gap:6px">
+      <div class="dots" id="dots"></div>
+      <span class="mono" id="counter" style="font-size:10px; color:#ABA8BA">Slide 1 / 12 · Use ← → keys</span>
+    </div>
+    <button class="nav-btn" id="nextBtn" type="button">Next →</button>
+  </footer>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const dotsEl = document.getElementById("dots");
+    const counterEl = document.getElementById("counter");
+    const progressBar = document.getElementById("progressBar");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    let idx = 0;
+
+    slides.forEach((_, i) => {
+      const b = document.createElement("button");
+      b.className = "dot" + (i === 0 ? " active" : "");
+      b.setAttribute("aria-label", "Go to slide " + (i + 1));
+      b.addEventListener("click", () => go(i));
+      dotsEl.appendChild(b);
+    });
+
+    function go(next) {
+      idx = Math.max(0, Math.min(slides.length - 1, next));
+      slides.forEach((s, i) => s.classList.toggle("active", i === idx));
+      Array.from(dotsEl.children).forEach((d, i) => d.classList.toggle("active", i === idx));
+      counterEl.textContent = "Slide " + (idx + 1) + " / " + slides.length + " · Use ← → keys";
+      progressBar.style.width = ((idx + 1) / slides.length) * 100 + "%";
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === slides.length - 1;
+    }
+
+    prevBtn.addEventListener("click", () => go(idx - 1));
+    nextBtn.addEventListener("click", () => go(idx + 1));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); go(idx + 1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); go(idx - 1); }
+    });
+    go(0);
+  </script>
+</body>
+</html>

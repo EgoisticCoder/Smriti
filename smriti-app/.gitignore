@@ -30,3 +30,7 @@ next-env.d.ts
 # local Sarvam pronunciation check audio output
 scripts/audio-check/
 tmp-audio/
+
+# Remotion local deps / temp output (rendered MP4 lives in public/videos/)
+remotion/node_modules/
+remotion/out/
