@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { jsonError, requireCronAuth } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { sendFamilyWebPush } from "@/lib/notifications/webPush";
 import type { FamilyMemberRow } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -25,6 +26,14 @@ function daysUntilBirthday(dobIso: string): number | null {
  *  - Weekly gentle check-in memory prompt (zero guilt-tripping!)
  */
 export async function POST(request: Request) {
+  return handleCronNotifications(request);
+}
+
+export async function GET(request: Request) {
+  return handleCronNotifications(request);
+}
+
+async function handleCronNotifications(request: Request) {
   try {
     requireCronAuth(request);
     const admin = createSupabaseAdminClient();
@@ -127,7 +136,20 @@ export async function POST(request: Request) {
 
       if (toInsert.length > 0) {
         const { error } = await admin.from("notifications").insert(toInsert);
-        if (!error) created += toInsert.length;
+        if (!error) {
+          created += toInsert.length;
+          // Push every newly created scheduled alert straight to closed phones/browsers
+          for (const row of toInsert) {
+            await sendFamilyWebPush({
+              familyId: fam.id,
+              targetRole: row.target_role === "contributor" ? "contributor" : null,
+              title: String(row.title),
+              body: String(row.body),
+              url: String(row.action_url || "/dashboard"),
+              tag: `smriti-${String(row.kind)}-${fam.id}`,
+            }).catch(() => {});
+          }
+        }
       }
     }
 

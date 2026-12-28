@@ -13,6 +13,7 @@ import {
 import { getPublicSiteUrl } from "@/lib/config/siteUrl";
 import { verifyStorageObjectExists } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { sendFamilyWebPush } from "@/lib/notifications/webPush";
 
 export const runtime = "nodejs";
 
@@ -136,18 +137,30 @@ export async function POST(request: Request) {
       .eq("id", viewer.family_id)
       .maybeSingle();
 
+    const notifTitle = `New question from ${viewer.display_name}`;
+    const notifBody = `${d.question_text ?? "A voice question was raised."}${
+      famSupport?.admin_support_phone
+        ? ` Need help? Call ${famSupport.admin_support_name || "Admin"} (${famSupport.admin_support_phone}).`
+        : ""
+    }`;
+
     await admin.from("notifications").insert({
       family_id: viewer.family_id,
       target_role: "contributor",
       kind: "query_raised",
-      title: `New question from ${viewer.display_name}`,
-      body: `${d.question_text ?? "A voice question was raised."}${
-        famSupport?.admin_support_phone
-          ? ` Need help? Call ${famSupport.admin_support_name || "Admin"} (${famSupport.admin_support_phone}).`
-          : ""
-      }`,
+      title: notifTitle,
+      body: notifBody,
       action_url: "/dashboard?tab=queries",
     });
+
+    await sendFamilyWebPush({
+      familyId: viewer.family_id,
+      targetRole: "contributor",
+      title: notifTitle,
+      body: notifBody,
+      url: "/dashboard?tab=queries",
+      tag: `smriti-query-${question.id}`,
+    }).catch(() => {});
 
     await logAudit(viewer.family_id, user.id, "question_created", "questions", question.id);
 

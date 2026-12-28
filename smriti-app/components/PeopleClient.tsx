@@ -17,6 +17,9 @@ import type { FamilyRole, MaskedFamilyMember } from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
 import { EmptyFamilyState } from "./EmptyFamilyState";
 import { FloatingNav } from "./FloatingNav";
+import { DataLoading } from "./AppLoading";
+import { useLanguage } from "./LanguageProvider";
+import { useToast } from "./ToastProvider";
 
 interface FaceDirectoryEntry {
   member_id: string;
@@ -32,6 +35,8 @@ interface FaceDirectoryEntry {
 }
 
 export function PeopleClient() {
+  const { t } = useLanguage();
+  const { showToast } = useToast();
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [viewerRole, setViewerRole] = useState<FamilyRole>("listener");
   const [members, setMembers] = useState<MaskedFamilyMember[]>([]);
@@ -130,10 +135,12 @@ export function PeopleClient() {
     });
     const data = await res.json();
     if (!res.ok) {
+      showToast(data.error || "Could not update profile.", { tone: "error" });
       setFeedback(data.error || "Could not update profile.");
       return;
     }
     setEditingId(null);
+    showToast(t("memberUpdated"), { tone: "success", body: draftName });
     setFeedback("Profile updated.");
     invalidateCachePrefix(`members:${familyId}`);
     invalidateCachePrefix("dashboard:");
@@ -141,7 +148,7 @@ export function PeopleClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
+    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] xl:pb-20">
       <FloatingNav tone="editorial" />
       <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -150,7 +157,7 @@ export function PeopleClient() {
               Family Directory &amp; Face Groups
             </span>
             <h1 className="font-editorial mt-1.5 text-4xl font-semibold sm:text-5xl">
-              People &amp; Remembrance
+              {t("navPeople")} &amp; Remembrance
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-[#525878]">
               See everyone in your family group, add phone numbers for one-tap calling, and browse photos by person.
@@ -168,11 +175,7 @@ export function PeopleClient() {
         {noFamily ? (
           <EmptyFamilyState />
         ) : loading ? (
-          <div className="mt-10 grid gap-5 md:grid-cols-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="skeleton-shimmer h-56 rounded-3xl" />
-            ))}
-          </div>
+          <DataLoading label="Bringing your family directory together" />
         ) : (
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {members.map((m) => {
@@ -232,10 +235,11 @@ export function PeopleClient() {
                       <button
                         type="button"
                         onClick={() => startEdit(m)}
-                        aria-label={`Edit ${m.display_name}`}
-                        className="rounded-full border border-[#171A3D]/15 bg-[#FAF7F2] p-2 text-[#525878] hover:text-[#171A3D]"
+                        aria-label={`Edit or rename ${m.display_name}`}
+                        className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-full border border-[#171A3D]/15 bg-[#FAF7F2] px-3 py-1.5 text-xs font-semibold text-[#171A3D] transition hover:border-[#C94B1A]"
                       >
-                        <Edit3 className="h-4 w-4" aria-hidden="true" />
+                        <Edit3 className="h-3.5 w-3.5 text-[#C94B1A]" aria-hidden="true" />
+                        <span>{t("renameMember")}</span>
                       </button>
                     ) : null}
                   </div>

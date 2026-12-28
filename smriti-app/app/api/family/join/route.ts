@@ -10,6 +10,7 @@ import {
   jsonError,
 } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { sendFamilyWebPush } from "@/lib/notifications/webPush";
 
 export const runtime = "nodejs";
 
@@ -91,20 +92,32 @@ export async function POST(request: Request) {
 
     const joinResult = data as { status?: string; family_id?: string; role?: string };
     if (joinResult.family_id) {
+      const notifTitle =
+        joinResult.status === "pending_approval"
+          ? `${parsed.data.display_name} asked to join`
+          : `${parsed.data.display_name} joined your family`;
+      const notifBody =
+        joinResult.status === "pending_approval"
+          ? `Review and approve or decline ${parsed.data.display_name} from your dashboard.`
+          : `Joined as ${joinResult.role ?? "member"}.`;
+
       await admin.from("notifications").insert({
         family_id: joinResult.family_id,
         target_role: "admin",
         kind: "join_request",
-        title:
-          joinResult.status === "pending_approval"
-            ? `${parsed.data.display_name} asked to join`
-            : `${parsed.data.display_name} joined your family`,
-        body:
-          joinResult.status === "pending_approval"
-            ? `Review and approve or decline ${parsed.data.display_name} from your dashboard.`
-            : `Joined as ${joinResult.role ?? "member"}.`,
+        title: notifTitle,
+        body: notifBody,
         action_url: "/dashboard?tab=joins",
       });
+
+      await sendFamilyWebPush({
+        familyId: joinResult.family_id,
+        targetRole: "admin",
+        title: notifTitle,
+        body: notifBody,
+        url: "/dashboard?tab=joins",
+        tag: `smriti-join-${joinResult.family_id}`,
+      }).catch(() => {});
     }
 
     return NextResponse.json(data);

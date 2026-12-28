@@ -2,10 +2,12 @@
 
 import React from "react";
 import { CheckCircle2, Download, Smartphone } from "lucide-react";
+import { useLanguage } from "@/components/LanguageProvider";
 import { PwaGuideModal, usePwaInstall } from "../PwaManager";
 
 export function LandingInstallSection() {
   const pwa = usePwaInstall();
+  const { t } = useLanguage();
 
   return (
     <>
@@ -13,14 +15,13 @@ export function LandingInstallSection() {
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-6 sm:px-10 lg:grid-cols-12 lg:px-14">
           <div className="lg:col-span-7 space-y-4">
             <p className="font-code text-[11px] uppercase tracking-[0.18em] text-[#A83C12]">
-              Install Like a Real App
+              {t("installEyebrow")}
             </p>
             <h2 className="font-editorial text-4xl sm:text-5xl leading-[1.02]">
-              One icon on your phone.{" "}
-              <span className="italic text-[#C94B1A]">Gentle reminders</span> built in.
+              {t("installHeading")}
             </h2>
             <p className="max-w-xl text-[15.5px] leading-relaxed text-[#4E4B5C]">
-              Install Smriti straight from your browser — no App Store or Play Store required. We show a simple 3-step visual guide right after it downloads so elders and relatives can turn on birthday reminders, pick their language, and jump straight into Easy Listen Mode.
+              {t("installBody")}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
@@ -36,7 +37,7 @@ export function LandingInstallSection() {
                 ) : (
                   <>
                     <Download className="h-4 w-4" />
-                    <span>Install Smriti App</span>
+                    <span>{t("installBtn")}</span>
                   </>
                 )}
               </button>

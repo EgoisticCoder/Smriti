@@ -9,9 +9,9 @@
 
 ## Watch the Demo & Product Showcase
 
-[![Smriti (স্মৃতি) — Watch the Demo & Showcase Video](public/videos/smriti-demo-poster.jpg)](https://smriti-sarvam.vercel.app/#demo-video)
+[![Smriti (স্মৃতি) — Watch the Demo & Showcase Video](smriti-app/public/videos/smriti-demo-poster.jpg)](https://smriti-sarvam.vercel.app/#demo-video)
 
-<video src="public/videos/smriti-demo.mp4" controls width="100%" poster="public/videos/smriti-demo-poster.jpg">
+<video src="smriti-app/public/videos/smriti-demo.mp4" controls width="100%" poster="smriti-app/public/videos/smriti-demo-poster.jpg">
   Your browser does not support embedded video. Watch online at <a href="https://smriti-sarvam.vercel.app/#demo-video">smriti-sarvam.vercel.app/#demo-video</a>.
 </video>
 
@@ -39,12 +39,13 @@ Every family has hundreds of photos saved on phones and WhatsApp — but almost 
 - **Share one memory without opening the whole vault:** Want to send just one *Puri Trip* memory to a cousin, friend, or wedding guest without giving them your whole family invite code (which unlocks every private album, phone number, and timeline)? The private `memory_share_tokens` link opens **only that one confirmed memory**, expires automatically after 30 days, and has a one-tap **Revoke QR** button that immediately closes it (`410 Gone`).
 - **Privacy-first QR codes:** Generated locally right inside the browser (`qrcode` library) — we never send memory links to external QR websites.
 
-### 2. Two Calm Views for Every Generation
-- **Family Dashboard (`/dashboard`):** Built for admins and contributors. Shows everyone in the family group, pending join approvals, open questions, duplicate photo alerts, **Combine Stories**, **Accept Invite**, and a **Family Helpline** phone number so anyone stuck can tap to call.
+### 2. Three Calm Views for Every Generation
+- **Family Dashboard (`/dashboard`):** Built for admins and contributors. Shows everyone in the family group with inline **Rename Family** (`PATCH /api/family`) and **Rename Yourself / Members** (`PATCH /api/family/members/[id]`), pending join approvals, open questions, duplicate photo alerts, **Combine Stories**, **Accept Invite**, branded **WhatsApp Share Cards**, and a **Family Helpline** phone number.
 - **Easy Listen Mode (`/listen`):** Built for elders and low-vision users. Features huge buttons, an opaque sticky top bar, dark/light high-contrast toggle, **`A+` Large Text** switch, Hold-to-Talk & Tap-to-Toggle mic modes, Spacebar/Esc keys, spoken status updates, and gentle sound chimes.
+- **Senior Mode (`/senior`):** Ultra-simple zero-navigation view ready to speak immediately on open — Smriti emblem, giant Speak & Ask button, Hear Today's Memory, Call Family Helper (`tel:`, hidden when deceased), `A+` toggle, and one subtle **Exit Senior Mode** link.
 
-### 3. Live 11-Language Website Switcher
-Use the globe language switcher in the website header (and inside Easy Listen Mode, Open, Add Story, and Guest Reply) to switch instantaneously across all **11 Indian languages**:
+### 3. Single Global 11-Language Engine (145/145 Pure-Script Translations)
+Use the **single globe language switcher** in the top navbar to switch **everything** simultaneously — landing page, interactive timeline & calendar, dashboards, loading screen, notifications, Senior Mode, and Bulbul v4 Flash voice playback — across all **11 Indian languages** (`145` UI keys per language generated via Sarvam `mayura:v1` `mode: "formal"` with zero English fallbacks, plus live cached `POST /api/translate` for dynamic user alerts):
 
 | Language | Code | Spoken Voice Persona (`bulbul:v4-flash`) |
 | :--- | :--- | :--- |
@@ -60,13 +61,15 @@ Use the globe language switcher in the website header (and inside Easy Listen Mo
 | Tamil (தமிழ்) | `ta-IN` | `meenakshi_ta_narration` |
 | Telugu (తెలుగు) | `te-IN` | `sravani_te_companion` |
 
-### 4. Interactive Voice-Guided Setup (`/open`)
-New relatives can tap the voice helper to create or join a family by speaking. It fills out the form, reads back details to confirm (*"You said your name is Riya, is that right?"*), and never speaks private invite codes aloud.
+### 4. Smart Voice-Guided Setup (`/open` · Sarvam 105B)
+New relatives tap **Start Voice Setup** and speak naturally (e.g., *"I want my family to be named as Test"*). `POST /api/voice-guide/parse` uses **`sarvam-105b`** (`reasoning_effort: "none"`) to extract clean entities (`"Test"`, never filler phrasing), speaks read-back confirmation using **`bulbul:v4-flash`** (`POST /api/tts`), and never speaks private invite codes aloud.
 
-### 5. Family Calendar, *In Loving Memory* & Reminders (`/calendar`)
-- Birthdays, trips, and past memories appear on one fast monthly calendar (with client caching so switching tabs feels instant).
+### 5. Family Calendar, *In Loving Memory* & Closed-App Web Push (`/calendar`)
+- Birthdays, trips, and past memories appear on one fast monthly calendar (with client caching so switching tabs feels instant) plus an interactive preview right on the landing page.
 - Marking a loved one as **In Loving Memory** (`is_deceased = true`) turns their birthday into a gentle remembrance card and **automatically hides all Call buttons and call topics** everywhere in the app.
-- Installable as a **Phone App (PWA)** from Chrome or Safari with a 3-step visual setup guide and scheduled alerts (`POST /api/cron/notifications`) for birthdays, remembrances, unanswered questions, and weekly check-ins.
+- Installable as a **Phone App (PWA)** from Chrome or Safari with a 3-step visual setup guide.
+- **Full Background Web Push Notifications** (`web-push` + VAPID): tapping **Enable** in the bell subscribes the device via `pushManager.subscribe()` and sends encrypted push alerts **even when the browser/app is closed** for real-time questions, join requests, helpline updates, and daily scheduled reminders (`GET /api/cron/notifications` via `vercel.json` at `10:00 AM IST`). Incoming alerts auto-translate into each subscriber's active language and show spring-animated in-app toast banners when open.
+  - Required Vercel env vars for background push: `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, and `CRON_SECRET`.
 
 ### 6. Honest Voice Labels & Concise Recall
 - **`Original voice`:** Always plays first when a real family member recorded in your language.

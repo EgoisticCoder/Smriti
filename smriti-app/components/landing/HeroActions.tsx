@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { launchDemoSandbox } from "@/lib/client/session";
+import { LandingText } from "./LandingText";
 
 interface HeroActionsProps {
   onStartSandbox?: () => void | Promise<void>;
@@ -81,16 +82,23 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
               }}
             >
               <div className="mb-6 flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-code mb-1.5 text-[10px] uppercase tracking-[0.16em] text-[#A83C12]">
-                    Private Family Album
-                  </p>
-                  <h3
-                    id="family-dialog-title"
-                    className="font-editorial text-4xl leading-none text-[#151624]"
-                  >
-                    Open My Family
-                  </h3>
+                <div className="flex items-center gap-3">
+                  <img
+                    src="/brand/smriti-mark.png"
+                    alt="Smriti"
+                    className="h-11 w-11 rounded-full bg-[#F8F5EF] object-cover ring-1 ring-[#151624]/12 shadow-sm"
+                  />
+                  <div>
+                    <p className="font-code mb-1 text-[10px] uppercase tracking-[0.16em] text-[#A83C12]">
+                      Private Family Album
+                    </p>
+                    <h3
+                      id="family-dialog-title"
+                      className="font-editorial text-3xl leading-none text-[#151624] sm:text-4xl"
+                    >
+                      Open My Family
+                    </h3>
+                  </div>
                 </div>
                 <button
                   ref={closeRef}
@@ -189,7 +197,7 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
             </>
           ) : (
             <>
-              <span>Try Demo Sandbox</span>
+            <LandingText k="ctaSandbox" fallback="Try Demo Sandbox" />
               <span aria-hidden="true">→</span>
             </>
           )}
@@ -200,7 +208,7 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
           onClick={() => setModalOpen(true)}
           className="link-editorial cursor-pointer text-[14.5px] font-semibold text-[#151624] transition-colors hover:text-[#A83C12]"
         >
-          Open My Family
+          <LandingText k="ctaOpenFamily" fallback="Open My Family" />
         </button>
       </div>
 

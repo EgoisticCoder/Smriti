@@ -12,6 +12,7 @@ import {
   Sparkles,
   Volume2,
 } from "lucide-react";
+import { useLanguage } from "@/components/LanguageProvider";
 import { RevealOnScroll } from "./RevealOnScroll";
 
 const VOICES = [
@@ -52,6 +53,7 @@ const MINI_QR = [
 ];
 
 export function FeatureBento() {
+  const { t } = useLanguage();
   const [voiceIdx, setVoiceIdx] = useState(0);
   const [largePreview, setLargePreview] = useState(false);
   const activeVoice = VOICES[voiceIdx] ?? VOICES[0]!;
@@ -65,14 +67,13 @@ export function FeatureBento() {
         <RevealOnScroll className="mb-12 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="max-w-2xl">
             <p className="font-code mb-3 text-[11px] uppercase tracking-[0.18em] text-[#A83C12]">
-              Crafted for real families
+              {t("bentoEyebrow")}
             </p>
             <h2
               id="bento-heading"
               className="font-editorial text-4xl leading-[0.98] tracking-[-0.025em] sm:text-5xl lg:text-6xl"
             >
-              Every detail built to keep{" "}
-              <span className="italic text-[#C94B1A]">stories alive.</span>
+              {t("bentoHeading")}
             </h2>
           </div>
           <p className="max-w-sm text-[15px] leading-relaxed text-[#4E4B5C]">
@@ -93,7 +94,7 @@ export function FeatureBento() {
                 </div>
 
                 <h3 className="font-editorial mt-5 text-3xl leading-tight sm:text-4xl">
-                  Nobody gets overwritten.
+                  {t("bentoMultiTitle")}
                 </h3>
 
                 {/* Interactive speaker tabs */}
@@ -152,10 +153,10 @@ export function FeatureBento() {
                   <QrCode className="h-3 w-3" /> Printable QR Postcard
                 </span>
                 <h3 className="font-editorial mt-4 text-3xl leading-tight">
-                  Stick it on the fridge. Scan to listen.
+                  {t("bentoQrTitle")}
                 </h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-[#4E4B5C]">
-                  Grandparents scan with their regular camera — zero login, zero menus. Share <strong>one memory</strong> with a guest without unlocking your whole family vault, and revoke it anytime.
+                  {t("bentoQrBody")}
                 </p>
               </div>
 
@@ -209,7 +210,7 @@ export function FeatureBento() {
                     largePreview ? "text-4xl" : "text-2xl sm:text-3xl"
                   }`}
                 >
-                  Ask once. Hear the exact moment.
+                  {t("bentoListenTitle")}
                 </h3>
                 <div className="mt-5 flex items-center justify-center gap-2 rounded-2xl bg-[#FF7A2F] py-4 text-sm font-extrabold text-[#0E1126]">
                   <Volume2 className="h-5 w-5" />
@@ -257,9 +258,9 @@ export function FeatureBento() {
                     <Heart className="h-4 w-4" />
                   </span>
                   <div>
-                    <div className="text-sm font-bold">In Loving Memory</div>
+                    <div className="text-sm font-bold">{t("bentoDignityTitle")}</div>
                     <p className="text-xs leading-relaxed text-[#4E4B5C]">
-                      Deceased profiles switch to calm remembrance mode and hide all Call buttons automatically.
+                      {t("bentoDignityBody")}
                     </p>
                   </div>
                 </div>
@@ -268,9 +269,9 @@ export function FeatureBento() {
                     <ShieldCheck className="h-4 w-4" />
                   </span>
                   <div>
-                    <div className="text-sm font-bold">26/26 Live Security Checks</div>
+                    <div className="text-sm font-bold">{t("bentoSecurityTitle")}</div>
                     <p className="text-xs leading-relaxed text-[#4E4B5C]">
-                      Separate family vaults, private links, 30-day Trash, and full ZIP export.
+                      {t("bentoSecurityBody")}
                     </p>
                   </div>
                 </div>

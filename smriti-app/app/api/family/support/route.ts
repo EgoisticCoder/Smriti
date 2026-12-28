@@ -8,6 +8,7 @@ import {
   requireFamilyRole,
 } from "@/lib/auth/guards";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { sendFamilyWebPush } from "@/lib/notifications/webPush";
 
 export const runtime = "nodejs";
 
@@ -47,15 +48,26 @@ export async function PATCH(request: Request) {
       throw new HttpError(500, "SUPPORT_UPDATE_FAILED", error?.message ?? "Update failed.");
     }
 
-    // Notify everyone in the family so elders & contributors see the helpline immediately
+    const notifTitle = `Need help? Call ${parsed.data.admin_support_name}`;
+    const notifBody = `If you have any trouble using Smriti or want to ask a question, call ${parsed.data.admin_support_phone}.`;
+
     await admin.from("notifications").insert({
       family_id: parsed.data.family_id,
       target_role: null,
       kind: "support_info",
-      title: `Need help? Call ${parsed.data.admin_support_name}`,
-      body: `If you have any trouble using Smriti or want to ask a question, call ${parsed.data.admin_support_phone}.`,
+      title: notifTitle,
+      body: notifBody,
       action_url: `tel:${parsed.data.admin_support_phone}`,
     });
+
+    await sendFamilyWebPush({
+      familyId: parsed.data.family_id,
+      targetRole: null,
+      title: notifTitle,
+      body: notifBody,
+      url: `tel:${parsed.data.admin_support_phone}`,
+      tag: `smriti-support-${parsed.data.family_id}`,
+    }).catch(() => {});
 
     await logAudit(parsed.data.family_id, user.id, "support_contact_updated", "families", parsed.data.family_id);
     return NextResponse.json({ support: updated });

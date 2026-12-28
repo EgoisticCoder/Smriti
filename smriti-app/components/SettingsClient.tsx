@@ -3,14 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import JSZip from "jszip";
 import {
-  Check,
-  Copy,
   Download,
   History,
   KeyRound,
   Loader2,
   Mail,
-  Share2,
   ShieldAlert,
   Trash2,
   UserCheck,
@@ -27,6 +24,8 @@ import type {
 import { EmptyFamilyState } from "./EmptyFamilyState";
 import { FloatingNav } from "./FloatingNav";
 import { PwaGuideModal, usePwaInstall } from "./PwaManager";
+import { ShareActionCard } from "./ShareActionCard";
+import { buildInviteShareData } from "@/lib/share/whatsapp";
 
 interface InviteSummary {
   id: string;
@@ -65,7 +64,6 @@ export function SettingsClient() {
   const [exporting, setExporting] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [purging, setPurging] = useState(false);
-  const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const loadGovernance = useCallback(async (fid: string, userRole: FamilyRole) => {
@@ -252,7 +250,7 @@ export function SettingsClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
+    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] xl:pb-20">
       <FloatingNav tone="editorial" />
       <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
@@ -382,64 +380,15 @@ export function SettingsClient() {
                     </form>
 
                     {freshInvite ? (
-                      <div className="mt-4 overflow-hidden rounded-2xl border border-[#171A3D]/15 bg-[#FCF9F3] text-xs">
-                        <div className="bg-gradient-to-r from-[#1B1E4B] to-[#121436] px-4 py-2.5 font-semibold text-[#F5C451]">
-                          Smriti · Invite Card Ready
-                        </div>
-                        <div className="space-y-3 p-4">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <code className="rounded-lg bg-[#171A3D] px-3 py-1.5 font-bold tracking-wider text-[#F5C451]">
-                              {freshInvite.code}
-                            </code>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await navigator.clipboard.writeText(freshInvite.code);
-                                setCopied(true);
-                                setTimeout(() => setCopied(false), 2000);
-                              }}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#171A3D]/20 bg-white px-3 py-1.5 font-semibold"
-                            >
-                              {copied ? (
-                                <Check className="h-3 w-3" aria-hidden="true" />
-                              ) : (
-                                <Copy className="h-3 w-3" aria-hidden="true" />
-                              )}
-                              {copied ? "Copied!" : "Copy Code"}
-                            </button>
-                          </div>
-                          <a
-                            href={`https://smriti-sarvam.vercel.app/open?code=${encodeURIComponent(freshInvite.code)}`}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="block truncate rounded-xl border border-[#171A3D]/10 bg-white px-3 py-2 text-[11px] font-medium text-[#A83C12] underline"
-                          >
-                            https://smriti-sarvam.vercel.app/open?code={encodeURIComponent(freshInvite.code)}
-                          </a>
-                          <div className="flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await navigator.clipboard.writeText(freshInvite.share_message);
-                                setCopied(true);
-                                setTimeout(() => setCopied(false), 2000);
-                              }}
-                              className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 font-semibold border border-[#171A3D]/15"
-                            >
-                              <Copy className="h-3 w-3" aria-hidden="true" />
-                              Copy Message
-                            </button>
-                            <a
-                              href={`https://wa.me/?text=${encodeURIComponent(freshInvite.share_message)}`}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1.5 font-semibold text-white"
-                            >
-                              <Share2 className="h-3 w-3" aria-hidden="true" />
-                              Share on WhatsApp
-                            </a>
-                          </div>
-                        </div>
+                      <div className="mt-4">
+                        <ShareActionCard
+                          compact
+                          {...buildInviteShareData({
+                            familyName: "Your Family Album",
+                            code: freshInvite.code,
+                            role: newRole,
+                          })}
+                        />
                       </div>
                     ) : null}
 

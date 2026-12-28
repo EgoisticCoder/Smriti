@@ -2,7 +2,8 @@
 
 import { Globe } from "lucide-react";
 import { STARTER_LANGUAGES } from "@/lib/languages";
-import { useSiteLang } from "@/lib/i18n/useSiteLang";
+import { useLanguage } from "./LanguageProvider";
+import { useToast } from "./ToastProvider";
 import type { StarterLang } from "@/lib/types";
 
 interface SiteLangSwitcherProps {
@@ -14,14 +15,15 @@ export function SiteLangSwitcher({
   tone = "editorial",
   className = "",
 }: SiteLangSwitcherProps) {
-  const { lang, setLang } = useSiteLang();
+  const { lang, setLang } = useLanguage();
+  const { showToast } = useToast();
   const isHero = tone === "hero";
   const isCompact = tone === "compact";
 
   return (
     <label
       className={`relative inline-flex shrink-0 items-center ${className}`}
-      title="Change website language"
+      title="Change language across the entire site and voice"
     >
       <Globe
         className={`pointer-events-none absolute left-2.5 h-3.5 w-3.5 ${
@@ -30,21 +32,27 @@ export function SiteLangSwitcher({
         aria-hidden="true"
       />
       <select
-        aria-label="Website language"
+        aria-label="Global language and voice"
         value={lang}
-        onChange={(e) => setLang(e.target.value as StarterLang)}
+        onChange={(e) => {
+          const next = e.target.value as StarterLang;
+          setLang(next);
+          const meta = STARTER_LANGUAGES.find((item) => item.code === next);
+          if (meta) {
+            showToast(`${meta.nativeName} · ${meta.englishName}`, {
+              tone: "info",
+              body: "Text and voice switched across Smriti.",
+            });
+          }
+        }}
         className={`cursor-pointer appearance-none rounded-full border py-1.5 pl-8 pr-6 text-xs font-semibold transition focus:outline-none focus:ring-2 focus:ring-[#C94B1A] ${
           isHero
-            ? "border-white/25 bg-[#1B1E4B] text-[#FAF7F2]"
-            : "border-[#151624]/18 bg-white text-[#151624] hover:border-[#C94B1A]"
-        } ${isCompact ? "max-w-[104px]" : "max-w-[132px]"}`}
+            ? "border-white/25 bg-[#1B1E4B]/90 text-[#FAF7F2]"
+            : "border-[#151624]/15 bg-white/90 text-[#151624] hover:border-[#C94B1A]"
+        } ${isCompact ? "max-w-[92px]" : "max-w-[136px]"}`}
       >
         {STARTER_LANGUAGES.map((l) => (
-          <option
-            key={l.code}
-            value={l.code}
-            className="bg-white text-[#151624]"
-          >
+          <option key={l.code} value={l.code} className="bg-white text-[#151624]">
             {l.nativeName}
           </option>
         ))}

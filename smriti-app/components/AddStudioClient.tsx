@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   Check,
   CheckCircle2,
-  Copy,
   CopyCheck,
   ImagePlus,
   Loader2,
@@ -14,7 +13,6 @@ import {
   Mic,
   QrCode,
   RotateCcw,
-  Share2,
   Sparkles,
   Square,
   Trash2,
@@ -23,7 +21,8 @@ import {
 import Link from "next/link";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { fetchSessionInfo, formatDateShort, formatDurationMs } from "@/lib/client/session";
-import { STARTER_LANGUAGES } from "@/lib/languages";
+import { getLanguageConfig } from "@/lib/languages";
+import { useSiteLang } from "@/lib/i18n/useSiteLang";
 import { processImageBeforeUpload, type ProcessedPhoto } from "@/lib/media/imageProcess";
 import type {
   FamilyRole,
@@ -35,6 +34,8 @@ import type {
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
 import { EmptyFamilyState } from "./EmptyFamilyState";
 import { FloatingNav } from "./FloatingNav";
+import { ShareActionCard } from "./ShareActionCard";
+import { buildReplyShareData } from "@/lib/share/whatsapp";
 
 type TabId = "studio" | "duplicates" | "trash" | "questions";
 
@@ -55,7 +56,9 @@ interface QuestionItem {
 }
 
 export function AddStudioClient() {
+  const { lang } = useSiteLang();
   const searchParams = useSearchParams();
+  const isSeniorMode = searchParams.get("senior") === "1";
   const initialTab = (searchParams.get("tab") as TabId | null) ?? "studio";
 
   const [tab, setTab] = useState<TabId>(
@@ -79,7 +82,7 @@ export function AddStudioClient() {
   const [takenDate, setTakenDate] = useState<string>("");
   const [coarseLocation, setCoarseLocation] = useState("");
   const [occasion, setOccasion] = useState("");
-  const [sourceLang, setSourceLang] = useState<StarterLang>("en-IN");
+  const [sourceLang, setSourceLang] = useState<StarterLang>(lang);
   const [speakerMemberId, setSpeakerMemberId] = useState("");
   const [duplicateAlert, setDuplicateAlert] = useState<string | null>(null);
 
@@ -112,9 +115,10 @@ export function AddStudioClient() {
 
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errMsg, setErrMsg] = useState<string | null>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const recorder = useAudioRecorder({ initialMode: "tap", maxSeconds: 30 });
+
+  useEffect(() => setSourceLang(lang), [lang]);
 
   const loadWorkspace = useCallback(async (fid: string) => {
     setLoading(true);
@@ -138,7 +142,7 @@ export function AddStudioClient() {
 
   useEffect(() => {
     try {
-      setLargeText(window.localStorage.getItem("smriti_large_text") === "1");
+      setLargeText(isSeniorMode || window.localStorage.getItem("smriti_large_text") === "1");
     } catch {
       // ignore
     }
@@ -156,7 +160,7 @@ export function AddStudioClient() {
         setNoFamily(true);
         setLoading(false);
       });
-  }, [loadWorkspace]);
+  }, [isSeniorMode, loadWorkspace]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -452,25 +456,20 @@ export function AddStudioClient() {
     await loadWorkspace(familyId);
   };
 
-  const copyText = async (text: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      window.setTimeout(() => setCopiedKey(null), 2000);
-    } catch {
-      // ignore
-    }
-  };
-
   const isEditor = role === "admin" || role === "contributor";
 
   return (
     <div
-      className={`min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20 ${
-        largeText ? "text-[1.12rem]" : ""
+      className={`min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] xl:pb-20 ${
+        largeText || isSeniorMode ? "text-[1.12rem]" : ""
       }`}
     >
-      <FloatingNav tone="editorial" />
+      {isSeniorMode ? (
+        <header className="mx-auto flex max-w-6xl items-center justify-between px-4 pt-5 sm:px-6">
+          <span className="font-editorial text-2xl font-semibold">Smriti · {getLanguageConfig(lang).ui.addStory}</span>
+          <Link href="/senior" className="rounded-full border border-[#171A3D]/15 bg-white px-4 py-2 text-sm font-semibold">Simple home</Link>
+        </header>
+      ) : <FloatingNav tone="editorial" />}
       <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -738,20 +737,10 @@ export function AddStudioClient() {
                   </div>
 
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                    <label className="text-xs font-medium text-[#525878]">
-                      Spoken language
-                      <select
-                        value={sourceLang}
-                        onChange={(e) => setSourceLang(e.target.value as StarterLang)}
-                        className="mt-1 w-full rounded-2xl border border-[#171A3D]/15 bg-[#FAF7F2] px-3 py-2 text-sm focus:border-[#F26E22] focus:outline-none"
-                      >
-                        {STARTER_LANGUAGES.map((l) => (
-                          <option key={l.code} value={l.code}>
-                            {l.nativeName} ({l.englishName})
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                    <div className="rounded-2xl border border-[#171A3D]/10 bg-[#FAF7F2] px-3 py-2 text-xs text-[#525878]">
+                      Spoken language <strong className="ml-1 text-[#171A3D]">{getLanguageConfig(sourceLang).nativeName}</strong>
+                      <span className="ml-1 opacity-75">· follows your navbar setting</span>
+                    </div>
                     <label className="text-xs font-medium text-[#525878]">
                       Speaker
                       <select
@@ -1086,36 +1075,14 @@ export function AddStudioClient() {
                   </button>
 
                   {createdReplyLink ? (
-                    <div className="mt-4 space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs">
-                      <div className="font-semibold text-emerald-950">
-                        Single-use link ready (shown once):
-                      </div>
-                      <code className="block break-all rounded bg-white p-2 text-[11px] text-[#171A3D]">
-                        {createdReplyLink.link}
-                      </code>
-                      <div className="flex gap-2 pt-1">
-                        <button
-                          type="button"
-                          onClick={() => copyText(createdReplyLink.link, "reply")}
-                          className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 font-semibold shadow-sm"
-                        >
-                          {copiedKey === "reply" ? (
-                            <Check className="h-3 w-3" aria-hidden="true" />
-                          ) : (
-                            <Copy className="h-3 w-3" aria-hidden="true" />
-                          )}
-                          <span>{copiedKey === "reply" ? "Copied" : "Copy link"}</span>
-                        </button>
-                        <a
-                          href={createdReplyLink.waUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3 py-1.5 font-semibold text-white"
-                        >
-                          <Share2 className="h-3 w-3" aria-hidden="true" />
-                          <span>WhatsApp</span>
-                        </a>
-                      </div>
+                    <div className="mt-4">
+                      <ShareActionCard
+                        compact
+                        {...buildReplyShareData({
+                          questionText: qText.trim() || "Family memory question",
+                          replyUrl: createdReplyLink.link,
+                        })}
+                      />
                     </div>
                   ) : null}
                 </form>

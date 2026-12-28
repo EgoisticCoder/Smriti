@@ -50,6 +50,10 @@ export async function GET(request: Request) {
         .eq("family_id", viewer.family_id),
     ]);
 
+    if (notifsRes.error || famRes.error || membersRes.error) {
+      throw new HttpError(503, "NOTIFICATIONS_UNAVAILABLE", "Family alerts are temporarily unavailable. Please try again.");
+    }
+
     const filtered = ((notifsRes.data ?? []) as NotificationRow[]).filter((n) => {
       if (n.recipient_user_id && n.recipient_user_id !== user.id) return false;
       if (n.target_role === "admin" && !isAdmin) return false;

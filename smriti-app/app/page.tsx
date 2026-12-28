@@ -1,10 +1,13 @@
 import React from "react";
 import Link from "next/link";
-import { AnalogMemoryDeck } from "@/components/landing/AnalogMemoryDeck";
+import { Accessibility } from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
+import { HeroArchiveStage } from "@/components/landing/HeroArchiveStage";
 import { CraftIndex } from "@/components/landing/CraftIndex";
 import { DemoVideoSection } from "@/components/landing/DemoVideoSection";
 import { EditorialWalkthrough } from "@/components/landing/EditorialWalkthrough";
 import { FeatureBento } from "@/components/landing/FeatureBento";
+import { TimelineCalendarShowcase } from "@/components/landing/TimelineCalendarShowcase";
 import {
   EmblemLock,
   EmblemVision,
@@ -20,27 +23,6 @@ import {
 import { SandboxTrigger } from "@/components/landing/SandboxTrigger";
 import { SiteLangSwitcher } from "@/components/SiteLangSwitcher";
 
-const TRUST_ITEMS = [
-  {
-    roman: "I.",
-    title: "Real Voices First",
-    body: "When a relative uploads a recording in your language, you always hear their real voice first. If AI translates a summary or speaks a demo sample, we label it clearly.",
-    kind: "voice" as const,
-  },
-  {
-    roman: "II.",
-    title: "Private & Family-Only",
-    body: "Every family space is completely separate. Hidden photo location data is removed on your phone before upload, links expire automatically, and you can download everything anytime.",
-    kind: "lock" as const,
-  },
-  {
-    roman: "III.",
-    title: "Built for Low Vision",
-    body: "Easy Listen Mode swaps small menus for huge, high-contrast buttons, spoken status updates, one-tap or Spacebar talking, and gentle audio chimes before playback.",
-    kind: "vision" as const,
-  },
-];
-
 function TrustEmblem({ kind }: { kind: "voice" | "lock" | "vision" }) {
   if (kind === "voice") return <EmblemVoice />;
   if (kind === "lock") return <EmblemLock />;
@@ -49,62 +31,72 @@ function TrustEmblem({ kind }: { kind: "voice" | "lock" | "vision" }) {
 
 export default function HomePage() {
   return (
-    <div className="landing-root relative min-h-screen flex flex-col bg-[#F4EFE6] text-[#151624]">
-      <div className="paper-grain" aria-hidden="true" />
-
-      {/* 1. Minimalist Floating Header */}
-      <header className="sticky top-0 z-40 w-full bg-[#F4EFE6]/86 backdrop-blur-md border-b border-[#151624]/10">
+    <div className="landing-root relative flex min-h-screen flex-col bg-[#F4EFE6] text-[#151624]">
+      {/* 1. Liquid-Glass Floating Navbar — ONLY ONE global language switcher */}
+      <header className="pointer-events-none fixed inset-x-0 top-3 z-40 px-3 sm:top-5 sm:px-6">
         <nav
           aria-label="Primary navigation"
-          className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 h-16 flex items-center justify-between gap-4"
+          className="liquid-glass pointer-events-auto mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 rounded-full px-3.5 sm:h-[62px] sm:px-5"
         >
           <Link
             href="/"
-            className="inline-flex items-baseline gap-2.5 group shrink-0"
+            className="group inline-flex shrink-0 items-center gap-2.5"
             aria-label="Smriti home"
           >
-            <span className="font-editorial text-[29px] leading-none tracking-[-0.02em] text-[#151624] group-hover:text-[#C94B1A] transition-colors">
-              smriti
-            </span>
-            <span lang="bn" className="font-bangla text-[14px] text-[#4E4B5C]">
-              স্মৃতি
+            <BrandMark className="h-8 w-8 sm:h-9 sm:w-9" variant="dark" />
+            <span className="inline-flex items-baseline gap-2">
+              <span className="font-editorial text-[26px] leading-none tracking-[-0.02em] text-[#151624] transition-colors group-hover:text-[#C94B1A] sm:text-[29px]">
+                smriti
+              </span>
+              <span lang="bn" className="font-bangla hidden text-[13px] text-[#4E4B5C] sm:inline">
+                স্মৃতি
+              </span>
             </span>
           </Link>
 
-          <div className="hidden md:flex items-center gap-6 text-[13.5px] font-medium text-[#4E4B5C]">
-            <a href="#walkthrough" className="hover:text-[#151624] transition-colors">
+          <div className="hidden items-center gap-5 text-[13px] font-medium text-[#4E4B5C] lg:flex">
+            <a href="#walkthrough" className="transition-colors hover:text-[#151624]">
               <LandingText k="navHowItWorks" fallback="How it works" />
             </a>
-            <a href="#modes" className="hover:text-[#151624] transition-colors">
+            <a href="#timeline" className="transition-colors hover:text-[#151624]">
+              <LandingText k="navTimeline" fallback="Timeline" />
+            </a>
+            <a href="#modes" className="transition-colors hover:text-[#151624]">
               <LandingText k="navTwoViews" fallback="Two views" />
             </a>
-            <a href="#demo-video" className="hover:text-[#151624] transition-colors">
+            <a href="#demo-video" className="transition-colors hover:text-[#151624]">
               <LandingText k="navDemoVideo" fallback="Demo video" />
             </a>
-            <a href="#install" className="hover:text-[#151624] transition-colors">
-              <LandingText k="navInstall" fallback="Install app" />
-            </a>
-            <a href="#privacy" className="hover:text-[#151624] transition-colors">
+            <a href="#privacy" className="transition-colors hover:text-[#151624]">
               <LandingText k="navPrivacy" fallback="Privacy" />
             </a>
-            <Link href="/dashboard" className="font-semibold text-[#151624] hover:text-[#C94B1A] transition-colors">
+            <Link
+              href="/dashboard"
+              className="font-semibold text-[#151624] transition-colors hover:text-[#C94B1A]"
+            >
               <LandingText k="navDashboard" fallback="Dashboard" />
             </Link>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <SiteLangSwitcher tone="editorial" />
             <Link
+              href="/senior"
+              aria-label="Open Senior Mode"
+              title="Senior Mode"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[#151624]/15 bg-white text-[#151624] transition hover:border-[#C94B1A] hover:text-[#C94B1A]"
+            >
+              <Accessibility className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <Link
               href="/dashboard"
-              className="md:hidden inline-flex items-center rounded-full border border-[#151624]/20 px-3 py-1.5 text-[12px] font-semibold text-[#151624]"
+              className="inline-flex items-center rounded-full border border-[#151624]/18 bg-white/90 px-3 py-1.5 text-[11px] font-semibold text-[#151624] lg:hidden"
             >
               <LandingText k="navDashboard" fallback="Dashboard" />
             </Link>
-            <SandboxTrigger
-              className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-4 py-1.5 text-[12px] font-medium text-[#FAF7F2] transition-colors shrink-0 cursor-pointer"
-            >
+            <SandboxTrigger className="hidden shrink-0 cursor-pointer items-center gap-2 rounded-full bg-[#151624] px-4 py-2 text-[12px] font-semibold text-[#FAF7F2] transition-colors hover:bg-[#C94B1A] sm:inline-flex">
               <span
-                className="breathe-dot inline-block w-1.5 h-1.5 rounded-full bg-[#E56A32]"
+                className="breathe-dot inline-block h-1.5 w-1.5 rounded-full bg-[#E56A32]"
                 aria-hidden="true"
               />
               <LandingText k="navTryDemo" fallback="Try Demo" />
@@ -116,96 +108,98 @@ export default function HomePage() {
       <ScrollProgressRail />
 
       <main className="flex-1">
-        {/* 2. Monumental Opening Hero — Warm Archival Ivory */}
+        {/* 2. Monumental Opening Hero — Smooth 60fps Ivory Editorial */}
         <section
           aria-labelledby="hero-heading"
-          className="hero-ivory-wash relative w-full min-h-[calc(100svh-4rem)] flex items-center py-14 sm:py-20 lg:py-24 overflow-hidden"
+          className="hero-landing hero-ivory-wash relative flex min-h-[100svh] w-full items-center overflow-hidden pb-12 pt-24 sm:pb-16 sm:pt-28"
         >
           <span
             aria-hidden="true"
             lang="bn"
-            className="pointer-events-none select-none font-bangla absolute -bottom-10 -left-4 sm:left-6 text-[11rem] sm:text-[18rem] lg:text-[22rem] leading-none text-[#151624]/[0.028]"
+            className="font-bangla pointer-events-none absolute -bottom-14 -left-4 select-none text-[10rem] leading-none text-[#151624]/[0.025] sm:left-6 sm:text-[17rem]"
           >
             স্মৃতি
           </span>
 
-          <div className="relative z-10 max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 w-full">
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-14 lg:gap-12 items-center">
-              <div className="lg:col-span-7 space-y-8">
+          <div className="relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-10 lg:px-14">
+            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10 xl:gap-14">
+              <div className="space-y-7 lg:col-span-6 xl:space-y-8">
                 <div className="hero-rise space-y-5" style={{ animationDelay: "40ms" }}>
-                  <p className="font-code text-[11px] tracking-[0.18em] text-[#A83C12] uppercase inline-flex items-center gap-3">
-                    <span className="inline-block w-6 h-px bg-[#C94B1A]" aria-hidden="true" />
-                    <LandingText k="heroEyebrow" fallback="Call Family More · Voice Archive" />
-                  </p>
+                  <div className="inline-flex items-center gap-3">
+                    <img
+                      src="/brand/smriti-mark.png"
+                      alt="Smriti family tree logo"
+                      className="h-9 w-9 rounded-full bg-[#F8F5EF] object-cover ring-1 ring-[#151624]/12 shadow-sm"
+                    />
+                    <p className="font-code text-[11px] uppercase tracking-[0.18em] text-[#A83C12]">
+                      <LandingText k="heroEyebrow" fallback="Call Family More · Voice Archive" />
+                    </p>
+                  </div>
 
                   <h1
                     id="hero-heading"
-                    className="font-editorial text-[clamp(3.35rem,7.8vw,6.8rem)] leading-[0.93] tracking-[-0.03em] text-[#151624]"
+                    className="font-editorial text-[clamp(3rem,6.5vw,5.8rem)] leading-[0.94] tracking-[-0.04em] text-[#151624]"
                   >
-                    <LandingText k="heroLine1" fallback="Memories shouldn't" />
-                    <br />
-                    <LandingText k="heroLine2" fallback="fade with" />{" "}
                     <LandingText
-                      k="heroLine2Accent"
-                      fallback="sight."
-                      className="italic text-[#C94B1A]"
+                      k="heroHeadline"
+                      fallback="Memories should never fade with sight."
                     />
                   </h1>
 
-                  <p className="font-editorial italic text-2xl sm:text-3xl text-[#4E4B5C] pt-1">
+                  <p className="font-editorial pt-1 text-2xl italic text-[#C94B1A] sm:text-3xl">
                     <LandingText k="heroTagline" fallback="Speak once. Hear them forever." />
                   </p>
                 </div>
 
                 <p
-                  className="hero-rise text-[16px] sm:text-[17.5px] leading-[1.65] text-[#4E4B5C] max-w-[520px]"
-                  style={{ animationDelay: "150ms" }}
+                  className="hero-rise max-w-[490px] text-[15px] leading-[1.75] text-[#4E4B5C] sm:text-[17px]"
+                  style={{ animationDelay: "120ms" }}
                 >
                   <LandingText
                     k="heroBody"
-                    fallback="A voice-first family memory album built with Sarvam AI. Relatives preserve stories in thirty seconds; elders ask about half-remembered days by voice and hear the real recording back."
+                    fallback="A voice-first family memory album built with Sarvam AI. Relatives preserve stories in thirty seconds; elders ask about old days by voice and hear real recordings back."
                   />
                 </p>
 
-                <div className="hero-rise pt-1" style={{ animationDelay: "250ms" }}>
+                <div className="hero-rise pt-1" style={{ animationDelay: "200ms" }}>
                   <HeroActions />
                 </div>
 
                 <div
-                  className="hero-rise pt-6 border-t border-[#151624]/14 grid grid-cols-3 gap-6 max-w-lg"
-                  style={{ animationDelay: "340ms" }}
+                  className="hero-rise mt-2 grid max-w-lg grid-cols-3 gap-4 border-t border-[#151624]/14 pt-5 sm:gap-6"
+                  style={{ animationDelay: "260ms" }}
                   role="group"
                   aria-label="Key specifications"
                 >
                   <div>
-                    <div className="font-editorial text-3xl sm:text-4xl leading-none text-[#151624]">
+                    <div className="font-editorial text-3xl leading-none text-[#151624] sm:text-4xl">
                       30<span className="italic text-[#C94B1A]">s</span>
                     </div>
-                    <div className="font-code text-[9.5px] tracking-[0.14em] text-[#4E4B5C] uppercase mt-1.5">
-                      Max voice clip
+                    <div className="font-code mt-1.5 text-[9.5px] uppercase tracking-[0.14em] text-[#4E4B5C]">
+                      <LandingText k="statClip" fallback="Max voice clip" />
                     </div>
                   </div>
                   <div>
-                    <div className="font-editorial text-3xl sm:text-4xl leading-none text-[#151624]">
+                    <div className="font-editorial text-3xl leading-none text-[#151624] sm:text-4xl">
                       11
                     </div>
-                    <div className="font-code text-[9.5px] tracking-[0.14em] text-[#4E4B5C] uppercase mt-1.5">
-                      Indian languages
+                    <div className="font-code mt-1.5 text-[9.5px] uppercase tracking-[0.14em] text-[#4E4B5C]">
+                      <LandingText k="statLangs" fallback="Indian languages" />
                     </div>
                   </div>
                   <div>
-                    <div className="font-editorial text-3xl sm:text-4xl leading-none text-[#151624]">
+                    <div className="font-editorial text-3xl leading-none text-[#151624] sm:text-4xl">
                       0
                     </div>
-                    <div className="font-code text-[9.5px] tracking-[0.14em] text-[#4E4B5C] uppercase mt-1.5">
-                      Made-up answers
+                    <div className="font-code mt-1.5 text-[9.5px] uppercase tracking-[0.14em] text-[#4E4B5C]">
+                      <LandingText k="statGuessing" fallback="Made-up answers" />
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="hero-rise lg:col-span-5" style={{ animationDelay: "220ms" }}>
-                <AnalogMemoryDeck />
+              <div className="hero-rise lg:col-span-6" style={{ animationDelay: "180ms" }}>
+                <HeroArchiveStage />
               </div>
             </div>
           </div>
@@ -214,144 +208,135 @@ export default function HomePage() {
         {/* 3. Nocturnal Poetic Interlude */}
         <section
           aria-label="Core philosophy"
-          className="relative w-full py-24 sm:py-32 night-velvet text-[#F4EFE6] overflow-hidden"
+          className="night-velvet relative w-full overflow-hidden py-24 text-[#F4EFE6] sm:py-28"
         >
-          <div className="max-w-5xl mx-auto px-6 sm:px-10 text-center space-y-6">
+          <div className="mx-auto max-w-5xl space-y-6 px-6 text-center sm:px-10">
             <RevealOnScroll>
-              <p className="font-code text-[10.5px] tracking-[0.2em] text-[#E6BF70] uppercase mb-6">
-                Original Voices First · Zero Cloning
+              <p className="font-code mb-6 text-[10.5px] uppercase tracking-[0.2em] text-[#E6BF70]">
+                <LandingText
+                  k="interludeEyebrow"
+                  fallback="Original voices first · No voice cloning"
+                />
               </p>
-              <blockquote className="font-editorial text-[clamp(2.35rem,5.2vw,4.5rem)] leading-[1.06] tracking-[-0.02em] text-[#F4EFE6]">
-                &ldquo;A voice holds things{" "}
-                <span className="italic text-[#E56A32]">a photograph forgets.</span>&rdquo;
+              <blockquote className="font-editorial text-[clamp(2.2rem,5vw,4.3rem)] leading-[1.06] tracking-[-0.02em] text-[#F4EFE6]">
+                &ldquo;
+                <LandingText
+                  k="interludeQuote"
+                  fallback="A voice holds things a photograph forgets."
+                />
+                &rdquo;
               </blockquote>
-              <p className="mt-6 text-[14px] text-[#ABA8BA] tracking-wide">
-                <span lang="bn" className="font-bangla text-[#E6BF70] text-lg mr-2">
+              <p className="mt-6 text-[14px] tracking-wide text-[#ABA8BA]">
+                <span lang="bn" className="font-bangla mr-2 text-lg text-[#E6BF70]">
                   স্মৃতি
                 </span>
                 — Sans. <em>that which is remembered</em>
               </p>
             </RevealOnScroll>
           </div>
-
-          <div className="relative w-full overflow-hidden mt-14 h-16 opacity-65" aria-hidden="true">
-            <div className="wave-glide flex w-[200%] h-full">
-              {[0, 1].map((dup) => (
-                <svg
-                  key={dup}
-                  viewBox="0 0 1200 64"
-                  preserveAspectRatio="none"
-                  className="w-1/2 h-full shrink-0"
-                  fill="none"
-                >
-                  <path
-                    d="M0 32 Q 75 6 150 32 T 300 32 T 450 32 T 600 32 T 750 32 T 900 32 T 1050 32 T 1200 32"
-                    stroke="#E56A32"
-                    strokeWidth="1.2"
-                    opacity="0.7"
-                  />
-                  <path
-                    d="M0 32 Q 100 56 200 32 T 400 32 T 600 32 T 800 32 T 1000 32 T 1200 32"
-                    stroke="#E6BF70"
-                    strokeWidth="0.9"
-                    opacity="0.5"
-                  />
-                  <path
-                    d="M0 32 Q 50 18 100 32 T 200 32 T 300 32 T 400 32 T 500 32 T 600 32 T 700 32 T 800 32 T 900 32 T 1000 32 T 1100 32 T 1200 32"
-                    stroke="#F4EFE6"
-                    strokeWidth="0.6"
-                    opacity="0.28"
-                  />
-                </svg>
-              ))}
-            </div>
-          </div>
         </section>
 
-        {/* 4. Pinned 3D GSAP Walkthrough */}
+        {/* 4. Interactive 3-Step Chapter Theater (Zero scroll lock!) */}
         <EditorialWalkthrough />
+
+        {/* 4.15. Interactive Story Timeline & Living Family Calendar */}
+        <TimelineCalendarShowcase />
 
         {/* 4.25. Interactive Feature Bento Showcase */}
         <FeatureBento />
 
-        {/* 4.5. Two Views Designed for Every Generation */}
+        {/* 4.5. Three Calm Views for Every Generation */}
         <section
           id="modes"
           aria-labelledby="modes-heading"
-          className="relative w-full py-20 sm:py-24 bg-[#EFE8DA] text-[#151624] border-t border-[#151624]/10"
+          className="relative w-full border-t border-[#151624]/10 bg-[#EFE8DA] py-20 text-[#151624] sm:py-24"
         >
-          <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14">
-            <RevealOnScroll className="max-w-3xl mb-12">
-              <p className="font-code text-[11px] tracking-[0.18em] text-[#A83C12] uppercase mb-3">
-                Built for the whole family
+          <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-14">
+            <RevealOnScroll className="mb-12 max-w-3xl">
+              <p className="font-code mb-3 text-[11px] uppercase tracking-[0.18em] text-[#A83C12]">
+                <LandingText k="modesEyebrow" fallback="Built for the whole family" />
               </p>
               <h2
                 id="modes-heading"
-                className="font-editorial text-4xl sm:text-5xl lg:text-6xl leading-[1.0] tracking-[-0.02em]"
+                className="font-editorial text-4xl leading-[1.0] tracking-[-0.02em] sm:text-5xl lg:text-6xl"
               >
-                Two calm views.{" "}
-                <span className="italic text-[#C94B1A]">One living album.</span>
+                <LandingText k="modesHeading" fallback="Three calm views. One living album." />
               </h2>
             </RevealOnScroll>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <RevealOnScroll delayMs={40}>
-                <div className="archival-print h-full rounded-[24px] border border-[#151624]/12 p-7 sm:p-9 flex flex-col justify-between">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+              <RevealOnScroll delayMs={30}>
+                <div className="archival-print flex h-full flex-col justify-between rounded-[24px] border border-[#151624]/12 p-7">
                   <div>
-                    <span className="inline-block rounded-full bg-[#151624] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#E6BF70]">
-                      For Admins &amp; Contributors
+                    <span className="inline-block rounded-full bg-[#151624] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#E6BF70]">
+                      Admins &amp; Family
                     </span>
-                    <h3 className="font-editorial mt-4 text-3xl sm:text-4xl">
-                      Family Dashboard &amp; Studio
+                    <h3 className="font-editorial mt-4 text-3xl">
+                      <LandingText k="dashboardCardTitle" fallback="Family Dashboard & Studio" />
                     </h3>
-                    <p className="mt-3 text-[15px] leading-relaxed text-[#4E4B5C]">
-                      One simple hub where you see everyone in the family, approve join requests, answer raised questions, add a help phone number, merge similar photos, combine two people&apos;s stories on one picture, and manage the birthday calendar.
+                    <p className="mt-3 text-[14.5px] leading-relaxed text-[#4E4B5C]">
+                      <LandingText
+                        k="dashboardCardBody"
+                        fallback="See everyone in your group, rename your family or members, approve join requests, answer questions, merge similar photos, and combine voices."
+                      />
                     </p>
                   </div>
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <Link
-                      href="/dashboard"
-                      className="inline-flex items-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-6 py-3 text-sm font-semibold text-[#FAF7F2] transition-colors"
-                    >
-                      Open Family Dashboard →
-                    </Link>
-                    <Link
-                      href="/calendar"
-                      className="inline-flex items-center gap-2 rounded-full border border-[#151624]/20 px-5 py-3 text-sm font-semibold hover:border-[#C94B1A] transition-colors"
-                    >
-                      See Calendar
-                    </Link>
-                  </div>
+                  <Link
+                    href="/dashboard"
+                    className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-[#151624] px-6 py-3 text-sm font-semibold text-[#FAF7F2] transition-colors hover:bg-[#C94B1A]"
+                  >
+                    <LandingText k="dashboardBtn" fallback="Open Family Dashboard" /> →
+                  </Link>
                 </div>
               </RevealOnScroll>
 
-              <RevealOnScroll delayMs={120}>
-                <div className="h-full rounded-[24px] bg-[#121324] text-[#FAF7F2] border border-[#E6BF70]/30 p-7 sm:p-9 flex flex-col justify-between shadow-[0_24px_60px_-24px_rgba(18,19,36,0.5)]">
+              <RevealOnScroll delayMs={80}>
+                <div className="flex h-full flex-col justify-between rounded-[24px] border border-[#E6BF70]/35 bg-[#121324] p-7 text-[#FAF7F2] shadow-[0_24px_60px_-24px_rgba(18,19,36,0.5)]">
                   <div>
-                    <span className="inline-block rounded-full bg-[#FF7A2F] px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#0E1126]">
-                      For Elders &amp; Low Vision
+                    <span className="inline-block rounded-full bg-[#FF7A2F] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#0E1126]">
+                      Voice Q&amp;A
                     </span>
-                    <h3 className="font-editorial mt-4 text-3xl sm:text-4xl">
-                      Easy Listen Mode
+                    <h3 className="font-editorial mt-4 text-3xl">
+                      <LandingText k="listenCardTitle" fallback="Easy Listen Mode" />
                     </h3>
-                    <p className="mt-3 text-[15px] leading-relaxed text-[#D0CBE0]">
-                      One giant microphone button, high-contrast colors, and all 11 Indian languages. Ask about a trip or recipe and hear just the part you asked for — plus a one-tap button to call a living relative or ask the family admin for help.
+                    <p className="mt-3 text-[14.5px] leading-relaxed text-[#D0CBE0]">
+                      <LandingText
+                        k="listenCardBody"
+                        fallback="Oversized high-contrast buttons and instant jump-in recall across eleven Indian languages."
+                      />
                     </p>
                   </div>
-                  <div className="mt-6 flex flex-wrap gap-3">
-                    <Link
-                      href="/listen"
-                      className="inline-flex items-center gap-2 rounded-full bg-[#FF7A2F] hover:bg-[#E56A32] px-6 py-3 text-sm font-semibold text-[#0E1126] transition-colors"
-                    >
-                      Try Easy Listen Mode →
-                    </Link>
-                    <Link
-                      href="/open"
-                      className="inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-3 text-sm font-semibold text-white hover:border-white transition-colors"
-                    >
-                      Voice-Guided Setup
-                    </Link>
+                  <Link
+                    href="/listen"
+                    className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-[#FF7A2F] px-6 py-3 text-sm font-semibold text-[#0E1126] transition-colors hover:bg-[#FF9254]"
+                  >
+                    <LandingText k="listenBtn" fallback="Open Easy Listen" /> →
+                  </Link>
+                </div>
+              </RevealOnScroll>
+
+              <RevealOnScroll delayMs={130}>
+                <div className="flex h-full flex-col justify-between rounded-[24px] border border-[#3D6657]/25 bg-[#F4F7F2] p-7 text-[#182840]">
+                  <div>
+                    <span className="inline-block rounded-full bg-[#244237] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#D4E1CB]">
+                      Zero Navigation
+                    </span>
+                    <h3 className="font-editorial mt-4 text-3xl">
+                      <LandingText k="seniorCardTitle" fallback="Senior Mode" />
+                    </h3>
+                    <p className="mt-3 text-[14.5px] leading-relaxed text-[#46574F]">
+                      <LandingText
+                        k="seniorCardBody"
+                        fallback="Zero menus and zero clutter. Just speak, listen to today's memory, or call your family helper."
+                      />
+                    </p>
                   </div>
+                  <Link
+                    href="/senior"
+                    className="mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-[#244237] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#193028]"
+                  >
+                    <LandingText k="seniorBtn" fallback="Open Senior Mode" /> →
+                  </Link>
                 </div>
               </RevealOnScroll>
             </div>
@@ -361,50 +346,56 @@ export default function HomePage() {
         {/* 5. Nocturnal Craft Index — Sarvam Stack */}
         <CraftIndex />
 
-        {/* 5.25. Embedded Remotion Demo & Product Showcase Video */}
+        {/* 5.25. Embedded Remotion Demo Video */}
         <DemoVideoSection />
 
-        {/* 5.5. Installable App & Gentle Notifications */}
+        {/* 5.5. Installable App */}
         <div id="install">
           <LandingInstallSection />
         </div>
 
-        {/* 6. Dignity & Privacy Ledger */}
+        {/* 6. Trust & Dignity Ledger */}
         <section
           id="privacy"
           aria-labelledby="privacy-heading"
-          className="relative w-full py-24 sm:py-32 bg-[#F4EFE6] text-[#151624]"
+          className="relative w-full bg-[#F4EFE6] py-24 text-[#151624] sm:py-28"
         >
-          <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14">
-            <RevealOnScroll className="max-w-3xl mb-16">
-              <p className="font-code text-[11px] tracking-[0.18em] text-[#A83C12] uppercase mb-4">
-                Trust &amp; Dignity
+          <div className="mx-auto max-w-7xl px-6 sm:px-10 lg:px-14">
+            <RevealOnScroll className="mb-16 max-w-3xl">
+              <p className="font-code mb-4 text-[11px] uppercase tracking-[0.18em] text-[#A83C12]">
+                <LandingText k="trustEyebrow" fallback="Trust and dignity" />
               </p>
               <h2
                 id="privacy-heading"
-                className="font-editorial text-5xl sm:text-6xl leading-[1.0] tracking-[-0.02em] text-[#151624]"
+                className="font-editorial text-5xl leading-[1.0] tracking-[-0.02em] text-[#151624] sm:text-6xl"
               >
-                Designed like a family heirloom,{" "}
-                <span className="italic text-[#A83C12]">not a chatbot.</span>
+                <LandingText
+                  k="trustHeading"
+                  fallback="Designed like a family heirloom, not a chatbot."
+                />
               </h2>
             </RevealOnScroll>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-12 lg:gap-14">
-              {TRUST_ITEMS.map((item, i) => (
-                <RevealOnScroll key={item.roman} delayMs={i * 90}>
-                  <article className="pt-8 border-t border-[#151624]/18 flex flex-col justify-between h-full">
+            <div className="grid grid-cols-1 gap-12 md:grid-cols-3 lg:gap-14">
+              {[
+                { roman: "I.", titleKey: "trust1Title" as const, bodyKey: "trust1Body" as const, kind: "voice" as const },
+                { roman: "II.", titleKey: "trust2Title" as const, bodyKey: "trust2Body" as const, kind: "lock" as const },
+                { roman: "III.", titleKey: "trust3Title" as const, bodyKey: "trust3Body" as const, kind: "vision" as const },
+              ].map((item, i) => (
+                <RevealOnScroll key={item.roman} delayMs={i * 70}>
+                  <article className="flex h-full flex-col justify-between border-t border-[#151624]/18 pt-8">
                     <div>
-                      <div className="flex items-center justify-between mb-8">
+                      <div className="mb-8 flex items-center justify-between">
                         <TrustEmblem kind={item.kind} />
-                        <span className="font-editorial italic text-3xl text-[#151624]/30">
+                        <span className="font-editorial text-3xl italic text-[#151624]/30">
                           {item.roman}
                         </span>
                       </div>
-                      <h3 className="font-editorial text-3xl text-[#151624] mb-3">
-                        {item.title}
+                      <h3 className="font-editorial mb-3 text-3xl text-[#151624]">
+                        <LandingText k={item.titleKey} fallback={item.roman} />
                       </h3>
                       <p className="text-[15.5px] leading-relaxed text-[#4E4B5C]">
-                        {item.body}
+                        <LandingText k={item.bodyKey} fallback="" />
                       </p>
                     </div>
                   </article>
@@ -414,43 +405,42 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* 7. Dramatic Nocturnal Closing Invitation */}
+        {/* 7. Dramatic Closing Invitation */}
         <section
           aria-labelledby="final-cta-heading"
-          className="relative w-full py-28 sm:py-36 night-velvet text-[#F4EFE6] overflow-hidden"
+          className="night-velvet relative w-full overflow-hidden py-28 text-[#F4EFE6] sm:py-32"
         >
-          <span
-            aria-hidden="true"
-            lang="bn"
-            className="pointer-events-none select-none font-bangla absolute left-1/2 -translate-x-1/2 -bottom-8 text-[12rem] sm:text-[20rem] leading-none text-[#F4EFE6]/[0.028]"
-          >
-            স্মৃতি
-          </span>
-
-          <RevealOnScroll className="relative z-10 max-w-4xl mx-auto px-6 sm:px-10 text-center space-y-8">
-            <p className="font-code text-[11px] tracking-[0.2em] text-[#E6BF70] uppercase">
-              Ready to listen
+          <RevealOnScroll className="relative z-10 mx-auto max-w-4xl space-y-7 px-6 text-center sm:px-10">
+            <img
+              src="/brand/smriti-mark.png"
+              alt="Smriti"
+              className="mx-auto h-16 w-16 rounded-full bg-[#F8F5EF] object-cover ring-2 ring-[#E6BF70]/60 shadow-xl"
+            />
+            <p className="font-code text-[11px] uppercase tracking-[0.2em] text-[#E6BF70]">
+              <LandingText k="finalEyebrow" fallback="Ready to listen" />
             </p>
             <h2
               id="final-cta-heading"
-              className="font-editorial text-[clamp(3.1rem,7vw,6.2rem)] leading-[0.96] tracking-[-0.025em] text-[#F4EFE6]"
+              className="font-editorial text-[clamp(2.8rem,6.5vw,5.6rem)] leading-[0.98] tracking-[-0.025em] text-[#F4EFE6]"
             >
-              Keep one story alive{" "}
-              <span className="italic text-[#E56A32]">tonight.</span>
+              <LandingText k="finalHeading" fallback="Keep one story alive tonight." />
             </h2>
-            <p className="text-[16px] sm:text-[17px] text-[#ABA8BA] max-w-lg mx-auto leading-relaxed">
-              Step into the isolated demo sandbox and experience how Smriti puts real family voices first.
+            <p className="mx-auto max-w-lg text-[16px] leading-relaxed text-[#ABA8BA]">
+              <LandingText
+                k="finalBody"
+                fallback="Step into the isolated demo family and hear how Smriti keeps real voices safe."
+              />
             </p>
-            <div className="pt-2 flex flex-wrap justify-center gap-4">
-              <SandboxTrigger className="cta-pill inline-flex items-center gap-3 rounded-full bg-[#C94B1A] hover:bg-[#E56A32] px-9 py-4 text-[15px] font-medium text-[#FAF7F2] cursor-pointer">
-                <span>Try Demo Sandbox</span>
+            <div className="flex flex-wrap justify-center gap-4 pt-2">
+              <SandboxTrigger className="cta-pill inline-flex cursor-pointer items-center gap-3 rounded-full bg-[#C94B1A] px-9 py-4 text-[15px] font-medium text-[#FAF7F2] hover:bg-[#E56A32]">
+                <LandingText k="ctaSandbox" fallback="Try Demo Sandbox" />
                 <span aria-hidden="true">→</span>
               </SandboxTrigger>
               <Link
                 href="/open"
-                className="inline-flex items-center gap-2 rounded-full border border-[#F4EFE6]/30 hover:border-[#F4EFE6] px-7 py-4 text-[15px] font-medium text-[#F4EFE6] transition-colors"
+                className="inline-flex items-center gap-2 rounded-full border border-[#F4EFE6]/30 px-7 py-4 text-[15px] font-medium text-[#F4EFE6] transition-colors hover:border-[#F4EFE6]"
               >
-                Open My Family
+                <LandingText k="ctaOpenFamily" fallback="Open My Family" />
               </Link>
             </div>
           </RevealOnScroll>
@@ -458,54 +448,45 @@ export default function HomePage() {
       </main>
 
       {/* Architectural 1-Row Footer */}
-      <footer className="w-full bg-[#0C0D1A] border-t border-[#F4EFE6]/10 py-9 text-[#ABA8BA]">
-        <div className="max-w-7xl mx-auto px-6 sm:px-10 lg:px-14 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px]">
-          <p className="text-center sm:text-left">
-            <span className="font-editorial text-lg text-[#F4EFE6] mr-1.5">smriti</span>
-            <span lang="bn" className="font-bangla text-[#E6BF70] mr-2">(স্মৃতি)</span>
-            · Call Family More · Sarvam Year-End Hackathon
-          </p>
-          <div className="flex flex-wrap items-center gap-5 font-code text-[10.5px] tracking-[0.14em] uppercase">
+      <footer className="w-full border-t border-[#F4EFE6]/10 bg-[#0C0D1A] py-9 text-[#ABA8BA]">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 text-[13px] sm:flex-row sm:px-10 lg:px-14">
+          <div className="flex items-center gap-3">
+            <BrandMark className="h-7 w-7" variant="light" />
+            <p>
+              <span className="font-editorial mr-1.5 text-lg text-[#F4EFE6]">smriti</span>
+              <span lang="bn" className="font-bangla mr-2 text-[#E6BF70]">
+                (স্মৃতি)
+              </span>
+              · Call Family More
+            </p>
+          </div>
+          <div className="font-code flex flex-wrap items-center justify-center gap-4 text-[10.5px] uppercase tracking-[0.14em]">
             <a
               href="/pitch-deck.html"
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-full border border-[#E6BF70]/50 bg-[#E6BF70]/10 px-3.5 py-1.5 text-[#E6BF70] hover:bg-[#E6BF70] hover:text-[#121324] transition-colors"
+              className="rounded-full border border-[#E6BF70]/50 bg-[#E6BF70]/10 px-3.5 py-1.5 text-[#E6BF70] transition-colors hover:bg-[#E6BF70] hover:text-[#121324]"
             >
               <LandingText k="footerPitchDeck" fallback="Pitch Deck" />
             </a>
-            <a href="#demo-video" className="hover:text-[#F4EFE6] transition-colors">
-              Demo Video
+            <a href="#demo-video" className="transition-colors hover:text-[#F4EFE6]">
+              <LandingText k="navDemoVideo" fallback="Demo video" />
             </a>
-            <Link href="/dashboard" className="hover:text-[#F4EFE6] transition-colors">
-              Dashboard
+            <Link href="/dashboard" className="transition-colors hover:text-[#F4EFE6]">
+              <LandingText k="navDashboard" fallback="Dashboard" />
             </Link>
-            <Link href="/open" className="hover:text-[#F4EFE6] transition-colors">
-              Join / Setup
+            <Link href="/calendar" className="transition-colors hover:text-[#F4EFE6]">
+              <LandingText k="navCalendar" fallback="Calendar" />
             </Link>
-            <Link href="/calendar" className="hover:text-[#F4EFE6] transition-colors">
-              Calendar
+            <Link href="/listen" className="transition-colors hover:text-[#F4EFE6]">
+              <LandingText k="navListen" fallback="Listen" />
             </Link>
-            <Link href="/trips" className="hover:text-[#F4EFE6] transition-colors">
-              Trips
-            </Link>
-            <Link href="/listen" className="hover:text-[#F4EFE6] transition-colors">
-              Easy Listen
-            </Link>
-            <Link href="/settings" className="hover:text-[#F4EFE6] transition-colors">
-              Settings
+            <Link href="/senior" className="transition-colors hover:text-[#F4EFE6]">
+              <LandingText k="navSeniorMode" fallback="Senior Mode" />
             </Link>
           </div>
         </div>
       </footer>
-
-      <SandboxTrigger
-        ariaLabel="Try Smriti demo sandbox"
-        className="cta-pill fixed bottom-6 right-6 z-40 inline-flex items-center gap-2 rounded-full bg-[#151624] hover:bg-[#C94B1A] px-5 py-2.5 text-[13px] font-medium text-[#FAF7F2] border border-[#F4EFE6]/18 shadow-[0_12px_30px_-10px_rgba(18,19,36,0.55)] cursor-pointer"
-      >
-        <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#E56A32]" aria-hidden="true" />
-        <span>Try demo</span>
-      </SandboxTrigger>
     </div>
   );
 }

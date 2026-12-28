@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
 import { formatDurationMs } from "@/lib/client/session";
-import { STARTER_LANGUAGES } from "@/lib/languages";
+import { getLanguageConfig } from "@/lib/languages";
+import { useSiteLang } from "@/lib/i18n/useSiteLang";
 import type { StarterLang } from "@/lib/types";
 import { BrandMark } from "./BrandMark";
 
@@ -27,15 +28,18 @@ interface ReplyQuestionPayload {
 }
 
 export function ReplyGuestClient({ token }: { token: string }) {
+  const { lang } = useSiteLang();
   const [question, setQuestion] = useState<ReplyQuestionPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [goneMsg, setGoneMsg] = useState<string | null>(null);
-  const [sourceLang, setSourceLang] = useState<StarterLang>("en-IN");
+  const [sourceLang, setSourceLang] = useState<StarterLang>(lang);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const recorder = useAudioRecorder({ initialMode: "tap", maxSeconds: 30 });
+
+  useEffect(() => setSourceLang(lang), [lang]);
 
   useEffect(() => {
     fetch(`/api/reply/${encodeURIComponent(token)}`, { cache: "no-store" })
@@ -162,20 +166,7 @@ export function ReplyGuestClient({ token }: { token: string }) {
                 </div>
               ) : null}
 
-              <label className="block text-xs font-medium text-[#525878]">
-                Language you&apos;ll speak in
-                <select
-                  value={sourceLang}
-                  onChange={(e) => setSourceLang(e.target.value as StarterLang)}
-                  className="mt-1 w-full rounded-2xl border border-[#171A3D]/15 bg-[#FAF7F2] px-3 py-2.5 text-sm"
-                >
-                  {STARTER_LANGUAGES.map((l) => (
-                    <option key={l.code} value={l.code}>
-                      {l.nativeName} ({l.englishName})
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <p className="text-xs text-[#525878]">Voice language: <strong>{getLanguageConfig(sourceLang).nativeName}</strong> · follows the navbar setting.</p>
 
               <div className="flex flex-col items-center rounded-3xl bg-[#121436] p-6 text-white">
                 <button

@@ -2,7 +2,7 @@
 
 import React from "react";
 import { PlayCircle } from "lucide-react";
-import { useSiteLang } from "@/lib/i18n/useSiteLang";
+import { useLanguage } from "@/components/LanguageProvider";
 import { RevealOnScroll } from "./RevealOnScroll";
 
 const CHAPTERS = [
@@ -15,7 +15,7 @@ const CHAPTERS = [
 ];
 
 export function DemoVideoSection() {
-  const { t } = useSiteLang();
+  const { t } = useLanguage();
 
   return (
     <section
@@ -27,16 +27,16 @@ export function DemoVideoSection() {
         <RevealOnScroll className="mx-auto mb-10 max-w-3xl text-center">
           <p className="font-code mb-3 inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#A83C12]">
             <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{t.videoEyebrow}</span>
+            <span>{t("videoEyebrow")}</span>
           </p>
           <h2
             id="demo-video-heading"
             className="font-editorial text-4xl leading-[1.02] tracking-[-0.02em] sm:text-5xl lg:text-6xl"
           >
-            {t.videoHeading}
+            {t("videoHeading")}
           </h2>
           <p className="mx-auto mt-4 max-w-2xl text-[15.5px] leading-relaxed text-[#4E4B5C]">
-            {t.videoCaption}
+            {t("videoCaption")}
           </p>
         </RevealOnScroll>
 

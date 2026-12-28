@@ -256,36 +256,95 @@
     .cta.secondary { border: 1px solid rgba(255,255,255,0.3); color: #fff; }
     .cta.dark-outline { border: 1px solid rgba(21,22,36,0.25); color: var(--ink); }
 
+    .slide > * {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .slide.active > * { opacity: 1; transform: translateY(0); }
+    .slide.active > *:nth-child(1) { transition-delay: 40ms; }
+    .slide.active > *:nth-child(2) { transition-delay: 110ms; }
+    .slide.active > *:nth-child(3) { transition-delay: 180ms; }
+    .slide.active > *:nth-child(4) { transition-delay: 250ms; }
+    .slide.active > *:nth-child(5) { transition-delay: 320ms; }
+
+    .brand-bar {
+      position: fixed;
+      top: 16px;
+      left: 22px;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px 6px 7px;
+      border-radius: 999px;
+      background: rgba(18, 19, 36, 0.84);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #FAF7F2;
+      font-size: 13px;
+      font-weight: 600;
+      backdrop-filter: saturate(160%) blur(12px);
+      text-decoration: none;
+    }
+    .brand-bar img {
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      object-fit: cover;
+      background: #F8F5EF;
+    }
+    .cover-logo-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .cover-logo-badge img {
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      object-fit: cover;
+      background: #F8F5EF;
+      border: 2px solid rgba(230, 191, 112, 0.65);
+      box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.55);
+    }
+
     .top-home {
       position: fixed;
-      top: 18px;
+      top: 16px;
       right: 22px;
       z-index: 60;
-      background: rgba(18, 19, 36, 0.85);
+      background: rgba(18, 19, 36, 0.84);
       color: #fff;
       text-decoration: none;
       font-size: 12px;
       font-weight: 600;
-      padding: 7px 14px;
+      padding: 9px 16px;
       border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.22);
+      border: 1px solid rgba(255,255,255,0.2);
+      backdrop-filter: saturate(160%) blur(12px);
     }
 
     @media print {
       body { overflow: visible; background: #fff; }
       .slide { position: static; opacity: 1 !important; transform: none !important; page-break-after: always; height: auto; min-height: 100vh; }
-      .controls, .progress, .top-home { display: none !important; }
+      .slide > * { opacity: 1 !important; transform: none !important; }
+      .controls, .progress, .top-home, .brand-bar { display: none !important; }
     }
   </style>
 </head>
 <body>
   <div class="progress" id="progressBar"></div>
+  <a class="brand-bar" href="/"><img src="/brand/smriti-mark.png" alt="Smriti logo" /><span>Smriti <span style="color:var(--gold); font-weight:400">স্মৃতি</span></span></a>
   <a class="top-home" href="/">← Back to Smriti</a>
 
   <main class="deck" id="deck">
     <!-- SLIDE 1: COVER -->
     <section class="slide dark active">
-      <div class="tag mono">Sarvam Year-End Hackathon · Track 6: Call Family More</div>
+      <div class="cover-logo-badge">
+        <img src="/brand/smriti-logo.jpg" alt="Smriti family tree and acoustic ripple logo" />
+        <div class="tag mono" style="margin-bottom:0">Sarvam Year-End Hackathon · Track 6: Call Family More</div>
+      </div>
       <h1 class="serif">Smriti <span style="color:var(--gold); font-size:0.68em">(স্মৃতি)</span><br/><span class="accent">Speak once. Hear them forever.</span></h1>
       <p class="lead">
         A voice-first living family memory album, multi-perspective oral history platform, and relationship-aware calendar — built across <strong>11 Indian languages</strong> with zero voice cloning and zero guessing.
@@ -500,9 +559,9 @@
         <div class="lang-chip">తెలుగు<span>te-IN</span></div>
       </div>
       <div class="grid-3">
-        <div class="card"><h3>A+ Large Text Toggle</h3><p>Scales readable typography cleanly across Easy Listen Mode and Add Story, saved safely as a tiny UI preference.</p></div>
-        <div class="card"><h3>Race-Safe Hold &amp; Tap Mic</h3><p>Instant cancellation on pointer release or Stop tap, plus Spacebar talk, Escape stop, and iOS-safe Web Audio earcons.</p></div>
-        <div class="card"><h3>Interactive Voice Setup</h3><p>Helps new users fill and submit Create or Join Family by voice — confirming every detail while never reading invite codes aloud.</p></div>
+        <div class="card"><h3>Senior Mode &amp; A+ Text</h3><p>Dedicated zero-navigation screen with a giant mic button, Today's Memory, helpline call button, and scalable typography.</p></div>
+        <div class="card"><h3>Sarvam 105B Voice Guide</h3><p>Extracts clean names and family titles from natural speech ("I want my family to be named as Test" → "Test") with silent invite codes.</p></div>
+        <div class="card"><h3>1 Global Language Switcher</h3><p>One navbar switcher updates landing copy, app menus, dashboards, Senior Mode, and Bulbul v4 Flash voice across all 11 languages.</p></div>
       </div>
     </section>
 

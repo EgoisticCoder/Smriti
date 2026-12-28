@@ -13,6 +13,9 @@ import {
   ShieldX,
 } from "lucide-react";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
+import { buildMemoryShareData } from "@/lib/share/whatsapp";
+import { ShareActionCard } from "./ShareActionCard";
+import { useToast } from "./ToastProvider";
 
 interface MemoryCardData {
   story_id: string;
@@ -31,6 +34,7 @@ interface MemoryCardData {
 }
 
 export function MemoryCardClient({ storyId }: { storyId: string }) {
+  const { showToast } = useToast();
   const [data, setData] = useState<MemoryCardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
@@ -88,6 +92,7 @@ export function MemoryCardClient({ storyId }: { storyId: string }) {
       setQrDataUrl(qr);
       setExpiresAt(json.expires_at);
       setMessage("Fresh QR postcard link created (valid for 30 days, revocable anytime).");
+      showToast("QR postcard ready!", { tone: "success" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not generate QR.");
     } finally {
@@ -110,6 +115,7 @@ export function MemoryCardClient({ storyId }: { storyId: string }) {
       setQrDataUrl(null);
       setExpiresAt(null);
       setMessage("QR link revoked. Any printed copies will now show that this link is closed.");
+      showToast("QR link revoked", { tone: "info" });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Revoke failed.");
     } finally {
@@ -280,6 +286,19 @@ export function MemoryCardClient({ storyId }: { storyId: string }) {
             )}
           </div>
         </article>
+      ) : null}
+
+      {shareUrl && data ? (
+        <div className="no-print mx-auto mt-6 max-w-[480px]">
+          <ShareActionCard
+            compact
+            {...buildMemoryShareData({
+              title: data.occasion ?? "A Family Memory",
+              speaker: data.speaker_name,
+              shareUrl,
+            })}
+          />
+        </div>
       ) : null}
     </div>
   );

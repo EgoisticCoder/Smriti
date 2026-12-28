@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Play, Square } from "lucide-react";
 import type { ShareCardPayload } from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
+import { BrandMark } from "./BrandMark";
+import { SmritiLoader } from "./SmritiLoader";
 
 export function ShareMemoryClient({ token }: { token: string }) {
   const [data, setData] = useState<ShareCardPayload | null>(null);
@@ -42,9 +44,11 @@ export function ShareMemoryClient({ token }: { token: string }) {
     <div className="min-h-screen bg-[#0E1126] px-4 py-10 text-[#FFFFFF] sm:px-6">
       <main className="mx-auto max-w-lg">
         {loading ? (
-          <div className="rounded-3xl border-2 border-white/20 bg-[#171B3A] p-12 text-center text-lg">
-            Opening memory postcard…
-          </div>
+          <SmritiLoader
+            tone="dark"
+            message="Opening memory postcard…"
+            submessage="Preparing the real voice recording"
+          />
         ) : goneMsg ? (
           <div className="space-y-4 rounded-3xl border-2 border-white/25 bg-[#171B3A] p-8 text-center">
             <h1 className="text-3xl font-bold">Postcard link closed</h1>
@@ -120,8 +124,9 @@ export function ShareMemoryClient({ token }: { token: string }) {
                 )}
               </button>
 
-              <p className="pt-2 text-center text-xs text-[#E2E5F6]/80">
-                Shared privately via Smriti (স্মৃতি) · Speak once. Hear them forever.
+              <p className="flex items-center justify-center gap-2 pt-2 text-center text-xs text-[#E2E5F6]/80">
+                <BrandMark className="h-5 w-5" variant="light" />
+                <span>Shared privately via Smriti (স্মৃতি) · Speak once. Hear them forever.</span>
               </p>
             </div>
           </article>

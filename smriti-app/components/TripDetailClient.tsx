@@ -152,7 +152,7 @@ export function TripDetailClient({ tripId }: { tripId: string }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
+    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] xl:pb-20">
       <FloatingNav tone="editorial" />
       <audio ref={audioRef} onEnded={handleAudioEnded} className="hidden" />
 

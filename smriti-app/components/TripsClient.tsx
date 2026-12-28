@@ -9,8 +9,11 @@ import type { HydratedTrip } from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
 import { EmptyFamilyState } from "./EmptyFamilyState";
 import { FloatingNav } from "./FloatingNav";
+import { DataLoading } from "./AppLoading";
+import { useLanguage } from "./LanguageProvider";
 
 export function TripsClient() {
+  const { t } = useLanguage();
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [trips, setTrips] = useState<HydratedTrip[]>([]);
   const [loading, setLoading] = useState(true);
@@ -76,7 +79,7 @@ export function TripsClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
+    <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] xl:pb-20">
       <FloatingNav tone="editorial" />
       <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -85,7 +88,7 @@ export function TripsClient() {
               Living Albums
             </span>
             <h1 className="font-editorial mt-1.5 text-4xl font-semibold sm:text-5xl">
-              Trips &amp; Gatherings
+              {t("navTrips")} &amp; Gatherings
             </h1>
             <p className="mt-2 max-w-xl text-sm text-[#525878]">
               Confirmed photos group by date and city into easy albums where multiple relatives can share stories on the same picture.
@@ -117,11 +120,7 @@ export function TripsClient() {
         {noFamily ? (
           <EmptyFamilyState />
         ) : loading ? (
-          <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="skeleton-shimmer h-72 rounded-3xl" />
-            ))}
-          </div>
+          <DataLoading label="Gathering your family albums" />
         ) : trips.length === 0 ? (
           <div className="archival-card mt-10 rounded-3xl p-10 text-center">
             <Compass className="mx-auto h-8 w-8 text-[#F26E22]" aria-hidden="true" />

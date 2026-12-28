@@ -41,6 +41,7 @@ export function setStoredFamilyId(familyId: string): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(ACTIVE_FAMILY_KEY, familyId);
+    window.dispatchEvent(new CustomEvent("smriti:family-change", { detail: familyId }));
   } catch {
     // ignore storage errors
   }

@@ -6,15 +6,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
-  Check,
-  Copy,
   Headphones,
   KeyRound,
   LayoutDashboard,
   Loader2,
   Mail,
   Plus,
-  Share2,
   UserPlus,
 } from "lucide-react";
 import {
@@ -25,9 +22,14 @@ import {
   setStoredFamilyId,
   type SessionInfo,
 } from "@/lib/client/session";
-import { STARTER_LANGUAGES } from "@/lib/languages";
+import { getLanguageConfig } from "@/lib/languages";
+import { useSiteLang } from "@/lib/i18n/useSiteLang";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { StarterLang } from "@/lib/types";
+import { buildInviteShareData } from "@/lib/share/whatsapp";
+import { ShareActionCard } from "./ShareActionCard";
+import { triggerNotificationsRefresh } from "./NotificationBell";
+import { useToast } from "./ToastProvider";
 import { FloatingNav } from "./FloatingNav";
 import { VoiceOnboardingGuide } from "./VoiceOnboardingGuide";
 
@@ -41,6 +43,8 @@ interface CreatedInvites {
 }
 
 export function OpenClient() {
+  const { lang } = useSiteLang();
+  const { showToast } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
   const prefilledCode = searchParams.get("code") ?? "";
@@ -52,7 +56,7 @@ export function OpenClient() {
   const [familyName, setFamilyName] = useState("");
   const [adminName, setAdminName] = useState("");
   const [adminPhone, setAdminPhone] = useState("");
-  const [prefLang, setPrefLang] = useState<StarterLang>("en-IN");
+  const [prefLang, setPrefLang] = useState<StarterLang>(lang);
   const [requireApproval, setRequireApproval] = useState(false);
   const [createBusy, setCreateBusy] = useState(false);
   const [createdResult, setCreatedResult] = useState<CreatedInvites | null>(null);
@@ -70,7 +74,8 @@ export function OpenClient() {
 
   const [sandboxBusy, setSandboxBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  useEffect(() => setPrefLang(lang), [lang]);
 
   useEffect(() => {
     let active = true;
@@ -114,6 +119,8 @@ export function OpenClient() {
       clearSessionCache();
       setStoredFamilyId(payload.family_id);
       setCreatedResult(payload as CreatedInvites);
+      showToast("Family album created!", { tone: "success", body: payload.display_name });
+      triggerNotificationsRefresh();
       const updated = await fetchSessionInfo(true);
       setSession(updated);
     } catch (err) {
@@ -160,16 +167,6 @@ export function OpenClient() {
     }
   };
 
-  const handleCopy = async (text: string, key: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      window.setTimeout(() => setCopiedKey(null), 2000);
-    } catch {
-      // ignore
-    }
-  };
-
   const handleBackupEmail = async (e: React.FormEvent) => {
     e.preventDefault();
     setBackupStatus(null);
@@ -203,7 +200,7 @@ export function OpenClient() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F4EFE6] pb-28 text-[#151624] lg:pb-20">
+    <div className="min-h-screen bg-[#F4EFE6] pb-28 text-[#151624] xl:pb-20">
       <FloatingNav tone="editorial" />
 
       <main className="mx-auto max-w-5xl px-4 pt-24 sm:px-6 sm:pt-28">
@@ -222,6 +219,7 @@ export function OpenClient() {
         {/* REAL CONVERSATIONAL VOICE SETUP */}
         <div className="mt-6">
           <VoiceOnboardingGuide
+            lang={lang}
             prefilledCode={prefilledCode}
             onFillCreate={({ familyName: fn, yourName, phone }) => {
               if (fn !== undefined) setFamilyName(fn);
@@ -311,68 +309,22 @@ export function OpenClient() {
 
                 {(["contributor", "listener"] as const).map((role) => {
                   const inv = createdResult.invites[role];
-                  const waHref = `https://wa.me/?text=${encodeURIComponent(inv.share_message)}`;
-                  const joinLink = `https://smriti-sarvam.vercel.app/open?code=${encodeURIComponent(inv.code)}`;
+                  const share = buildInviteShareData({
+                    familyName: createdResult.display_name,
+                    code: inv.code,
+                    role,
+                  });
                   return (
-                    <div key={role} className="overflow-hidden rounded-2xl border border-[#151624]/15 bg-[#FCF9F3]">
-                      {/* Mini themed share card preview */}
-                      <div className="bg-gradient-to-r from-[#1B1E4B] to-[#121436] px-4 py-3 text-[#FAF7F2]">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold uppercase tracking-wider text-[#E6BF70]">
-                            {role === "listener" ? "Elder Listener Invite" : "Contributor Invite"}
-                          </span>
-                          <span className="font-editorial text-sm">Smriti · স্মৃতি</span>
-                        </div>
-                        <p className="mt-1 text-xs text-[#D0CBE0]">
-                          Join <strong>{createdResult.display_name}</strong>
-                        </p>
-                      </div>
-
-                      <div className="space-y-3 p-4">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <code className="rounded-lg bg-[#151624] px-3 py-1.5 text-sm font-bold tracking-wider text-[#E6BF70]">
-                            {inv.code}
-                          </code>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(inv.code, `${role}-code`)}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#151624]/20 bg-white px-3 py-1.5 text-xs font-semibold hover:border-[#C94B1A]"
-                          >
-                            {copiedKey === `${role}-code` ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                            {copiedKey === `${role}-code` ? "Code Copied!" : "Copy Code"}
-                          </button>
-                        </div>
-
-                        <a
-                          href={joinLink}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block truncate rounded-xl border border-[#151624]/10 bg-white px-3 py-2 text-xs font-medium text-[#A83C12] underline"
-                        >
-                          {joinLink}
-                        </a>
-
-                        <div className="flex flex-wrap gap-2">
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(inv.share_message, role)}
-                            className="inline-flex items-center gap-1 rounded-full border border-[#151624]/15 bg-white px-3.5 py-1.5 text-xs font-semibold"
-                          >
-                            {copiedKey === role ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                            {copiedKey === role ? "Copied!" : "Copy Message"}
-                          </button>
-                          <a
-                            href={waHref}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 rounded-full bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white"
-                          >
-                            <Share2 className="h-3.5 w-3.5" />
-                            Share on WhatsApp
-                          </a>
-                        </div>
-                      </div>
-                    </div>
+                    <ShareActionCard
+                      key={role}
+                      compact
+                      eyebrow={share.eyebrow}
+                      title={share.title}
+                      code={share.code}
+                      link={share.link}
+                      message={share.message}
+                      whatsappUrl={share.whatsappUrl}
+                    />
                   );
                 })}
 
@@ -435,20 +387,7 @@ export function OpenClient() {
                     className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
                   />
                 </label>
-                <label className="block">
-                  <span className="text-xs font-medium text-[#4E4B5C]">Language</span>
-                  <select
-                    value={prefLang}
-                    onChange={(e) => setPrefLang(e.target.value as StarterLang)}
-                    className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
-                  >
-                    {STARTER_LANGUAGES.map((l) => (
-                      <option key={l.code} value={l.code}>
-                        {l.nativeName} — {l.englishName}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <p className="text-xs text-[#4E4B5C]">Your family voice language: <strong>{getLanguageConfig(prefLang).nativeName}</strong> · follows the navbar setting.</p>
                 <label className="flex items-center gap-2.5 text-xs text-[#4E4B5C]">
                   <input
                     type="checkbox"

@@ -5,11 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft,
-  Check,
   ChevronDown,
   ChevronUp,
-  Copy,
-  Globe,
   HelpCircle,
   Loader2,
   Mic,
@@ -18,7 +15,6 @@ import {
   Play,
   QrCode,
   Send,
-  Share2,
   Sparkles,
   Square,
   Sun,
@@ -36,9 +32,8 @@ import {
   fetchSessionInfo,
   formatDurationMs,
   getStoredLang,
-  setStoredLang,
 } from "@/lib/client/session";
-import { getLanguageConfig, STARTER_LANGUAGES } from "@/lib/languages";
+import { getLanguageConfig } from "@/lib/languages";
 import type {
   AskMatch,
   AskResponse,
@@ -47,6 +42,10 @@ import type {
   StarterLang,
 } from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
+import { BrandMark } from "./BrandMark";
+import { ShareActionCard } from "./ShareActionCard";
+import { SmritiLoader } from "./SmritiLoader";
+import { buildReplyShareData } from "@/lib/share/whatsapp";
 
 interface TodaysMemory {
   story: HydratedStory;
@@ -58,6 +57,7 @@ const LARGE_TEXT_KEY = "smriti_large_text";
 export function ListenClient() {
   const searchParams = useSearchParams();
   const isDemo = searchParams.get("demo") === "1";
+  const isSeniorMode = searchParams.get("senior") === "1";
 
   const [lang, setLang] = useState<StarterLang>("en-IN");
   const [highContrastLight, setHighContrastLight] = useState(false);
@@ -91,7 +91,6 @@ export function ListenClient() {
     waUrl?: string;
     replyLink?: string;
   } | null>(null);
-  const [copiedReply, setCopiedReply] = useState(false);
   const [showTextAsk, setShowTextAsk] = useState(false);
   const [textQuery, setTextQuery] = useState("");
 
@@ -101,12 +100,26 @@ export function ListenClient() {
 
   useEffect(() => {
     setLang(getStoredLang());
+    const onLanguageChange = (event: Event) => {
+      const next = (event as CustomEvent<StarterLang>).detail;
+      if (next) setLang(next);
+    };
+    window.addEventListener("smriti:lang-change", onLanguageChange);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === "smriti_preferred_lang") setLang(getStoredLang());
+    };
+    window.addEventListener("storage", onStorage);
     try {
-      setLargeText(window.localStorage.getItem(LARGE_TEXT_KEY) === "1");
+      setLargeText(isSeniorMode || window.localStorage.getItem(LARGE_TEXT_KEY) === "1");
+      if (isSeniorMode) setHighContrastLight(true);
     } catch {
       // ignore storage access issues
     }
-  }, []);
+    return () => {
+      window.removeEventListener("smriti:lang-change", onLanguageChange);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [isSeniorMode]);
 
   const toggleLargeText = () => {
     setLargeText((prev) => {
@@ -118,11 +131,6 @@ export function ListenClient() {
       }
       return next;
     });
-  };
-
-  const handleLangChange = (next: StarterLang) => {
-    setLang(next);
-    setStoredLang(next);
   };
 
   useEffect(() => {
@@ -548,13 +556,12 @@ export function ListenClient() {
 
   const isRealHumanVoice = activeAudioMode === "original";
   const isMicActive = recorder.state === "recording" || startingMic;
-  const quickLangs = STARTER_LANGUAGES.slice(0, 3);
 
   return (
     <div
       lang={langCfg.htmlLang}
       className={`listen-surface min-h-screen transition-colors ${bgClass} ${
-        largeText ? "text-[1.18rem]" : "text-base"
+        largeText || isSeniorMode ? "text-[1.18rem]" : "text-base"
       }`}
     >
       <audio
@@ -571,7 +578,7 @@ export function ListenClient() {
       >
         <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <Link
-            href="/dashboard"
+            href={isSeniorMode ? "/senior" : "/dashboard"}
             className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 text-sm font-bold ${
               highContrastLight
                 ? "border-[#11132A] bg-white text-[#11132A]"
@@ -579,62 +586,15 @@ export function ListenClient() {
             }`}
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{langCfg.ui.dashboard}</span>
+            <BrandMark className="h-5 w-5" variant={highContrastLight ? "dark" : "light"} />
+            <span>{isSeniorMode ? "Simple home" : langCfg.ui.dashboard}</span>
           </Link>
 
           <div
             className="flex flex-wrap items-center gap-1.5"
             role="group"
-            aria-label="Language and display controls"
+            aria-label="Display controls"
           >
-            {quickLangs.map((l) => {
-              const selected = lang === l.code;
-              return (
-                <button
-                  key={l.code}
-                  type="button"
-                  onClick={() => handleLangChange(l.code as StarterLang)}
-                  aria-pressed={selected}
-                  className={`min-h-[44px] min-w-[44px] rounded-xl border-2 px-2 text-xs font-bold ${
-                    selected
-                      ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
-                      : highContrastLight
-                        ? "border-[#11132A] bg-white text-[#11132A]"
-                        : "border-white/35 bg-transparent text-white"
-                  }`}
-                >
-                  {l.shortLabel}
-                </button>
-              );
-            })}
-
-            <label className="relative inline-flex items-center">
-              <Globe
-                className={`pointer-events-none absolute left-2 h-3.5 w-3.5 ${
-                  highContrastLight ? "text-[#11132A]" : "text-white"
-                }`}
-                aria-hidden="true"
-              />
-              <select
-                aria-label="Choose from all 11 Indian languages"
-                value={lang}
-                onChange={(e) => handleLangChange(e.target.value as StarterLang)}
-                className={`min-h-[44px] max-w-[118px] rounded-xl border-2 pl-7 pr-2 text-xs font-bold ${
-                  !quickLangs.some((q) => q.code === lang)
-                    ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
-                    : highContrastLight
-                      ? "border-[#11132A] bg-white text-[#11132A]"
-                      : "border-white/35 bg-[#171B3A] text-white"
-                }`}
-              >
-                {STARTER_LANGUAGES.map((l) => (
-                  <option key={l.code} value={l.code} className="bg-[#0E1126] text-white">
-                    {l.nativeName}
-                  </option>
-                ))}
-              </select>
-            </label>
-
             {/* A+ Large Text Toggle */}
             <button
               type="button"
@@ -722,9 +682,11 @@ export function ListenClient() {
         ) : null}
 
         {loading ? (
-          <div className={`rounded-3xl p-10 text-center ${cardClass}`}>
-            Loading family memories…
-          </div>
+          <SmritiLoader
+            tone={highContrastLight ? "light" : "dark"}
+            message="Gathering your family memories…"
+            submessage="Preparing voices in your chosen language"
+          />
         ) : noFamily ? (
           <div className={`space-y-4 rounded-3xl p-8 text-center ${cardClass}`}>
             <h1 className="text-3xl font-bold">Open a family album first</h1>
@@ -1130,50 +1092,20 @@ export function ListenClient() {
             </button>
 
             {familyQSent ? (
-              <div className={`space-y-3 rounded-2xl p-5 ${cardClass}`}>
-                <p className="text-sm font-semibold">{familyQSent.message}</p>
+              <div className="space-y-3">
                 {familyQSent.replyLink ? (
-                  <>
-                    <code
-                      className={`block break-all rounded-xl p-2.5 text-xs ${
-                        highContrastLight
-                          ? "bg-white text-[#11132A]"
-                          : "bg-[#0E1126] text-[#F5C451]"
-                      }`}
-                    >
-                      {familyQSent.replyLink}
-                    </code>
-                    <div className="flex flex-wrap gap-3">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          await navigator.clipboard.writeText(familyQSent.replyLink!);
-                          setCopiedReply(true);
-                          setTimeout(() => setCopiedReply(false), 2000);
-                        }}
-                        className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-white px-4 text-sm font-bold text-[#0E1126]"
-                      >
-                        {copiedReply ? (
-                          <Check className="h-4 w-4" aria-hidden="true" />
-                        ) : (
-                          <Copy className="h-4 w-4" aria-hidden="true" />
-                        )}
-                        {copiedReply ? "Copied" : "Copy link"}
-                      </button>
-                      {familyQSent.waUrl ? (
-                        <a
-                          href={familyQSent.waUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-[#065F46] px-4 text-sm font-bold text-white"
-                        >
-                          <Share2 className="h-4 w-4" aria-hidden="true" />
-                          Share on WhatsApp
-                        </a>
-                      ) : null}
-                    </div>
-                  </>
-                ) : null}
+                  <ShareActionCard
+                    compact
+                    {...buildReplyShareData({
+                      questionText: askResult?.query_text || textQuery || "Family memory question",
+                      replyUrl: familyQSent.replyLink,
+                    })}
+                  />
+                ) : (
+                  <div className={`rounded-2xl p-5 ${cardClass}`}>
+                    <p className="text-sm font-semibold">{familyQSent.message}</p>
+                  </div>
+                )}
               </div>
             ) : null}
           </>

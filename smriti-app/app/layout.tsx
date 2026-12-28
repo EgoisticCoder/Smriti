@@ -11,6 +11,8 @@ import {
   Space_Grotesk,
 } from "next/font/google";
 import "./globals.css";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import { ToastProvider } from "@/components/ToastProvider";
 
 const fraunces = Fraunces({
   subsets: ["latin"],
@@ -132,7 +134,9 @@ export default function RootLayout({
       className={`${fraunces.variable} ${instrumentSerif.variable} ${plusJakartaSans.variable} ${spaceGrotesk.variable} ${notoBengali.variable} ${notoSerifBengali.variable} ${notoDevanagari.variable} ${jetbrainsMono.variable} ${silkscreen.variable}`}
     >
       <body className="min-h-screen bg-ivory text-ink antialiased selection:bg-tangerine/20 selection:text-ink">
-        {children}
+        <LanguageProvider>
+          <ToastProvider>{children}</ToastProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -17,6 +17,8 @@ import { fetchSessionInfo } from "@/lib/client/session";
 import { EmptyFamilyState } from "./EmptyFamilyState";
 import { FloatingNav } from "./FloatingNav";
 import { SmoothScroll } from "./SmoothScroll";
+import { DataLoading } from "./AppLoading";
+import { useLanguage } from "./LanguageProvider";
 
 interface CalendarEvent {
   id: string;
@@ -40,24 +42,8 @@ interface NudgeItem {
   phone_number?: string | null;
 }
 
-const MONTH_NAMES = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
 export function CalendarClient() {
+  const { t, lang } = useLanguage();
   const today = new Date();
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [year, setYear] = useState(today.getUTCFullYear());
@@ -124,6 +110,7 @@ export function CalendarClient() {
     }
     setYear(nextYear);
     setMonth(nextMonth);
+    setLoading(true);
     setSelectedDay(null);
   };
 
@@ -142,22 +129,25 @@ export function CalendarClient() {
   ];
 
   const dayEvents = selectedDay ? events.filter((e) => e.day === selectedDay) : events;
+  const monthNames = Array.from({ length: 12 }, (_, index) => new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, index, 1))));
+  const weekdayNames = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + index))));
 
   return (
     <SmoothScroll>
-      <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] lg:pb-20">
+      <div className="min-h-screen bg-[#FAF7F2] pb-28 text-[#171A3D] xl:pb-20">
         <FloatingNav tone="editorial" />
         <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
-                Birthdays, Trips &amp; Reminders
+              <span className="section-kicker">
+                The family, in time
               </span>
-              <h1 className="font-editorial mt-1.5 text-4xl font-semibold sm:text-5xl">
-                Family Calendar &amp; Gentle Reminders
+              <h1 className="font-editorial mt-2 text-4xl font-semibold leading-[1.02] sm:text-6xl">
+                {t("navCalendar")}
               </h1>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#525878] sm:text-base">Birthdays, journeys and stories, gathered into one gentle family timeline.</p>
             </div>
-            <div className="flex items-center gap-2 rounded-full border border-[#171A3D]/12 bg-white px-2 py-1.5 shadow-sm">
+            <div className="month-switcher flex items-center gap-2 rounded-full border border-[#171A3D]/10 bg-white/85 px-2 py-1.5 shadow-sm backdrop-blur">
               <button
                 type="button"
                 aria-label="Previous month"
@@ -166,8 +156,8 @@ export function CalendarClient() {
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="min-w-[140px] text-center text-sm font-semibold">
-                {MONTH_NAMES[month - 1]} {year}
+              <span className="min-w-[140px] text-center text-sm font-semibold tracking-tight">
+                {monthNames[month - 1]} {year}
               </span>
               <button
                 type="button"
@@ -183,13 +173,14 @@ export function CalendarClient() {
           {noFamily ? (
             <EmptyFamilyState />
           ) : loading && !familyId ? (
-            <div className="mt-10 grid gap-4 md:grid-cols-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="skeleton-shimmer h-36 rounded-3xl" />
-              ))}
-            </div>
+            <DataLoading label="Laying out this month’s memories" />
           ) : (
             <>
+              {loading && familyId ? (
+                <div className="mt-6 flex items-center gap-2 text-xs font-medium text-[#6B6873]" role="status">
+                  <span className="loading-orbit" aria-hidden="true" /> Updating this month
+                </div>
+              ) : null}
               {/* Admin Duplicate Review Alert Banner */}
               {pendingDupes > 0 ? (
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F26E22]/35 bg-[#FFF5ED] px-5 py-4 text-sm">
@@ -284,10 +275,10 @@ export function CalendarClient() {
               ) : null}
 
               {/* Month Grid + Selected Day Details */}
-              <div className="mt-8 grid gap-6 lg:grid-cols-12">
-                <section className="archival-card overflow-hidden rounded-[28px] p-4 sm:p-6 lg:col-span-8">
+              <div className={`mt-8 grid gap-6 lg:grid-cols-12 transition-opacity duration-300 ${loading && familyId ? "opacity-65" : "opacity-100"}`} aria-busy={loading}>
+                <section className="calendar-panel archival-card overflow-hidden rounded-[28px] p-4 sm:p-6 lg:col-span-8">
                   <div className="grid grid-cols-7 gap-1 pb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-[#525878]">
-                    {WEEKDAYS.map((w) => (
+                    {weekdayNames.map((w) => (
                       <div key={w} className="py-1">
                         {w}
                       </div>
@@ -310,7 +301,7 @@ export function CalendarClient() {
                           key={day}
                           type="button"
                           onClick={() => setSelectedDay(isSelected ? null : day)}
-                          className={`flex min-h-[68px] flex-col items-start rounded-2xl border p-2 text-left transition sm:min-h-[82px] ${
+                          className={`calendar-day flex min-h-[68px] flex-col items-start rounded-2xl border p-2 text-left transition sm:min-h-[82px] ${
                             isSelected
                               ? "border-[#F26E22] bg-[#FFF5ED]"
                               : isToday
@@ -370,8 +361,8 @@ export function CalendarClient() {
                 <aside className="archival-card rounded-[28px] p-5 sm:p-6 lg:col-span-4">
                   <h2 className="font-editorial text-2xl font-semibold">
                     {selectedDay
-                      ? `${MONTH_NAMES[month - 1]} ${selectedDay}`
-                      : `Highlights · ${MONTH_NAMES[month - 1]}`}
+                      ? `${monthNames[month - 1]} ${selectedDay}`
+                      : `Highlights · ${monthNames[month - 1]}`}
                   </h2>
                   {dayEvents.length === 0 ? (
                     <p className="mt-3 text-sm text-[#525878]">

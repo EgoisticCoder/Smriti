@@ -1,4 +1,7 @@
+"use client";
+
 import React from "react";
+import { useLanguage } from "@/components/LanguageProvider";
 import { RevealOnScroll } from "./RevealOnScroll";
 
 const CAPABILITIES: Array<{
@@ -62,6 +65,7 @@ const ALL_LANG_CHIPS = [
 
 /** Deep nocturnal ink-indigo editorial index showcasing the understated Sarvam engine. */
 export function CraftIndex() {
+  const { t } = useLanguage();
   return (
     <section
       id="craft"
@@ -73,20 +77,18 @@ export function CraftIndex() {
         <RevealOnScroll className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end mb-16">
           <div className="lg:col-span-8">
             <p className="font-code text-[11px] tracking-[0.18em] text-[#E6BF70] uppercase mb-4">
-              Under the hood · Powered by Sarvam
+              {t("craftEyebrow")}
             </p>
             <h2
               id="craft-heading"
               className="font-editorial text-5xl sm:text-6xl lg:text-7xl leading-[0.98] tracking-[-0.02em] text-[#F4EFE6]"
             >
-              Quiet intelligence,
-              <br />
-              <span className="italic text-[#E56A32]">never</span> center stage.
+              {t("craftHeading")}
             </h2>
           </div>
           <div className="lg:col-span-4 lg:text-right">
             <p className="text-[15px] text-[#ABA8BA] leading-relaxed">
-              Six focused stages working behind the linen cover — so the only thing you ever notice is the voice of someone you love.
+              {t("craftBody")}
             </p>
           </div>
         </RevealOnScroll>
@@ -127,7 +129,7 @@ export function CraftIndex() {
         <RevealOnScroll className="mt-20 pt-10 border-t border-[#F4EFE6]/12 flex flex-col gap-6" delayMs={100}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="font-code text-[10.5px] tracking-[0.18em] uppercase text-[#E6BF70]">
-              All 11 Indian languages live today
+              {t("craftLangsLabel")}
             </p>
             <p className="text-[13.5px] text-[#ABA8BA]">
               Switch languages anytime across both dashboard and Easy Listen Mode.

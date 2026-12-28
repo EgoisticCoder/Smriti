@@ -87,7 +87,7 @@ export function ScrollProgressRail() {
 
   return (
     <div
-      className="fixed top-16 left-0 right-0 z-40 h-[1.5px] bg-[#151624]/8 pointer-events-none"
+      className="fixed top-0 left-0 right-0 z-40 h-[1.5px] bg-[#151624]/8 pointer-events-none"
       aria-hidden="true"
     >
       <div
