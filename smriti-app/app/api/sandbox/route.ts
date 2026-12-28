@@ -271,7 +271,7 @@ export async function POST(request: Request) {
         }
       ),
       seedDemoAudio(
-        "demo/ma-puri-story.mp3",
+        "demo/riya-puri-story.mp3",
         `${familyId}/demo/riya-puri-story.mp3`,
         fallbackWav,
         {
@@ -411,7 +411,7 @@ export async function POST(request: Request) {
           transcript_raw:
             "We boarded the Howrah Express just after sunset with two steel tiffin boxes. Oh, we went to the railway station at Kharagpur around midnight just to drink hot ginger chai in clay cups while fog drifted across platform four.",
           transcript_clean:
-            "We boarded the Howrah Express just after sunset with two steel tiffin boxes. We stopped at Kharagpur railway station around midnight just to drink hot ginger chai in clay cups while fog drifted across platform four.",
+            "We boarded the Howrah Express just after sunset with two steel tiffin boxes. Oh, we went to the railway station at Kharagpur around midnight just to drink hot ginger chai in clay cups while fog drifted across platform four.",
           people: ["Dadu", "Ma", "Riya"],
           occasion: "Puri Trip",
           fuzzy_date: "December 2023",
@@ -549,7 +549,7 @@ export async function POST(request: Request) {
         start_ms: 5600,
         end_ms: 16224,
         text_snippet:
-          "We stopped at Kharagpur railway station around midnight just to drink hot ginger chai in clay cups while fog drifted across platform four.",
+          "Oh, we went to the railway station at Kharagpur around midnight just to drink hot ginger chai in clay cups while fog drifted across platform four.",
         summary_tag: "Railway station midnight chai",
         keywords: ["railway", "station", "kharagpur", "chai", "tea", "clay", "fog", "midnight"],
         timestamp_source: "estimated",

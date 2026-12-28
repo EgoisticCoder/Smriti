@@ -15,7 +15,7 @@
   Your browser does not support embedded video. Watch online at <a href="https://smriti-sarvam.vercel.app/#demo-video">smriti-sarvam.vercel.app/#demo-video</a>.
 </video>
 
-> **Video chapters:** `0:00` Showcase Intro · `0:13` Two Calm Views · `0:28` 3 Voices on 1 Photo & 1 Gentle Follow-Up Question · `0:46` Easy Listen Mode & 11 Languages · `1:04` Printable A5 QR Postcard & Revoke (`410 Gone`) · `1:22` *In Loving Memory*, Helpline & 26/26 Security Checks · `1:37` Try It Live
+> **Video chapters (1080p · 2:21):** `0:00` Showcase Intro & New V5 Logo · `0:16` Three Calm Views (Dashboard, Easy Listen, Senior Mode) · `0:32` Sarvam 105B Smart Voice Guide · `0:50` 3 Voices on 1 Photo & 1 Gentle Follow-Up · `1:07` Easy Listen Jump-In & 11 Pure-Script Languages · `1:27` Printable QR Postcard & Revoke (`410 Gone`) · `1:45` Calendar, *In Loving Memory* & Closed-App Web Push · `2:05` 26/26 Security Checks & Try It Live
 
 ![SMRITI — Final Flow & Architecture](docs/architecture.jpg)
 

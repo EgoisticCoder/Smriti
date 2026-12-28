@@ -2,6 +2,7 @@ import React from "react";
 import {
   AbsoluteFill,
   Audio,
+  Img,
   interpolate,
   Sequence,
   spring,
@@ -11,27 +12,29 @@ import {
 } from "remotion";
 
 export const SCENE_DURATIONS = {
-  intro: 396, // 13.2s
-  twoViews: 444, // 14.8s
-  multiVoice: 546, // 18.2s
-  listen: 540, // 18.0s
-  qr: 531, // 17.7s
-  calendar: 453, // 15.1s
-  outro: 270, // 9.0s
+  intro: 470,       // 0:00.0 - 0:15.7 (14.88s vo)
+  views: 500,       // 0:15.7 - 0:32.3 (15.89s vo)
+  voiceguide: 542,  // 0:32.3 - 0:50.4 (17.30s vo)
+  multivoice: 507,  // 0:50.4 - 1:07.3 (16.13s vo)
+  listen: 592,      // 1:07.3 - 1:27.0 (18.96s vo)
+  qr: 538,          // 1:27.0 - 1:45.0 (17.16s vo)
+  alerts: 615,      // 1:45.0 - 2:05.5 (19.75s vo)
+  outro: 456,       // 2:05.5 - 2:20.7 (14.47s vo)
 } as const;
 
 export const TOTAL_FRAMES =
   SCENE_DURATIONS.intro +
-  SCENE_DURATIONS.twoViews +
-  SCENE_DURATIONS.multiVoice +
+  SCENE_DURATIONS.views +
+  SCENE_DURATIONS.voiceguide +
+  SCENE_DURATIONS.multivoice +
   SCENE_DURATIONS.listen +
   SCENE_DURATIONS.qr +
-  SCENE_DURATIONS.calendar +
-  SCENE_DURATIONS.outro; // 3180
+  SCENE_DURATIONS.alerts +
+  SCENE_DURATIONS.outro; // 4220
 
 const C = {
   ivory: "#F4EFE6",
-  card: "#FCF9F3",
+  paper: "#FCF9F3",
   ink: "#151624",
   muted: "#4E4B5C",
   night: "#121324",
@@ -41,6 +44,8 @@ const C = {
   orange: "#FF7A2F",
   gold: "#E6BF70",
   green: "#065F46",
+  emerald: "#10B981",
+  seniorBg: "#244237",
 };
 
 const SERIF = 'Georgia, "Times New Roman", serif';
@@ -52,33 +57,119 @@ const SceneFade: React.FC<{ duration: number; children: React.ReactNode }> = ({
   children,
 }) => {
   const frame = useCurrentFrame();
-  const fadeIn = interpolate(frame, [0, 18], [0, 1], { extrapolateRight: "clamp" });
-  const fadeOut = interpolate(frame, [duration - 16, duration], [1, 0], {
+  const fadeIn = interpolate(frame, [0, 14], [0, 1], { extrapolateRight: "clamp" });
+  const fadeOut = interpolate(frame, [duration - 14, duration], [1, 0], {
     extrapolateLeft: "clamp",
   });
   return <AbsoluteFill style={{ opacity: Math.min(fadeIn, fadeOut) }}>{children}</AbsoluteFill>;
 };
 
-const WaveBars: React.FC<{ color?: string; count?: number; height?: number }> = ({
+const TopPillNav: React.FC<{ dark?: boolean; active?: string }> = ({ dark = false, active = "Home" }) => {
+  const items = ["Welcome", "Dashboard", "Calendar", "Trips", "People", "Senior"];
+  return (
+    <div
+      style={{
+        position: "absolute",
+        top: 32,
+        left: "50%",
+        transform: "translateX(-50%)",
+        display: "flex",
+        alignItems: "center",
+        gap: 20,
+        padding: "12px 26px",
+        borderRadius: 999,
+        background: dark ? "rgba(18,19,36,0.88)" : "rgba(252,249,243,0.92)",
+        border: dark ? "1px solid rgba(255,255,255,0.18)" : "1px solid rgba(21,22,36,0.12)",
+        boxShadow: "0 16px 40px -18px rgba(12,13,24,0.35)",
+        fontFamily: SANS,
+        zIndex: 20,
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginRight: 10 }}>
+        <Img
+          src={staticFile("brand/smriti-mark.png")}
+          style={{ width: 34, height: 34, borderRadius: 999, objectFit: "cover", background: "#F8F5EF" }}
+        />
+        <span style={{ fontFamily: SERIF, fontSize: 22, fontWeight: 700, color: dark ? "#fff" : C.ink }}>
+          Smriti
+        </span>
+      </div>
+      {items.map((it) => {
+        const isAct = it === active;
+        return (
+          <span
+            key={it}
+            style={{
+              padding: "6px 14px",
+              borderRadius: 999,
+              fontSize: 15,
+              fontWeight: 600,
+              background: isAct ? (dark ? "#fff" : C.ink) : "transparent",
+              color: isAct ? (dark ? C.ink : "#fff") : dark ? "rgba(255,255,255,0.78)" : C.muted,
+            }}
+          >
+            {it}
+          </span>
+        );
+      })}
+      <span
+        style={{
+          marginLeft: 10,
+          padding: "6px 14px",
+          borderRadius: 999,
+          background: C.saffron,
+          color: "#fff",
+          fontSize: 14,
+          fontWeight: 700,
+        }}
+      >
+        11 Langs
+      </span>
+    </div>
+  );
+};
+
+const FooterBar: React.FC<{ step: string; dark?: boolean }> = ({ step, dark = false }) => (
+  <div
+    style={{
+      position: "absolute",
+      bottom: 28,
+      left: 72,
+      right: 72,
+      display: "flex",
+      justifyContent: "space-between",
+      alignItems: "center",
+      fontFamily: MONO,
+      fontSize: 15,
+      letterSpacing: "0.14em",
+      textTransform: "uppercase",
+      color: dark ? "rgba(230,191,112,0.8)" : "rgba(21,22,36,0.5)",
+    }}
+  >
+    <span>{step}</span>
+    <span>smriti-sarvam.vercel.app</span>
+  </div>
+);
+
+const WaveBars: React.FC<{ color?: string; count?: number; height?: number; active?: boolean }> = ({
   color = C.orange,
   count = 20,
-  height = 56,
+  height = 54,
+  active = true,
 }) => {
   const frame = useCurrentFrame();
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 8, height }}>
+    <div style={{ display: "flex", alignItems: "center", gap: 7, height }}>
       {Array.from({ length: count }).map((_, i) => {
-        const phase = frame * 0.16 + i * 0.65;
-        const pct = 0.25 + 0.7 * Math.abs(Math.sin(phase));
+        const pct = active ? 0.25 + 0.72 * Math.abs(Math.sin(frame * 0.16 + i * 0.65)) : 0.25;
         return (
           <div
             key={i}
             style={{
-              width: 8,
-              height: Math.max(10, Math.round(height * pct)),
+              width: 7,
+              height: Math.max(8, Math.round(height * pct)),
               borderRadius: 99,
               background: i % 4 === 0 ? C.gold : color,
-              opacity: 0.75 + 0.25 * pct,
             }}
           />
         );
@@ -87,8 +178,7 @@ const WaveBars: React.FC<{ color?: string; count?: number; height?: number }> = 
   );
 };
 
-// Realistic QR grid pattern (stylized preview matching MemoryCardClient)
-const QrPreview: React.FC<{ size?: number }> = ({ size = 180 }) => {
+const QrGrid: React.FC<{ size?: number; revoked?: boolean }> = ({ size = 210, revoked = false }) => {
   const pattern = [
     1,1,1,1,1,1,1,0,1,0,1,0,1,0,1,1,1,1,1,1,1,
     1,0,0,0,0,0,1,0,0,1,0,1,0,0,1,0,0,0,0,0,1,
@@ -113,650 +203,634 @@ const QrPreview: React.FC<{ size?: number }> = ({ size = 180 }) => {
     1,1,1,1,1,1,1,0,1,0,1,1,1,0,1,0,1,1,0,0,1,
   ];
   return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        padding: 12,
-        background: C.ivory,
-        borderRadius: 14,
-        border: "2px solid rgba(21,22,36,0.2)",
-        display: "grid",
-        gridTemplateColumns: "repeat(21, 1fr)",
-        gap: 1.5,
-      }}
-    >
-      {pattern.map((v, i) => (
+    <div style={{ position: "relative", width: size, height: size }}>
+      <div
+        style={{
+          width: size,
+          height: size,
+          padding: 12,
+          borderRadius: 18,
+          background: "#fff",
+          border: `3px solid ${revoked ? "#DC2626" : C.ink}`,
+          display: "grid",
+          gridTemplateColumns: "repeat(21, 1fr)",
+          gap: 1.5,
+          opacity: revoked ? 0.28 : 1,
+        }}
+      >
+        {pattern.map((v, i) => (
+          <div key={i} style={{ background: v ? C.ink : "transparent", borderRadius: 1 }} />
+        ))}
+      </div>
+      {revoked ? (
         <div
-          key={i}
           style={{
-            background: v ? C.ink : "transparent",
-            borderRadius: 1,
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
           }}
-        />
-      ))}
+        >
+          <span
+            style={{
+              background: "#B91C1C",
+              color: "#fff",
+              fontFamily: MONO,
+              fontSize: 18,
+              fontWeight: 800,
+              padding: "10px 18px",
+              borderRadius: 12,
+              transform: "rotate(-10deg)",
+            }}
+          >
+            410 GONE
+          </span>
+        </div>
+      ) : null}
     </div>
   );
 };
 
-// ─── SCENE 1: SHOWCASE INTRO ───
-const SceneIntro: React.FC = () => {
+// ─── 1. HERO INTRO WITH REAL LOGO & LIQUID-GLASS STAGE ───
+const Scene1Intro: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const rise = spring({ frame, fps, config: { damping: 16, stiffness: 90 } });
-  const y = interpolate(rise, [0, 1], [48, 0]);
-  const cardSlide = spring({ frame: Math.max(0, frame - 18), fps, config: { damping: 18 } });
+  const rise = spring({ frame, fps, config: { damping: 16, stiffness: 88 } });
+  const stage = spring({ frame: Math.max(0, frame - 16), fps, config: { damping: 16 } });
+  const ripple = (frame % 75) / 75;
 
   return (
-    <AbsoluteFill
-      style={{
-        background: C.ivory,
-        color: C.ink,
-        fontFamily: SANS,
-        padding: "76px 96px",
-        display: "flex",
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 64,
-      }}
-    >
-      {/* Left Hero Headline matching app/page.tsx */}
-      <div style={{ flex: 1.25, transform: `translateY(${y}px)` }}>
-        <div
-          style={{
-            fontFamily: MONO,
-            fontSize: 18,
-            letterSpacing: "0.18em",
-            textTransform: "uppercase",
-            color: C.saffron,
-            marginBottom: 24,
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-          }}
-        >
-          <span style={{ width: 42, height: 2, background: C.saffron }} />
-          <span>Sarvam Year-End Hackathon · Track 6</span>
-        </div>
-
-        <h1
-          style={{
-            fontFamily: SERIF,
-            fontSize: 108,
-            lineHeight: 0.94,
-            letterSpacing: "-0.03em",
-            margin: 0,
-            fontWeight: 500,
-          }}
-        >
-          Memories shouldn&apos;t
-          <br />
-          fade with{" "}
-          <span style={{ fontStyle: "italic", color: C.saffron }}>sight.</span>
-        </h1>
-
-        <p
-          style={{
-            fontFamily: SERIF,
-            fontStyle: "italic",
-            fontSize: 42,
-            color: C.muted,
-            marginTop: 22,
-          }}
-        >
-          Smriti (স্মৃতি) — Speak once. Hear them forever.
-        </p>
-
-        <div style={{ marginTop: 42, display: "flex", gap: 36 }}>
-          {[
-            { big: "30s", lbl: "Max voice clip" },
-            { big: "11", lbl: "Indian languages" },
-            { big: "0", lbl: "Made-up answers" },
-          ].map((s) => (
-            <div key={s.lbl} style={{ borderTop: "2px solid rgba(21,22,36,0.14)", paddingTop: 14 }}>
-              <div style={{ fontFamily: SERIF, fontSize: 54, fontWeight: 600, color: C.ink }}>{s.big}</div>
-              <div style={{ fontFamily: MONO, fontSize: 14, color: C.muted, textTransform: "uppercase" }}>{s.lbl}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Right Analog Memory Deck matching AnalogMemoryDeck.tsx */}
+    <AbsoluteFill style={{ background: C.ivory, color: C.ink, fontFamily: SANS }}>
+      <TopPillNav active="Welcome" />
       <div
         style={{
-          flex: 0.9,
-          transform: `translateY(${interpolate(cardSlide, [0, 1], [60, 0])}px) rotate(-1.5deg)`,
-          opacity: cardSlide,
-          background: C.card,
-          borderRadius: 16,
-          padding: 26,
-          border: "1px solid rgba(21,22,36,0.14)",
-          boxShadow: "0 42px 88px -28px rgba(21,22,36,0.32)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          height: "100%",
+          padding: "110px 96px 80px",
+          gap: 64,
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 14, color: C.muted, marginBottom: 14 }}>
-          <span>FOLIO 01 / 03</span>
-          <span>EN · 2023</span>
-        </div>
-        <div
-          style={{
-            height: 300,
-            borderRadius: 10,
-            background: "linear-gradient(145deg, #1B1E4B 0%, #312B5B 42%, #C94B1A 100%)",
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "flex-end",
-            padding: 28,
-            color: "#FAF7F2",
-          }}
-        >
-          <span style={{ fontFamily: MONO, fontSize: 13, color: C.gold }}>KHARAGPUR STATION · HOWRAH EXPRESS</span>
-          <span style={{ fontFamily: SERIF, fontSize: 44, marginTop: 6 }}>Puri Winter Trip</span>
-        </div>
-        <div
-          style={{
-            marginTop: 20,
-            borderRadius: 12,
-            background: C.night,
-            padding: "20px 24px",
-            color: "#FAF7F2",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div>
-            <div style={{ fontFamily: MONO, fontSize: 12, color: C.gold }}>DADU, MA &amp; RIYA</div>
-            <div style={{ fontSize: 22, fontWeight: 600, marginTop: 4 }}>3 voices on 1 photo</div>
+        <div style={{ flex: 1, transform: `translateY(${interpolate(rise, [0, 1], [40, 0])}px)` }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, marginBottom: 24 }}>
+            <div style={{ position: "relative", width: 84, height: 84 }}>
+              <div
+                style={{
+                  position: "absolute",
+                  inset: -12 * ripple,
+                  borderRadius: 999,
+                  border: `2.5px solid rgba(201,75,26,${1 - ripple})`,
+                }}
+              />
+              <Img
+                src={staticFile("brand/smriti-mark.png")}
+                style={{
+                  width: 84,
+                  height: 84,
+                  borderRadius: 999,
+                  objectFit: "cover",
+                  background: "#F8F5EF",
+                  border: "2px solid rgba(230,191,112,0.85)",
+                }}
+              />
+            </div>
+            <div>
+              <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: "0.18em", color: C.saffron, fontWeight: 700 }}>
+                SARVAM YEAR-END HACKATHON · TRACK 6
+              </div>
+              <div style={{ fontSize: 22, color: C.muted, marginTop: 4 }}>Smriti (স্মৃতি) · v5</div>
+            </div>
           </div>
-          <WaveBars count={12} height={46} />
-        </div>
-      </div>
-    </AbsoluteFill>
-  );
-};
 
-// ─── SCENE 2: TWO CALM VIEWS ───
-const SceneTwoViews: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const left = spring({ frame, fps, config: { damping: 16 } });
-  const right = spring({ frame: Math.max(0, frame - 24), fps, config: { damping: 16 } });
-
-  return (
-    <AbsoluteFill
-      style={{
-        background: "#EFE8DA",
-        color: C.ink,
-        fontFamily: SANS,
-        padding: "70px 92px",
-        justifyContent: "center",
-      }}
-    >
-      <div style={{ fontFamily: MONO, fontSize: 17, color: C.saffron, letterSpacing: "0.18em", textTransform: "uppercase" }}>
-        One Living Album · Two Calm Views
-      </div>
-      <h2 style={{ fontFamily: SERIF, fontSize: 78, marginTop: 12, marginBottom: 42, lineHeight: 1.0 }}>
-        Designed for <span style={{ fontStyle: "italic", color: C.saffron }}>every generation.</span>
-      </h2>
-
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40 }}>
-        {/* Family Dashboard Mock */}
-        <div
-          style={{
-            transform: `translateY(${interpolate(left, [0, 1], [50, 0])}px)`,
-            opacity: left,
-            background: C.card,
-            borderRadius: 28,
-            border: "1.5px solid rgba(21,22,36,0.14)",
-            padding: 36,
-            boxShadow: "0 28px 60px -24px rgba(21,22,36,0.22)",
-          }}
-        >
-          <span style={{ display: "inline-block", padding: "8px 18px", borderRadius: 99, background: C.ink, color: C.gold, fontSize: 15, fontWeight: 700, textTransform: "uppercase" }}>
-            Family Dashboard
-          </span>
-          <h3 style={{ fontFamily: SERIF, fontSize: 48, marginTop: 18, marginBottom: 12 }}>Sen Family Archive</h3>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 14, marginTop: 22 }}>
+          <h1 style={{ fontFamily: SERIF, fontSize: 92, lineHeight: 0.94, letterSpacing: "-0.04em", margin: 0 }}>
+            Memories should never fade with <span style={{ color: C.saffron, fontStyle: "italic" }}>sight.</span>
+          </h1>
+          <p style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 38, color: C.saffron, marginTop: 22 }}>
+            Speak once. Hear them forever.
+          </p>
+          <div style={{ display: "flex", gap: 38, marginTop: 36, borderTop: "1.5px solid rgba(21,22,36,0.14)", paddingTop: 22 }}>
             {[
-              { n: "3", l: "Photos" },
-              { n: "5", l: "Stories" },
-              { n: "4", l: "Members" },
-            ].map((x) => (
-              <div key={x.l} style={{ background: C.ivory, borderRadius: 16, padding: 18, border: "1px solid rgba(21,22,36,0.08)" }}>
-                <div style={{ fontFamily: SERIF, fontSize: 42, fontWeight: 700 }}>{x.n}</div>
-                <div style={{ fontSize: 16, color: C.muted }}>{x.l}</div>
+              { n: "30s", l: "Max voice clip" },
+              { n: "11", l: "Indian languages" },
+              { n: "0", l: "Made-up answers" },
+            ].map((s) => (
+              <div key={s.l}>
+                <div style={{ fontFamily: SERIF, fontSize: 48, fontWeight: 700, lineHeight: 1 }}>{s.n}</div>
+                <div style={{ fontFamily: MONO, fontSize: 13, color: C.muted, marginTop: 6 }}>{s.l}</div>
               </div>
             ))}
           </div>
-          <div style={{ marginTop: 20, padding: "16px 20px", borderRadius: 16, background: "#FFF5ED", border: "1px solid rgba(201,75,26,0.3)", fontSize: 19, color: "#8C310C", fontWeight: 600 }}>
-            1 family question waiting · Admin Helpline live
-          </div>
-          <div style={{ marginTop: 14, fontSize: 19, color: C.muted }}>
-            Approve invites, combine voices, print QR postcards &amp; manage birthdays.
-          </div>
         </div>
 
-        {/* Easy Listen Mode Mock */}
         <div
           style={{
-            transform: `translateY(${interpolate(right, [0, 1], [50, 0])}px)`,
-            opacity: right,
-            background: C.nightDeep,
-            color: "#FFFFFF",
-            borderRadius: 28,
-            border: "3px solid rgba(230,191,112,0.45)",
-            padding: 36,
-            boxShadow: "0 28px 70px -24px rgba(10,12,26,0.55)",
+            width: 580,
+            borderRadius: 34,
+            padding: 28,
+            background: `linear-gradient(155deg, ${C.indigo}, ${C.night})`,
+            color: "#fff",
+            boxShadow: "0 42px 88px -28px rgba(12,13,24,0.65)",
+            transform: `translateY(${interpolate(stage, [0, 1], [60, 0])}px) scale(${interpolate(stage, [0, 1], [0.95, 1])})`,
           }}
         >
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ display: "inline-block", padding: "8px 18px", borderRadius: 99, background: C.orange, color: C.nightDeep, fontSize: 15, fontWeight: 800, textTransform: "uppercase" }}>
-              Easy Listen Mode
-            </span>
-            <span style={{ border: "2px solid #fff", borderRadius: 10, padding: "6px 14px", fontSize: 18, fontWeight: 800 }}>
-              A+
-            </span>
+          <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 14, color: C.gold, marginBottom: 18 }}>
+            <span>THE FAMILY ARCHIVE</span>
+            <span>● LIVE PREVIEW</span>
           </div>
-          <h3 style={{ fontFamily: SERIF, fontSize: 48, marginTop: 18, marginBottom: 14 }}>Zero clutter. Giant buttons.</h3>
-          <div style={{ background: C.orange, color: C.nightDeep, borderRadius: 22, padding: "36px 24px", textAlign: "center", fontSize: 34, fontWeight: 800, marginTop: 16 }}>
-            ASK · Tap or Hold
+          <div
+            style={{
+              height: 290,
+              borderRadius: 22,
+              background: "linear-gradient(135deg, #9A4A2E 0%, #3E2A47 55%, #191B38 100%)",
+              padding: 26,
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+            }}
+          >
+            <div style={{ fontFamily: MONO, fontSize: 14, color: "rgba(255,255,255,0.8)" }}>
+              DEC 18, 2023 · PURI WINTER TRIP
+            </div>
+            <div>
+              <div style={{ fontFamily: MONO, fontSize: 14, color: C.gold }}>DADU · 3 VOICES</div>
+              <div style={{ fontFamily: SERIF, fontSize: 44, lineHeight: 1.02, marginTop: 6 }}>
+                The Puri winter train
+              </div>
+            </div>
           </div>
-          <div style={{ display: "flex", gap: 12, marginTop: 20 }}>
-            <div style={{ flex: 1, background: "#fff", color: C.nightDeep, borderRadius: 14, padding: 14, textAlign: "center", fontSize: 19, fontWeight: 700 }}>Today&apos;s Memory</div>
-            <div style={{ flex: 1, background: C.green, color: "#fff", borderRadius: 14, padding: 14, textAlign: "center", fontSize: 19, fontWeight: 700 }}>Call Ma</div>
-          </div>
-          <div style={{ marginTop: 16, fontSize: 19, color: "#D4CEE3" }}>
-            11 Indian languages · High contrast · Spacebar &amp; Esc keys.
+          <div
+            style={{
+              marginTop: 20,
+              padding: 18,
+              borderRadius: 18,
+              background: "rgba(255,255,255,0.08)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <WaveBars color={C.orange} count={18} height={44} />
+            <span style={{ fontFamily: MONO, fontSize: 14, color: C.gold }}>EN · BN · HI +8</span>
           </div>
         </div>
       </div>
+      <FooterBar step="01 / 08 · Showcase Intro" />
     </AbsoluteFill>
   );
 };
 
-// ─── SCENE 3: 3 VOICES, 1 PHOTO + FOLLOW-UP QUESTION ───
-const SceneMultiVoice: React.FC = () => {
+// ─── 2. THREE CALM VIEWS ───
+const Scene2Views: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-
   const cards = [
-    { who: "Dadu (Subir)", badge: "In Loving Memory · Sample voice", quote: "“We stopped at Kharagpur station at midnight for hot ginger chai in clay cups.”", delay: 12 },
-    { who: "Ma (Ananya)", badge: "Contributor · Sample voice", quote: "“Baba swore tea tasted sweeter near the bookstall. We nearly dropped the muri laughing!”", delay: 64 },
-    { who: "Riya (Granddaughter)", badge: "Contributor · Sample voice", quote: "“From the window seat, platform four glowed orange in the fog.”", delay: 118 },
+    {
+      tag: "ADMINS & FAMILY",
+      title: "Family Dashboard",
+      desc: "Rename family & members, approve joins, combine voices, helpline & WhatsApp invite cards.",
+      bg: C.paper,
+      fg: C.ink,
+      accent: C.saffron,
+    },
+    {
+      tag: "VOICE Q&A",
+      title: "Easy Listen Mode",
+      desc: "High-contrast mic, jump-in snippet playback, Spacebar talking & A+ text across 11 languages.",
+      bg: C.night,
+      fg: "#fff",
+      accent: C.orange,
+    },
+    {
+      tag: "ZERO NAVIGATION",
+      title: "Senior Mode",
+      desc: "No menus, no tabs, no clutter. One giant Speak & Ask button, Today's Memory & Call Helper.",
+      bg: C.seniorBg,
+      fg: "#F5F7F2",
+      accent: C.gold,
+    },
   ];
-
-  const followIn = spring({ frame: Math.max(0, frame - 270), fps, config: { damping: 16 } });
-
   return (
-    <AbsoluteFill
-      style={{
-        background: "linear-gradient(155deg, #1B1E4B 0%, #121436 65%, #0B0D1F 100%)",
-        color: "#FAF7F2",
-        fontFamily: SANS,
-        padding: "64px 88px",
-        justifyContent: "space-between",
-      }}
-    >
-      <div>
-        <div style={{ fontFamily: MONO, fontSize: 16, color: C.gold, letterSpacing: "0.18em", textTransform: "uppercase" }}>
-          Multi-Perspective Oral History
+    <AbsoluteFill style={{ background: C.ivory, color: C.ink, fontFamily: SANS }}>
+      <TopPillNav active="Dashboard" />
+      <div style={{ padding: "126px 88px 80px" }}>
+        <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: "0.18em", color: C.saffron, fontWeight: 700 }}>
+          BUILT FOR EVERY GENERATION
         </div>
-        <h2 style={{ fontFamily: SERIF, fontSize: 72, marginTop: 8, lineHeight: 1.02 }}>
-          3 voices on 1 photo. <span style={{ fontStyle: "italic", color: C.orange }}>Never overwritten.</span>
+        <h2 style={{ fontFamily: SERIF, fontSize: 72, lineHeight: 1.0, margin: "12px 0 42px" }}>
+          Three calm views. <span style={{ color: C.saffron, fontStyle: "italic" }}>One living album.</span>
         </h2>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "0.95fr 1.25fr", gap: 38, alignItems: "center" }}>
-        {/* Photo frame */}
-        <div style={{ background: C.card, padding: 18, borderRadius: 20, color: C.ink, boxShadow: "0 30px 70px -20px rgba(0,0,0,0.55)" }}>
-          <div
-            style={{
-              height: 360,
-              borderRadius: 12,
-              background: "linear-gradient(160deg, #272B5E 0%, #8A3F2B 60%, #E56A32 100%)",
-              padding: 26,
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "flex-end",
-              color: "#fff",
-            }}
-          >
-            <span style={{ fontFamily: MONO, fontSize: 13, color: C.gold }}>DECEMBER 2023</span>
-            <span style={{ fontFamily: SERIF, fontSize: 48 }}>Puri Trip · Howrah Express</span>
-          </div>
-          <div style={{ marginTop: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: 19, fontWeight: 700 }}>3 linked recordings</span>
-            <span style={{ background: C.ink, color: C.gold, padding: "8px 16px", borderRadius: 99, fontSize: 15, fontWeight: 700 }}>
-              Combine 3 Stories
-            </span>
-          </div>
-        </div>
-
-        {/* 3 Voice Cards */}
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          {cards.map((c) => {
-            const sp = spring({ frame: Math.max(0, frame - c.delay), fps, config: { damping: 16 } });
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 28 }}>
+          {cards.map((c, idx) => {
+            const p = spring({ frame: Math.max(0, frame - idx * 24), fps, config: { damping: 16 } });
             return (
               <div
-                key={c.who}
+                key={c.title}
                 style={{
-                  transform: `translateX(${interpolate(sp, [0, 1], [60, 0])}px)`,
-                  opacity: sp,
-                  background: "rgba(255,255,255,0.07)",
-                  border: "1px solid rgba(255,255,255,0.18)",
-                  borderRadius: 18,
-                  padding: "18px 24px",
+                  borderRadius: 30,
+                  padding: 40,
+                  height: 450,
+                  background: c.bg,
+                  color: c.fg,
+                  border: "1.5px solid rgba(21,22,36,0.12)",
+                  boxShadow: "0 28px 60px -28px rgba(12,13,24,0.35)",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  transform: `translateY(${interpolate(p, [0, 1], [50, 0])}px)`,
+                  opacity: p,
                 }}
               >
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 22, fontWeight: 700, color: "#fff" }}>{c.who}</span>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: C.gold, textTransform: "uppercase" }}>{c.badge}</span>
+                <div>
+                  <span style={{ fontFamily: MONO, fontSize: 14, color: c.accent, fontWeight: 700, letterSpacing: "0.14em" }}>
+                    {c.tag}
+                  </span>
+                  <h3 style={{ fontFamily: SERIF, fontSize: 48, marginTop: 18, lineHeight: 1.02 }}>{c.title}</h3>
+                  <p style={{ fontSize: 23, lineHeight: 1.5, marginTop: 20, opacity: 0.85 }}>{c.desc}</p>
                 </div>
-                <p style={{ fontSize: 20, color: "#E2DEF0", marginTop: 8, lineHeight: 1.4 }}>{c.quote}</p>
+                <div style={{ height: 6, borderRadius: 99, background: c.accent, width: "36%" }} />
               </div>
             );
           })}
         </div>
       </div>
-
-      {/* Follow-Up Question Banner */}
-      <div
-        style={{
-          transform: `translateY(${interpolate(followIn, [0, 1], [40, 0])}px)`,
-          opacity: followIn,
-          background: "#FFFBF0",
-          color: C.ink,
-          borderRadius: 22,
-          border: `3px solid ${C.gold}`,
-          padding: "20px 30px",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 24,
-        }}
-      >
-        <div>
-          <div style={{ fontFamily: MONO, fontSize: 13, color: "#8A6200", fontWeight: 700 }}>
-            1 GENTLE FOLLOW-UP QUESTION (BLANK-MIC FIX)
-          </div>
-          <div style={{ fontFamily: SERIF, fontSize: 32, marginTop: 4 }}>
-            &ldquo;Who packed the two steel tiffin boxes for the Howrah Express?&rdquo;
-          </div>
-        </div>
-        <div style={{ background: C.saffron, color: "#fff", borderRadius: 99, padding: "14px 28px", fontSize: 20, fontWeight: 700, flexShrink: 0 }}>
-          Record Reply
-        </div>
-      </div>
+      <FooterBar step="02 / 08 · Three Calm Views" />
     </AbsoluteFill>
   );
 };
 
-// ─── SCENE 4: EASY LISTEN MODE LIVE ASK ───
-const SceneListen: React.FC = () => {
+// ─── 3. SARVAM 105B SMART VOICE GUIDE ───
+const Scene3VoiceGuide: React.FC = () => {
   const frame = useCurrentFrame();
-  const isTranslated = frame > 290;
-  const answerIn = interpolate(frame, [95, 130], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  const speech = '"I want my family to be named as Test"';
+  const chars = Math.min(speech.length, Math.floor(frame * 0.45));
+  const extracted = frame > 140;
+  const confirmed = frame > 290;
 
   return (
-    <AbsoluteFill
-      style={{
-        background: C.nightDeep,
-        color: "#fff",
-        fontFamily: SANS,
-        padding: "60px 92px",
-        display: "flex",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 72,
-      }}
-    >
-      {/* Left Narration Copy */}
-      <div style={{ flex: 1 }}>
-        <div style={{ fontFamily: MONO, fontSize: 16, color: C.gold, letterSpacing: "0.18em", textTransform: "uppercase" }}>
-          Concise Jump-In Recall
+    <AbsoluteFill style={{ background: `linear-gradient(145deg, ${C.indigo}, ${C.nightDeep})`, color: "#fff", fontFamily: SANS }}>
+      <TopPillNav dark active="Dashboard" />
+      <div style={{ padding: "126px 88px 80px", display: "flex", gap: 56, alignItems: "center", height: "100%" }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: "0.18em", color: C.gold, fontWeight: 700 }}>
+            SARVAM 105B · SMART ENTITY EXTRACTION
+          </div>
+          <h2 style={{ fontFamily: SERIF, fontSize: 66, lineHeight: 1.02, margin: "14px 0 24px" }}>
+            Speak naturally. <span style={{ color: C.orange, fontStyle: "italic" }}>Zero filler words.</span>
+          </h2>
+          <div
+            style={{
+              padding: 32,
+              borderRadius: 26,
+              background: "rgba(255,255,255,0.08)",
+              border: "1px solid rgba(255,255,255,0.18)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16 }}>
+              <WaveBars color={C.orange} count={14} height={38} active={!extracted} />
+              <span style={{ fontFamily: MONO, fontSize: 14, color: C.gold }}>HEARD VIA MIC</span>
+            </div>
+            <div style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 38, color: "#fff", minHeight: 96 }}>
+              {speech.slice(0, chars)}
+            </div>
+          </div>
         </div>
-        <h2 style={{ fontFamily: SERIF, fontSize: 74, lineHeight: 1.02, marginTop: 14 }}>
-          Ask naturally. <span style={{ fontStyle: "italic", color: C.orange }}>Jump straight to that moment.</span>
-        </h2>
-        <p style={{ fontSize: 24, color: "#D4CEE3", lineHeight: 1.5, marginTop: 22 }}>
-          Never retells the entire recording. Seeks 0.6s early so the first syllable is never clipped, marks estimated timestamps clearly, and switches live across all 11 Indian languages.
-        </p>
 
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 32 }}>
-          {["English", "বাংলা", "हिन्दी", "ગુજરાતી", "ಕನ್ನಡ", "മലയാളം", "मराठी", "ଓଡ଼ିଆ", "ਪੰਜਾਬੀ", "தமிழ்", "తెలుగు"].map((l) => (
+        <div
+          style={{
+            width: 620,
+            borderRadius: 30,
+            padding: 38,
+            background: C.paper,
+            color: C.ink,
+            boxShadow: "0 38px 80px -24px rgba(0,0,0,0.6)",
+          }}
+        >
+          <div style={{ fontFamily: MONO, fontSize: 14, color: C.saffron, fontWeight: 700, marginBottom: 20 }}>
+            CREATE FAMILY FORM · AUTO-FILLED
+          </div>
+          <div style={{ fontSize: 16, color: C.muted, marginBottom: 8 }}>Family Name</div>
+          <div
+            style={{
+              padding: "20px 24px",
+              borderRadius: 18,
+              border: `3px solid ${extracted ? C.emerald : "rgba(21,22,36,0.18)"}`,
+              background: "#fff",
+              fontSize: 36,
+              fontWeight: 700,
+              fontFamily: SERIF,
+              color: extracted ? C.ink : "#9CA3AF",
+            }}
+          >
+            {extracted ? "Test" : "Listening…"}
+          </div>
+
+          <div style={{ marginTop: 24, padding: 20, borderRadius: 18, background: "#FFF5ED", border: "1.5px solid rgba(201,75,26,0.3)" }}>
+            <div style={{ fontFamily: MONO, fontSize: 13, color: C.saffron, fontWeight: 700 }}>
+              BULBUL V4 FLASH READ-BACK
+            </div>
+            <div style={{ fontSize: 22, marginTop: 8, color: C.ink }}>
+              {confirmed
+                ? "✓ Confirmed! Creating your private album."
+                : extracted
+                  ? '"Got it — I set your family name to Test. Is that right?"'
+                  : "Waiting for your sentence…"}
+            </div>
+          </div>
+          <div style={{ marginTop: 18, fontSize: 15, color: C.muted }}>
+            🔒 Invite codes are NEVER read aloud for privacy.
+          </div>
+        </div>
+      </div>
+      <FooterBar step="03 / 08 · Smart Voice Guide (Sarvam 105B)" dark />
+    </AbsoluteFill>
+  );
+};
+
+// ─── 4. 3 VOICES, 1 PHOTO + FOLLOW-UP QUESTION ───
+const Scene4MultiVoice: React.FC = () => {
+  const frame = useCurrentFrame();
+  const active = frame < 150 ? 0 : frame < 300 ? 1 : 2;
+  const speakers = [
+    { name: "Dadu (Subir)", role: "In Loving Memory · Sample voice", quote: "Howrah Express after sunset with two steel tiffin boxes and midnight ginger chai in clay cups.", color: C.gold },
+    { name: "Ma (Ananya)", role: "Contributor · Sample voice", quote: "We nearly dropped the muri packet laughing when the whistle blew early!", color: C.orange },
+    { name: "Riya", role: "Contributor · Sample voice", quote: "Platform four glowing orange in the fog. Dadu handed me half his cup.", color: "#34D399" },
+  ];
+  return (
+    <AbsoluteFill style={{ background: C.ivory, color: C.ink, fontFamily: SANS }}>
+      <TopPillNav active="Trips" />
+      <div style={{ padding: "126px 88px 80px" }}>
+        <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: "0.18em", color: C.saffron, fontWeight: 700 }}>
+          MULTI-PERSPECTIVE ORAL HISTORY · ZERO OVERWRITE
+        </div>
+        <h2 style={{ fontFamily: SERIF, fontSize: 68, lineHeight: 1.0, margin: "12px 0 34px" }}>
+          Three voices. <span style={{ color: C.saffron, fontStyle: "italic" }}>One Puri Winter Trip photo.</span>
+        </h2>
+
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.25fr", gap: 36, alignItems: "center" }}>
+          <div style={{ borderRadius: 28, padding: 28, background: C.night, color: "#fff" }}>
+            <div style={{ height: 290, borderRadius: 20, background: "linear-gradient(135deg, #2B2D5C 0%, #8E442A 65%, #E6BF70 100%)", padding: 24, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <span style={{ fontFamily: MONO, fontSize: 13, color: C.gold }}>CANONICAL PHOTO · EXIF GPS REMOVED</span>
+              <div style={{ fontFamily: SERIF, fontSize: 42 }}>Kharagpur Midnight Chai</div>
+            </div>
+            <div style={{ marginTop: 18, padding: 18, borderRadius: 16, background: "#241E14", border: `1.5px solid ${C.gold}` }}>
+              <div style={{ fontFamily: MONO, fontSize: 13, color: C.gold }}>1 GENTLE FOLLOW-UP QUESTION</div>
+              <div style={{ fontSize: 20, marginTop: 6 }}>"Who packed the two steel tiffin boxes?"</div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+            {speakers.map((s, i) => {
+              const on = i === active;
+              return (
+                <div
+                  key={s.name}
+                  style={{
+                    borderRadius: 24,
+                    padding: "24px 28px",
+                    background: on ? C.night : C.paper,
+                    color: on ? "#fff" : C.ink,
+                    border: `2px solid ${on ? s.color : "rgba(21,22,36,0.12)"}`,
+                    transform: on ? "scale(1.02)" : "scale(1)",
+                    transition: "all 0.3s",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <span style={{ fontSize: 26, fontWeight: 700, color: on ? s.color : C.ink }}>{s.name}</span>
+                    <span style={{ fontFamily: MONO, fontSize: 12, opacity: 0.75 }}>{s.role}</span>
+                  </div>
+                  <div style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 25, marginTop: 10, lineHeight: 1.35 }}>
+                    "{s.quote}"
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+      <FooterBar step="04 / 08 · Multi-Voice Stories & Follow-Up" />
+    </AbsoluteFill>
+  );
+};
+
+// ─── 5. EASY LISTEN JUMP-IN & 11 LANGUAGES ───
+const Scene5Listen: React.FC = () => {
+  const frame = useCurrentFrame();
+  const langs = ["English", "বাংলা", "हिन्दी", "ગુજરાતી", "ಕನ್ನಡ", "മലയാളം", "मराठी", "ଓଡ଼ିଆ", "ਪੰਜਾਬੀ", "தமிழ்", "తెలుగు"];
+  const activeLang = Math.floor(frame / 48) % langs.length;
+  return (
+    <AbsoluteFill style={{ background: C.nightDeep, color: "#fff", fontFamily: SANS }}>
+      <TopPillNav dark active="Senior" />
+      <div style={{ padding: "124px 88px 80px" }}>
+        <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: "0.18em", color: C.orange, fontWeight: 700 }}>
+          EASY LISTEN MODE · PURE-SCRIPT 11-LANGUAGE ENGINE
+        </div>
+        <h2 style={{ fontFamily: SERIF, fontSize: 64, lineHeight: 1.0, margin: "10px 0 28px" }}>
+          Ask once. <span style={{ color: C.gold, fontStyle: "italic" }}>Jump to the exact moment.</span>
+        </h2>
+
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 30 }}>
+          {langs.map((l, i) => (
             <span
               key={l}
               style={{
-                padding: "8px 16px",
-                borderRadius: 99,
-                fontSize: 18,
-                fontWeight: 600,
-                background: l === "বাংলা" && isTranslated ? C.orange : "rgba(255,255,255,0.09)",
-                color: l === "বাংলা" && isTranslated ? C.nightDeep : "#fff",
-                border: "1px solid rgba(255,255,255,0.22)",
+                padding: "10px 20px",
+                borderRadius: 999,
+                fontSize: 22,
+                fontWeight: 700,
+                background: i === activeLang ? C.orange : "rgba(255,255,255,0.08)",
+                color: i === activeLang ? C.nightDeep : "#fff",
+                border: `1.5px solid ${i === activeLang ? C.orange : "rgba(255,255,255,0.2)"}`,
               }}
             >
               {l}
             </span>
           ))}
         </div>
-      </div>
 
-      {/* Right Realistic /listen Phone Frame */}
-      <div
-        style={{
-          width: 470,
-          background: C.nightDeep,
-          border: "4px solid rgba(255,255,255,0.26)",
-          borderRadius: 42,
-          overflow: "hidden",
-          boxShadow: "0 40px 100px rgba(0,0,0,0.65)",
-        }}
-      >
-        {/* Opaque Sticky Header */}
-        <div style={{ background: C.nightDeep, borderBottom: "2px solid rgba(255,255,255,0.18)", padding: "18px 22px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span style={{ border: "2px solid rgba(255,255,255,0.35)", borderRadius: 10, padding: "6px 12px", fontSize: 15, fontWeight: 700 }}>← Dashboard</span>
-          <div style={{ display: "flex", gap: 8 }}>
-            <span style={{ background: !isTranslated ? C.orange : "transparent", color: !isTranslated ? C.nightDeep : "#fff", border: `2px solid ${C.orange}`, borderRadius: 8, padding: "4px 10px", fontSize: 14, fontWeight: 800 }}>EN</span>
-            <span style={{ background: isTranslated ? C.orange : "transparent", color: isTranslated ? C.nightDeep : "#fff", border: `2px solid ${C.orange}`, borderRadius: 8, padding: "4px 10px", fontSize: 14, fontWeight: 800 }}>BN</span>
-            <span style={{ border: "2px solid rgba(255,255,255,0.35)", borderRadius: 8, padding: "4px 10px", fontSize: 14, fontWeight: 800 }}>A+</span>
-          </div>
-        </div>
-
-        <div style={{ padding: 24, display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 15, color: "#D4CEE3" }}>
-            <span>Tap to start · tap to stop</span>
-            <span style={{ border: "2px solid rgba(255,255,255,0.4)", borderRadius: 8, padding: "4px 10px", fontWeight: 700, color: "#fff" }}>Switch to Hold</span>
-          </div>
-
-          <div style={{ background: C.orange, color: C.nightDeep, borderRadius: 24, padding: "26px 20px", textAlign: "center", fontSize: 30, fontWeight: 800 }}>
-            {frame < 95 ? "Listening… “Howrah Express chai”" : "ASK"}
-          </div>
-
-          <div style={{ opacity: answerIn, background: "#171B3A", border: "2px solid rgba(255,255,255,0.25)", borderRadius: 24, padding: 20 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-              <span style={{ background: C.orange, color: C.nightDeep, padding: "5px 12px", borderRadius: 8, fontSize: 13, fontWeight: 800, textTransform: "uppercase" }}>
-                {isTranslated ? "Translated voice" : "Sample voice"}
+        <div style={{ display: "grid", gridTemplateColumns: "0.9fr 1.1fr", gap: 36 }}>
+          <div style={{ borderRadius: 28, padding: 34, background: "#171B3B", border: `2px solid ${C.orange}` }}>
+            <div style={{ fontSize: 18, color: C.gold, fontWeight: 700 }}>ASKED BY VOICE</div>
+            <div style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 38, marginTop: 12 }}>
+              "Tell me about the Howrah Express ginger chai."
+            </div>
+            <div style={{ marginTop: 26, display: "flex", gap: 14 }}>
+              <span style={{ padding: "10px 18px", borderRadius: 14, background: C.orange, color: C.nightDeep, fontWeight: 800 }}>
+                A+ Large Text
               </span>
-              <span style={{ fontSize: 13, color: C.gold, fontWeight: 700 }}>
-                Jump 0:05 (estimated)
+              <span style={{ padding: "10px 18px", borderRadius: 14, border: "2px solid rgba(255,255,255,0.35)", fontWeight: 700 }}>
+                Hold / Tap Mic
               </span>
             </div>
-            <div style={{ fontSize: 22, fontWeight: 700 }}>Dadu (Subir)</div>
-            <p style={{ fontSize: 18, color: "#E6E4F2", lineHeight: 1.45, marginTop: 8 }}>
-              {isTranslated
-                ? "খড়্গপুর স্টেশনে মধ্যরাতে মাটির ভাঁড়ে গরম আদা চা খাওয়ার জন্য থেমেছিলাম।"
-                : "“Stopped at Kharagpur station at midnight for hot ginger chai in clay cups.”"}
-            </p>
-            <div style={{ marginTop: 14, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <WaveBars count={11} height={32} />
-              <span style={{ fontSize: 14, color: "#D4CEE3", textDecoration: "underline" }}>Show full text</span>
+          </div>
+
+          <div style={{ borderRadius: 28, padding: 34, background: "#171B3B", border: `2px solid ${C.gold}` }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 24, fontWeight: 700, color: C.gold }}>Dadu (Subir)</span>
+              <span style={{ fontFamily: MONO, fontSize: 13, background: C.orange, color: C.nightDeep, padding: "6px 12px", borderRadius: 99, fontWeight: 800 }}>
+                SAMPLE VOICE
+              </span>
+            </div>
+            <div style={{ fontSize: 27, marginTop: 14, lineHeight: 1.4 }}>
+              "Stopped at Kharagpur at midnight for hot ginger chai in clay cups."
+            </div>
+            <div style={{ marginTop: 24 }}>
+              <WaveBars color={C.orange} count={24} height={46} />
+              <div style={{ fontFamily: MONO, fontSize: 14, color: C.gold, marginTop: 10 }}>
+                JUMPED TO 00:11 (ESTIMATED) · 0.6s EARLY SEEK
+              </div>
             </div>
           </div>
         </div>
       </div>
+      <FooterBar step="05 / 08 · Jump-In Recall & 11 Pure-Script Languages" dark />
     </AbsoluteFill>
   );
 };
 
-// ─── SCENE 5: PRINTABLE QR POSTCARD ───
-const SceneQr: React.FC = () => {
+// ─── 6. PRINTABLE QR POSTCARD & REVOKE ───
+const Scene6QR: React.FC = () => {
+  const frame = useCurrentFrame();
+  const revoked = frame > 315;
+  return (
+    <AbsoluteFill style={{ background: C.ivory, color: C.ink, fontFamily: SANS }}>
+      <TopPillNav active="Trips" />
+      <div style={{ padding: "126px 88px 80px", display: "flex", alignItems: "center", gap: 60, height: "100%" }}>
+        <div style={{ flex: 1 }}>
+          <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: "0.18em", color: C.saffron, fontWeight: 700 }}>
+            PRINTABLE A5 MEMORY POSTCARD
+          </div>
+          <h2 style={{ fontFamily: SERIF, fontSize: 68, lineHeight: 1.0, margin: "12px 0 24px" }}>
+            Share one memory. <span style={{ color: C.saffron, fontStyle: "italic" }}>Never the whole vault.</span>
+          </h2>
+          <p style={{ fontSize: 25, lineHeight: 1.5, color: C.muted }}>
+            Grandparents point any phone camera at the fridge postcard — zero login, zero menus. Revoke the token anytime and printed copies close immediately.
+          </p>
+        </div>
+
+        <div
+          style={{
+            width: 580,
+            borderRadius: 28,
+            padding: 34,
+            background: C.paper,
+            border: "2px solid rgba(21,22,36,0.16)",
+            boxShadow: "0 34px 72px -28px rgba(21,22,36,0.35)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 13, color: C.muted }}>
+            <span>THE SEN FAMILY</span>
+            <span>DEC 2023</span>
+          </div>
+          <div style={{ fontFamily: SERIF, fontSize: 38, marginTop: 14 }}>Howrah Express Chai</div>
+          <div style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 22, color: C.muted, marginTop: 6 }}>
+            "Never sleep through Kharagpur." — Dadu
+          </div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 28, borderTop: "1.5px solid rgba(21,22,36,0.12)", paddingTop: 24 }}>
+            <div>
+              <div style={{ fontWeight: 800, fontSize: 20 }}>
+                {revoked ? "Link revoked by family" : "Scan to listen · No login"}
+              </div>
+              <div style={{ fontSize: 16, color: revoked ? "#B91C1C" : C.muted, marginTop: 6 }}>
+                {revoked ? "HTTP 410 Gone instantly" : "30-day expiry · Private token hash"}
+              </div>
+            </div>
+            <QrGrid size={196} revoked={revoked} />
+          </div>
+        </div>
+      </div>
+      <FooterBar step="06 / 08 · Printable QR Postcard & Instant Revoke" />
+    </AbsoluteFill>
+  );
+};
+
+// ─── 7. CALENDAR, IN LOVING MEMORY & CLOSED-APP WEB PUSH ───
+const Scene7Alerts: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const cardSpring = spring({ frame, fps, config: { damping: 16 } });
-  const revokeIn = interpolate(frame, [300, 340], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
-
+  const pushY = interpolate(spring({ frame: Math.max(0, frame - 70), fps, config: { damping: 14 } }), [0, 1], [-180, 0]);
   return (
-    <AbsoluteFill
-      style={{
-        background: C.ivory,
-        color: C.ink,
-        fontFamily: SANS,
-        padding: "64px 92px",
-        display: "flex",
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 68,
-      }}
-    >
-      {/* Left Printable A5 Postcard */}
+    <AbsoluteFill style={{ background: `linear-gradient(155deg, ${C.indigo}, ${C.night})`, color: "#fff", fontFamily: SANS }}>
+      <TopPillNav dark active="Calendar" />
+      {/* Incoming OS Web Push toast sliding in */}
       <div
         style={{
-          width: 520,
-          transform: `scale(${interpolate(cardSpring, [0, 1], [0.9, 1])}) rotate(-1.5deg)`,
-          background: C.card,
-          borderRadius: 22,
-          border: "2px solid rgba(21,22,36,0.18)",
-          padding: 32,
-          boxShadow: "0 38px 80px -28px rgba(21,22,36,0.34)",
+          position: "absolute",
+          top: 108,
+          right: 76,
+          width: 500,
+          borderRadius: 24,
+          padding: 20,
+          background: "rgba(255,255,255,0.96)",
+          color: C.ink,
+          boxShadow: "0 28px 60px -18px rgba(0,0,0,0.6)",
+          display: "flex",
+          gap: 16,
+          alignItems: "center",
+          transform: `translateY(${pushY}px)`,
+          zIndex: 30,
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", fontFamily: MONO, fontSize: 14, color: C.muted, marginBottom: 14 }}>
-          <span>SEN FAMILY ARCHIVE</span>
-          <span>DECEMBER 2023</span>
-        </div>
-        <div style={{ height: 220, borderRadius: 12, background: "linear-gradient(135deg, #1B1E4B 0%, #C94B1A 100%)", padding: 22, display: "flex", alignItems: "flex-end", color: "#fff" }}>
-          <span style={{ fontFamily: SERIF, fontSize: 38 }}>Puri Trip</span>
-        </div>
-        <p style={{ fontFamily: SERIF, fontStyle: "italic", fontSize: 32, lineHeight: 1.25, marginTop: 20, color: C.ink }}>
-          &ldquo;Never sleep through Kharagpur on the Howrah Express.&rdquo;
-        </p>
-        <div style={{ fontSize: 16, fontWeight: 700, color: C.saffron, marginTop: 8 }}>— DADU (SUBIR) · SAMPLE VOICE</div>
-
-        <div style={{ marginTop: 24, paddingTop: 20, borderTop: "1.5px solid rgba(21,22,36,0.14)", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20 }}>
-          <div>
-            <div style={{ fontSize: 20, fontWeight: 800, textTransform: "uppercase" }}>Scan to listen</div>
-            <div style={{ fontSize: 16, color: C.muted, marginTop: 4 }}>No login · No invite code · A5 print ready</div>
+        <Img src={staticFile("brand/smriti-mark.png")} style={{ width: 48, height: 48, borderRadius: 12, objectFit: "cover" }} />
+        <div>
+          <div style={{ fontFamily: MONO, fontSize: 11, color: C.saffron, fontWeight: 700 }}>
+            WEB PUSH · DELIVERED TO CLOSED PHONE
           </div>
-          <QrPreview size={156} />
+          <div style={{ fontWeight: 800, fontSize: 18 }}>Ma&apos;s birthday tomorrow · 10:00 AM</div>
+          <div style={{ fontSize: 14, color: C.muted }}>Auto-translated in each relative&apos;s language</div>
         </div>
       </div>
 
-      {/* Right Value Explanation */}
-      <div style={{ flex: 1 }}>
-        <div style={{ fontFamily: MONO, fontSize: 16, color: C.saffron, letterSpacing: "0.18em", textTransform: "uppercase" }}>
-          Printable QR Memory Postcards
+      <div style={{ padding: "170px 88px 80px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 40, alignItems: "center" }}>
+        <div>
+          <div style={{ fontFamily: MONO, fontSize: 16, letterSpacing: "0.18em", color: C.gold, fontWeight: 700 }}>
+            CALENDAR · DIGNITY · HELPLINE
+          </div>
+          <h2 style={{ fontFamily: SERIF, fontSize: 64, lineHeight: 1.02, margin: "14px 0 24px" }}>
+            Gentle reminders, <span style={{ color: C.gold, fontStyle: "italic" }}>even when closed.</span>
+          </h2>
+          <p style={{ fontSize: 23, lineHeight: 1.5, color: "#D4CEE3" }}>
+            Daily 10:00 AM IST reminders, real-time question alerts, and encrypted VAPID Web Push keep families close without guilt-tripping.
+          </p>
         </div>
-        <h2 style={{ fontFamily: SERIF, fontSize: 70, lineHeight: 1.03, marginTop: 12 }}>
-          Point a camera. <span style={{ fontStyle: "italic", color: C.saffron }}>Hear one memory.</span>
-        </h2>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 20, marginTop: 30 }}>
-          <div style={{ background: "#fff", borderRadius: 20, padding: "22px 26px", border: "1px solid rgba(21,22,36,0.12)" }}>
-            <div style={{ fontSize: 22, fontWeight: 700, color: C.ink }}>Zero-friction access for elders</div>
-            <p style={{ fontSize: 20, color: C.muted, marginTop: 6, lineHeight: 1.45 }}>
-              Stick a postcard on the fridge or behind a framed photo — grandparents scan with a regular camera and listen immediately.
-            </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 22 }}>
+          <div style={{ borderRadius: 26, padding: 30, background: "#2A2416", border: `2px solid ${C.gold}` }}>
+            <div style={{ fontFamily: MONO, fontSize: 13, color: C.gold, fontWeight: 700 }}>
+              ★ IN LOVING MEMORY
+            </div>
+            <div style={{ fontFamily: SERIF, fontSize: 36, marginTop: 8 }}>Dadu (Subir)</div>
+            <div style={{ fontSize: 20, marginTop: 8, color: "#F4EFE6" }}>
+              "Remembered on Dec 24 — listen to his Puri trip story." (All call buttons hidden automatically.)
+            </div>
           </div>
-          <div style={{ background: "#fff", borderRadius: 20, padding: "22px 26px", border: "1px solid rgba(21,22,36,0.12)" }}>
-            <div style={{ fontSize: 22, fontWeight: 700, color: C.ink }}>Gift 1 memory without opening the vault</div>
-            <p style={{ fontSize: 20, color: C.muted, marginTop: 6, lineHeight: 1.45 }}>
-              Guests see only that single confirmed story — never other albums, phone numbers, or timeline entries.
-            </p>
-          </div>
-          <div style={{ opacity: revokeIn, background: "#FEF2F2", borderRadius: 20, padding: "18px 26px", border: "2px solid #FCA5A5", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <span style={{ fontSize: 21, fontWeight: 700, color: "#991B1B" }}>One-tap Revoke QR Link</span>
-            <span style={{ fontFamily: MONO, fontSize: 16, fontWeight: 700, color: "#fff", background: "#991B1B", padding: "6px 14px", borderRadius: 99 }}>410 GONE</span>
+
+          <div style={{ borderRadius: 26, padding: 30, background: "#0B2E26", border: "2px solid #34D399" }}>
+            <div style={{ fontFamily: MONO, fontSize: 13, color: "#6EE7B7", fontWeight: 700 }}>
+              FAMILY HELPLINE &amp; ALERTS
+            </div>
+            <div style={{ fontSize: 26, fontWeight: 700, marginTop: 8 }}>
+              One-tap Call Admin + WhatsApp Invite Cards
+            </div>
           </div>
         </div>
       </div>
+      <FooterBar step="07 / 08 · Calendar, Remembrance & Web Push" dark />
     </AbsoluteFill>
   );
 };
 
-// ─── SCENE 6: IN LOVING MEMORY & SECURITY ───
-const SceneCalendar: React.FC = () => {
+// ─── 8. OUTRO ───
+const Scene8Outro: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const s1 = spring({ frame, fps, config: { damping: 16 } });
-
+  const s = spring({ frame, fps, config: { damping: 14 } });
   return (
     <AbsoluteFill
       style={{
-        background: "#EFE8DA",
-        color: C.ink,
-        fontFamily: SANS,
-        padding: "70px 92px",
-        justifyContent: "center",
-        gap: 36,
-      }}
-    >
-      <div>
-        <div style={{ fontFamily: MONO, fontSize: 16, color: C.saffron, letterSpacing: "0.18em", textTransform: "uppercase" }}>
-          Care, Dignity &amp; Hardened Security
-        </div>
-        <h2 style={{ fontFamily: SERIF, fontSize: 74, lineHeight: 1.02, marginTop: 10 }}>
-          Built like an heirloom, <span style={{ fontStyle: "italic", color: C.saffron }}>not a chatbot.</span>
-        </h2>
-      </div>
-
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 28, opacity: s1, transform: `translateY(${interpolate(s1, [0, 1], [40, 0])}px)` }}>
-        <div style={{ background: "#FFFBF0", border: `2px solid ${C.gold}`, borderRadius: 24, padding: 30 }}>
-          <span style={{ fontFamily: MONO, fontSize: 13, color: "#8A6200", fontWeight: 700 }}>★ IN LOVING MEMORY</span>
-          <h3 style={{ fontFamily: SERIF, fontSize: 38, marginTop: 12 }}>Dadu&apos;s birthday in 3 days</h3>
-          <p style={{ fontSize: 20, color: C.muted, marginTop: 10, lineHeight: 1.45 }}>
-            Gentle remembrance mode automatically hides all Call / tel: buttons and call topics.
-          </p>
-        </div>
-
-        <div style={{ background: "#fff", border: "1.5px solid rgba(21,22,36,0.12)", borderRadius: 24, padding: 30 }}>
-          <span style={{ fontFamily: MONO, fontSize: 13, color: C.green, fontWeight: 700 }}>FAMILY HELPLINE &amp; ALERTS</span>
-          <h3 style={{ fontFamily: SERIF, fontSize: 38, marginTop: 12 }}>One-tap help &amp; calls</h3>
-          <p style={{ fontSize: 20, color: C.muted, marginTop: 10, lineHeight: 1.45 }}>
-            Living relatives keep &ldquo;Ask Ma next time&rdquo; topics, admin helpline alerts, and PWA reminders.
-          </p>
-        </div>
-
-        <div style={{ background: C.night, color: "#fff", borderRadius: 24, padding: 30 }}>
-          <span style={{ fontFamily: MONO, fontSize: 13, color: C.gold, fontWeight: 700 }}>VERIFIED LIVE</span>
-          <h3 style={{ fontFamily: SERIF, fontSize: 48, marginTop: 12, color: C.orange }}>26 / 26 PASS</h3>
-          <p style={{ fontSize: 20, color: "#D4CEE3", marginTop: 10, lineHeight: 1.45 }}>
-            Cross-family isolation, listener 403 guards, secret tables locked, 410 Gone replay &amp; revoke checks.
-          </p>
-        </div>
-      </div>
-
-      <div style={{ background: "#fff", borderRadius: 20, padding: "20px 28px", border: "1px solid rgba(21,22,36,0.12)", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 21 }}>
-        <span><strong>Zero voice cloning</strong> · <strong>No guessing</strong> · <strong>On-device location strip</strong> · <strong>30-day Trash</strong></span>
-        <span style={{ color: C.saffron, fontWeight: 700 }}>Full ZIP Export</span>
-      </div>
-    </AbsoluteFill>
-  );
-};
-
-// ─── SCENE 7: CLOSING CTA ───
-const SceneOutro: React.FC = () => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const sp = spring({ frame, fps, config: { damping: 16 } });
-
-  return (
-    <AbsoluteFill
-      style={{
-        background: "linear-gradient(155deg, #1B1E4B 0%, #121436 60%, #0A0B1A 100%)",
-        color: "#FAF7F2",
+        background: `radial-gradient(ellipse 65% 55% at 50% 35%, rgba(201,75,26,0.22), ${C.nightDeep})`,
+        color: "#fff",
         fontFamily: SANS,
         alignItems: "center",
         justifyContent: "center",
@@ -764,30 +838,30 @@ const SceneOutro: React.FC = () => {
         padding: 80,
       }}
     >
-      <div style={{ transform: `scale(${interpolate(sp, [0, 1], [0.92, 1])})`, opacity: sp }}>
-        <div style={{ fontFamily: MONO, fontSize: 18, color: C.gold, letterSpacing: "0.2em", textTransform: "uppercase" }}>
-          Smriti (স্মৃতি) · Track 6: Call Family More
-        </div>
-        <h1 style={{ fontFamily: SERIF, fontSize: 108, lineHeight: 0.98, marginTop: 22 }}>
-          Speak once.
-          <br />
-          Hear them <span style={{ fontStyle: "italic", color: C.orange }}>forever.</span>
-        </h1>
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 40 }}>
-          <WaveBars count={22} height={60} />
-        </div>
-        <div
+      <div style={{ transform: `scale(${interpolate(s, [0, 1], [0.92, 1])})` }}>
+        <Img
+          src={staticFile("brand/smriti-logo.jpg")}
           style={{
-            marginTop: 42,
-            display: "inline-block",
-            background: C.saffron,
-            color: "#fff",
-            borderRadius: 999,
-            padding: "20px 44px",
-            fontSize: 32,
-            fontWeight: 700,
+            width: 140,
+            height: 140,
+            borderRadius: 32,
+            objectFit: "cover",
+            marginBottom: 28,
+            border: `2.5px solid ${C.gold}`,
+            boxShadow: "0 24px 60px -16px rgba(0,0,0,0.65)",
           }}
-        >
+        />
+        <h2 style={{ fontFamily: SERIF, fontSize: 84, lineHeight: 0.96, margin: 0 }}>
+          Keep one story alive <span style={{ color: C.orange, fontStyle: "italic" }}>tonight.</span>
+        </h2>
+        <div style={{ display: "flex", gap: 24, justifyContent: "center", marginTop: 34, fontSize: 22, color: C.gold, fontWeight: 700 }}>
+          <span>26/26 Security Checks</span>
+          <span>·</span>
+          <span>Zero Voice Cloning</span>
+          <span>·</span>
+          <span>11 Languages Live</span>
+        </div>
+        <div style={{ marginTop: 38, padding: "18px 42px", borderRadius: 999, background: C.saffron, color: "#fff", display: "inline-block", fontSize: 28, fontWeight: 800 }}>
           smriti-sarvam.vercel.app
         </div>
       </div>
@@ -797,64 +871,31 @@ const SceneOutro: React.FC = () => {
 
 export const SmritiShowcase: React.FC = () => {
   let cursor = 0;
-  const s1 = cursor; cursor += SCENE_DURATIONS.intro;
-  const s2 = cursor; cursor += SCENE_DURATIONS.twoViews;
-  const s3 = cursor; cursor += SCENE_DURATIONS.multiVoice;
-  const s4 = cursor; cursor += SCENE_DURATIONS.listen;
-  const s5 = cursor; cursor += SCENE_DURATIONS.qr;
-  const s6 = cursor; cursor += SCENE_DURATIONS.calendar;
-  const s7 = cursor;
+  const place = (dur: number) => {
+    const from = cursor;
+    cursor += dur;
+    return { from, durationInFrames: dur };
+  };
+
+  const s1 = place(SCENE_DURATIONS.intro);
+  const s2 = place(SCENE_DURATIONS.views);
+  const s3 = place(SCENE_DURATIONS.voiceguide);
+  const s4 = place(SCENE_DURATIONS.multivoice);
+  const s5 = place(SCENE_DURATIONS.listen);
+  const s6 = place(SCENE_DURATIONS.qr);
+  const s7 = place(SCENE_DURATIONS.alerts);
+  const s8 = place(SCENE_DURATIONS.outro);
 
   return (
-    <AbsoluteFill style={{ background: C.night }}>
-      <Sequence from={s1} durationInFrames={SCENE_DURATIONS.intro}>
-        <SceneFade duration={SCENE_DURATIONS.intro}>
-          <Audio src={staticFile("vo/scene1-intro.mp3")} />
-          <SceneIntro />
-        </SceneFade>
-      </Sequence>
-
-      <Sequence from={s2} durationInFrames={SCENE_DURATIONS.twoViews}>
-        <SceneFade duration={SCENE_DURATIONS.twoViews}>
-          <Audio src={staticFile("vo/scene2-twoviews.mp3")} />
-          <SceneTwoViews />
-        </SceneFade>
-      </Sequence>
-
-      <Sequence from={s3} durationInFrames={SCENE_DURATIONS.multiVoice}>
-        <SceneFade duration={SCENE_DURATIONS.multiVoice}>
-          <Audio src={staticFile("vo/scene3-multivoice.mp3")} />
-          <SceneMultiVoice />
-        </SceneFade>
-      </Sequence>
-
-      <Sequence from={s4} durationInFrames={SCENE_DURATIONS.listen}>
-        <SceneFade duration={SCENE_DURATIONS.listen}>
-          <Audio src={staticFile("vo/scene4-listen.mp3")} />
-          <SceneListen />
-        </SceneFade>
-      </Sequence>
-
-      <Sequence from={s5} durationInFrames={SCENE_DURATIONS.qr}>
-        <SceneFade duration={SCENE_DURATIONS.qr}>
-          <Audio src={staticFile("vo/scene5-qr.mp3")} />
-          <SceneQr />
-        </SceneFade>
-      </Sequence>
-
-      <Sequence from={s6} durationInFrames={SCENE_DURATIONS.calendar}>
-        <SceneFade duration={SCENE_DURATIONS.calendar}>
-          <Audio src={staticFile("vo/scene6-calendar.mp3")} />
-          <SceneCalendar />
-        </SceneFade>
-      </Sequence>
-
-      <Sequence from={s7} durationInFrames={SCENE_DURATIONS.outro}>
-        <SceneFade duration={SCENE_DURATIONS.outro}>
-          <Audio src={staticFile("vo/scene7-outro.mp3")} />
-          <SceneOutro />
-        </SceneFade>
-      </Sequence>
+    <AbsoluteFill style={{ background: C.nightDeep }}>
+      <Sequence {...s1}><Audio src={staticFile("vo-v5/01-intro.mp3")} /><SceneFade duration={s1.durationInFrames}><Scene1Intro /></SceneFade></Sequence>
+      <Sequence {...s2}><Audio src={staticFile("vo-v5/02-views.mp3")} /><SceneFade duration={s2.durationInFrames}><Scene2Views /></SceneFade></Sequence>
+      <Sequence {...s3}><Audio src={staticFile("vo-v5/03-voiceguide.mp3")} /><SceneFade duration={s3.durationInFrames}><Scene3VoiceGuide /></SceneFade></Sequence>
+      <Sequence {...s4}><Audio src={staticFile("vo-v5/04-multivoice.mp3")} /><SceneFade duration={s4.durationInFrames}><Scene4MultiVoice /></SceneFade></Sequence>
+      <Sequence {...s5}><Audio src={staticFile("vo-v5/05-listen.mp3")} /><SceneFade duration={s5.durationInFrames}><Scene5Listen /></SceneFade></Sequence>
+      <Sequence {...s6}><Audio src={staticFile("vo-v5/06-qr.mp3")} /><SceneFade duration={s6.durationInFrames}><Scene6QR /></SceneFade></Sequence>
+      <Sequence {...s7}><Audio src={staticFile("vo-v5/07-alerts.mp3")} /><SceneFade duration={s7.durationInFrames}><Scene7Alerts /></SceneFade></Sequence>
+      <Sequence {...s8}><Audio src={staticFile("vo-v5/08-outro.mp3")} /><SceneFade duration={s8.durationInFrames}><Scene8Outro /></SceneFade></Sequence>
     </AbsoluteFill>
   );
 };

@@ -5,14 +5,13 @@ import { ArrowUpRight, AudioLines, Pause, Play, Radio, Volume2 } from "lucide-re
 import { useLanguage } from "@/components/LanguageProvider";
 import { ArtInboxPrint, ArtPujaPrint, ArtPuriPrint } from "./FineArtArtwork";
 
-const moments = [
-  { id: "puri", title: "The Puri winter train", person: "Dadu · 3 voices", date: "DEC 18, 2023", lang: "EN", audio: "/audio/preview-puri.mp3", kind: "puri" },
-  { id: "puja", title: "When the lamps came on", person: "Ma · Bengali", date: "OCT 21, 2018", lang: "BN", audio: "/audio/preview-puja.mp3", kind: "puja" },
-  { id: "inbox", title: "A question for Ma", person: "Riya · waiting", date: "JUST NOW", lang: "HI", audio: "/audio/preview-inbox.mp3", kind: "inbox" },
-] as const;
-
 export function HeroArchiveStage() {
   const { t } = useLanguage();
+  const moments = [
+    { id: "puri", title: t("hsMoment1Title"), person: t("hsMoment1Person"), date: "DEC 18, 2023", lang: "EN", audio: "/audio/preview-puri.mp3", kind: "puri" },
+    { id: "puja", title: t("hsMoment2Title"), person: t("hsMoment2Person"), date: "OCT 21, 2018", lang: "BN", audio: "/audio/preview-puja.mp3", kind: "puja" },
+    { id: "inbox", title: t("hsMoment3Title"), person: t("hsMoment3Person"), date: "LIVE", lang: "HI", audio: "/audio/preview-inbox.mp3", kind: "inbox" },
+  ] as const;
   const [active, setActive] = useState(0);
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -77,14 +76,14 @@ export function HeroArchiveStage() {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="hero-live-dot" />
-            <span>30S · 11 LANGS</span>
+            <span>{t("hsBadgeMeta")}</span>
           </span>
         </div>
 
         <div className="hero-stage-content">
           <div className="hero-stage-art">
             <div className="hero-art-caption">
-              <span>MEMORY NO. 024</span>
+              <span>{t("hsMemNo")}</span>
               <span>{moment.date}</span>
             </div>
             <div className="hero-artwork" key={moment.id}>

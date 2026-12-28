@@ -148,21 +148,21 @@ export function EditorialWalkthrough() {
                     <div className="relative overflow-hidden rounded-2xl border border-[#151624]/12 sm:col-span-7">
                       <ArtPujaPrint className="aspect-[4/3] w-full object-cover" />
                       <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#121324]/90 px-3 py-1 font-code text-[9.5px] uppercase tracking-wider text-[#E6BF70]">
-                        <CheckCircle2 className="h-3 w-3" /> EXIF GPS removed
+                        <CheckCircle2 className="h-3 w-3" /> {t("ewExifBadge")}
                       </span>
                     </div>
                     <div className="space-y-3 sm:col-span-5">
                       <div className="rounded-2xl bg-[#FAF7F2] p-4">
                         <span className="font-code text-[9px] uppercase tracking-wider text-[#A83C12]">
-                          Neutral Draft
+                          {t("ewNeutralLabel")}
                         </span>
                         <p className="font-editorial mt-1 text-xl italic">
-                          &ldquo;Warm brass lantern beneath an evening arch.&rdquo;
+                          &ldquo;{t("ewNeutralQuote")}&rdquo;
                         </p>
                       </div>
                       <div className="rounded-2xl bg-[#121324] p-4 text-[#FAF7F2]">
                         <div className="flex items-center justify-between text-[10px] text-[#E6BF70]">
-                          <span>MA&apos;S VOICE</span>
+                          <span>{t("ewVoiceLabel")}</span>
                           <span>00:24 / 00:30</span>
                         </div>
                         <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/15">
@@ -177,10 +177,10 @@ export function EditorialWalkthrough() {
                       <Mic className="h-10 w-10 text-white" />
                     </div>
                     <p className="font-editorial mt-5 text-2xl italic sm:text-3xl">
-                      &ldquo;Tell me about the Howrah Express chai.&rdquo;
+                      &ldquo;{t("ewAskQuote")}&rdquo;
                     </p>
                     <p className="mt-2 text-xs text-[#CFC9E0]">
-                      Sarvam Dictate → 105B → Jumps right to the clay-cup moment
+                      {t("ewAskFlow")}
                     </p>
                   </div>
                 ) : (
@@ -190,9 +190,9 @@ export function EditorialWalkthrough() {
                     </div>
                     <div className="flex flex-col justify-center space-y-2.5">
                       {[
-                        { who: "Dadu", line: "Midnight chai in clay cups.", tone: "bg-[#FFFBF0] border-[#E6BF70]" },
-                        { who: "Ma", line: "Dropped the muri packet laughing!", tone: "bg-[#FFF5ED] border-[#E56A32]/50" },
-                        { who: "Riya", line: "Platform four glowing in the fog.", tone: "bg-emerald-50 border-emerald-200" },
+                        { who: "Dadu", line: t("ewDaduQuote"), tone: "bg-[#FFFBF0] border-[#E6BF70]" },
+                        { who: "Ma", line: t("ewMaQuote"), tone: "bg-[#FFF5ED] border-[#E56A32]/50" },
+                        { who: "Riya", line: t("ewRiyaQuote"), tone: "bg-emerald-50 border-emerald-200" },
                       ].map((row) => (
                         <div key={row.who} className={`rounded-2xl border p-3.5 text-sm ${row.tone}`}>
                           <span className="font-bold text-[#151624]">{row.who}:</span>{" "}

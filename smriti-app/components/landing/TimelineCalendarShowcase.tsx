@@ -6,53 +6,53 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Cake, CalendarDays, Compass, Mic, PhoneCall, Star } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 
-const TIMELINE_EVENTS = [
-  {
-    id: "dec-18",
-    date: "DEC 18, 2023",
-    title: "Puri Winter Trip · Howrah Express",
-    speakers: "Dadu · Ma · Riya",
-    voices: 3,
-    kind: "trip" as const,
-    snippet: "Ginger chai in clay cups near the station bookstall at midnight.",
-  },
-  {
-    id: "oct-21",
-    date: "OCT 21, 2018",
-    title: "Durga Puja Evening Lamps",
-    speakers: "Ma (Bengali)",
-    voices: 2,
-    kind: "memory" as const,
-    snippet: "When the veranda lights came on and dhak drums carried across the lane.",
-  },
-  {
-    id: "dec-24",
-    date: "DEC 24 · EVERY YEAR",
-    title: "Dadu (Subir) — In Loving Memory",
-    speakers: "Remembrance mode",
-    voices: 1,
-    kind: "remembrance" as const,
-    snippet: "No call prompts. Listen to his favorite train story instead.",
-  },
-];
-
-const CALENDAR_DAYS = [
-  { d: 1 }, { d: 2 }, { d: 3 }, { d: 4 }, { d: 5 }, { d: 6 }, { d: 7 },
-  { d: 8 }, { d: 9 }, { d: 10 }, { d: 11 }, { d: 12 }, { d: 13 }, { d: 14 },
-  { d: 15 }, { d: 16 }, { d: 17 },
-  { d: 18, kind: "trip" as const, title: "Puri Trip", note: "3 voices on Howrah Express photo" },
-  { d: 19, kind: "trip" as const, title: "Puri Beach", note: "Morning walk recording" },
-  { d: 20 }, { d: 21 },
-  { d: 22, kind: "birthday" as const, title: "Ma's Birthday", note: "Ask about her favorite song from 1998" },
-  { d: 23 },
-  { d: 24, kind: "remembrance" as const, title: "Dadu (Subir)", note: "In Loving Memory · listen to his train story" },
-  { d: 25 }, { d: 26 }, { d: 27 }, { d: 28 }, { d: 29 }, { d: 30 }, { d: 31 },
-];
-
 export function TimelineCalendarShowcase() {
   const { t } = useLanguage();
   const [tab, setTab] = useState<"timeline" | "calendar">("calendar");
   const [selectedDay, setSelectedDay] = useState(18);
+
+  const TIMELINE_EVENTS = [
+    {
+      id: "dec-18",
+      date: "DEC 18, 2023",
+      title: t("tlDay1Title"),
+      speakers: "Dadu · Ma · Riya",
+      voices: 3,
+      kind: "trip" as const,
+      snippet: t("tlDay1Note"),
+    },
+    {
+      id: "oct-21",
+      date: "OCT 21, 2018",
+      title: t("tlDay2Title"),
+      speakers: "Ma",
+      voices: 2,
+      kind: "memory" as const,
+      snippet: t("tlDay2Note"),
+    },
+    {
+      id: "dec-24",
+      date: "DEC 24",
+      title: t("tlDay3Title"),
+      speakers: t("tlLegendMemory"),
+      voices: 1,
+      kind: "remembrance" as const,
+      snippet: t("tlDay3Note"),
+    },
+  ];
+
+  const CALENDAR_DAYS = [
+    { d: 1 }, { d: 2 }, { d: 3 }, { d: 4 }, { d: 5 }, { d: 6 }, { d: 7 },
+    { d: 8 }, { d: 9 }, { d: 10 }, { d: 11 }, { d: 12 }, { d: 13 }, { d: 14 },
+    { d: 15 }, { d: 16 }, { d: 17 },
+    { d: 18, kind: "trip" as const, title: t("tlDay1Title"), note: t("tlDay1Note") },
+    { d: 19, kind: "trip" as const, title: t("tlDayBeach"), note: t("tlDayBeachNote") },
+    { d: 20 }, { d: 21 },
+    { d: 22, kind: "birthday" as const, title: t("tlDayMaBday"), note: t("tlBirthdayNote") },
+    { d: 23 },
+    { d: 24, kind: "remembrance" as const, title: t("tlDay3Title"), note: t("tlRemembranceNote") },
+    { d: 25 }, { d: 26 }, { d: 27 }, { d: 28 }, { d: 29 }, { d: 30 }, { d: 31 },
+  ];
 
   const activeDay =
     CALENDAR_DAYS.find((item) => item.d === selectedDay) ?? CALENDAR_DAYS[17]!;
@@ -128,19 +128,19 @@ export function TimelineCalendarShowcase() {
                   <div className="mb-5 flex items-center justify-between">
                     <div>
                       <span className="font-code text-[10px] uppercase tracking-[0.14em] text-[#A83C12]">
-                        Interactive preview
+                        {t("tlPreviewBadge")}
                       </span>
-                      <h3 className="font-editorial text-3xl leading-none">December</h3>
+                      <h3 className="font-editorial text-3xl leading-none">{t("tlMonthDec")}</h3>
                     </div>
                     <div className="flex flex-wrap gap-3 text-[11px] text-[#4E4B5C]">
                       <span className="inline-flex items-center gap-1">
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#C94B1A]" /> Trip
+                        <span className="h-2.5 w-2.5 rounded-full bg-[#C94B1A]" /> {t("tlLegendTrip")}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Birthday
+                        <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> {t("tlLegendBirthday")}
                       </span>
                       <span className="inline-flex items-center gap-1">
-                        <Star className="h-3 w-3 fill-[#F5C451] text-[#C88E1A]" /> Memory
+                        <Star className="h-3 w-3 fill-[#F5C451] text-[#C88E1A]" /> {t("tlLegendMemory")}
                       </span>
                     </div>
                   </div>
@@ -206,14 +206,14 @@ export function TimelineCalendarShowcase() {
                       )}
                     </div>
                     <h3 className="font-editorial mt-4 text-3xl leading-tight">
-                      {activeDay.title || "Quiet archive day"}
+                      {activeDay.title || t("tlQuietTitle")}
                     </h3>
                     <p className="mt-2.5 text-sm leading-relaxed text-[#D0CBE0]">
                       {activeDay.kind === "birthday"
                         ? t("tlBirthdayNote")
                         : activeDay.kind === "remembrance"
                           ? t("tlRemembranceNote")
-                          : activeDay.note || "Tap Dec 18, 19, 22, or 24 to preview trip stories, birthdays, and remembrance days."}
+                          : activeDay.note || t("tlQuietNote")}
                     </p>
                   </div>
 
@@ -221,14 +221,14 @@ export function TimelineCalendarShowcase() {
                     {activeDay.kind === "birthday" ? (
                       <div className="inline-flex items-center gap-2 rounded-full bg-emerald-500/20 px-3.5 py-2 text-xs font-semibold text-emerald-200">
                         <PhoneCall className="h-3.5 w-3.5" />
-                        <span>Gentle call reminder ready</span>
+                        <span>{t("tlCallReady")}</span>
                       </div>
                     ) : null}
                     <Link
                       href="/calendar"
                       className="flex w-full items-center justify-center rounded-full bg-[#FF7A2F] py-3 text-xs font-bold text-[#0E1126] transition hover:bg-[#FF9254]"
                     >
-                      Open {t("navCalendar")} →
+                      {t("tlOpenCalendar")} →
                     </Link>
                   </div>
                 </div>

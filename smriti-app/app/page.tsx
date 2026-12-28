@@ -62,7 +62,7 @@ export default function HomePage() {
               <LandingText k="navTimeline" fallback="Timeline" />
             </a>
             <a href="#modes" className="transition-colors hover:text-[#151624]">
-              <LandingText k="navTwoViews" fallback="Two views" />
+              <LandingText k="navTwoViews" fallback="Three views" />
             </a>
             <a href="#demo-video" className="transition-colors hover:text-[#151624]">
               <LandingText k="navDemoVideo" fallback="Demo video" />
@@ -230,7 +230,7 @@ export default function HomePage() {
                 <span lang="bn" className="font-bangla mr-2 text-lg text-[#E6BF70]">
                   স্মৃতি
                 </span>
-                — Sans. <em>that which is remembered</em>
+                — <em><LandingText k="interludeSanskrit" fallback="that which is remembered" /></em>
               </p>
             </RevealOnScroll>
           </div>
@@ -269,7 +269,7 @@ export default function HomePage() {
                 <div className="archival-print flex h-full flex-col justify-between rounded-[24px] border border-[#151624]/12 p-7">
                   <div>
                     <span className="inline-block rounded-full bg-[#151624] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#E6BF70]">
-                      Admins &amp; Family
+                      <LandingText k="modeAdminBadge" fallback="Admins & Family" />
                     </span>
                     <h3 className="font-editorial mt-4 text-3xl">
                       <LandingText k="dashboardCardTitle" fallback="Family Dashboard & Studio" />
@@ -294,7 +294,7 @@ export default function HomePage() {
                 <div className="flex h-full flex-col justify-between rounded-[24px] border border-[#E6BF70]/35 bg-[#121324] p-7 text-[#FAF7F2] shadow-[0_24px_60px_-24px_rgba(18,19,36,0.5)]">
                   <div>
                     <span className="inline-block rounded-full bg-[#FF7A2F] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#0E1126]">
-                      Voice Q&amp;A
+                      <LandingText k="modeVoiceBadge" fallback="Voice Q&A" />
                     </span>
                     <h3 className="font-editorial mt-4 text-3xl">
                       <LandingText k="listenCardTitle" fallback="Easy Listen Mode" />
@@ -319,7 +319,7 @@ export default function HomePage() {
                 <div className="flex h-full flex-col justify-between rounded-[24px] border border-[#3D6657]/25 bg-[#F4F7F2] p-7 text-[#182840]">
                   <div>
                     <span className="inline-block rounded-full bg-[#244237] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#D4E1CB]">
-                      Zero Navigation
+                      <LandingText k="modeZeroNavBadge" fallback="Zero Navigation" />
                     </span>
                     <h3 className="font-editorial mt-4 text-3xl">
                       <LandingText k="seniorCardTitle" fallback="Senior Mode" />

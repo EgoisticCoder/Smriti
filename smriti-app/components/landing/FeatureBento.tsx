@@ -15,33 +15,6 @@ import {
 import { useLanguage } from "@/components/LanguageProvider";
 import { RevealOnScroll } from "./RevealOnScroll";
 
-const VOICES = [
-  {
-    id: "dadu",
-    name: "Dadu (Subir)",
-    tag: "In Loving Memory · Sample voice",
-    color: "#E6BF70",
-    quote:
-      "We boarded the Howrah Express after sunset with two steel tiffin boxes and stopped at Kharagpur station at midnight for hot ginger chai in clay cups.",
-  },
-  {
-    id: "ma",
-    name: "Ma (Ananya)",
-    tag: "Contributor · Sample voice",
-    color: "#E56A32",
-    quote:
-      "Baba swore tea tasted sweeter near the station bookstall. We nearly dropped the muri packet when the whistle blew early and everyone burst out laughing!",
-  },
-  {
-    id: "riya",
-    name: "Riya (Granddaughter)",
-    tag: "Contributor · Sample voice",
-    color: "#34D399",
-    quote:
-      "From the window seat I watched platform four glow orange in the fog. Dadu handed me half his cup and said never sleep through Kharagpur.",
-  },
-];
-
 const MINI_QR = [
   1,1,1,0,1,1,1,
   1,0,1,1,1,0,1,
@@ -56,6 +29,11 @@ export function FeatureBento() {
   const { t } = useLanguage();
   const [voiceIdx, setVoiceIdx] = useState(0);
   const [largePreview, setLargePreview] = useState(false);
+  const VOICES = [
+    { id: "dadu", name: "Dadu (Subir)", tag: t("tlDay3Title"), color: "#E6BF70", quote: t("fbDaduQuote") },
+    { id: "ma", name: "Ma (Ananya)", tag: t("bentoMultiTitle"), color: "#E56A32", quote: t("fbMaQuote") },
+    { id: "riya", name: "Riya", tag: t("fbMultiBadge"), color: "#34D399", quote: t("fbRiyaQuote") },
+  ];
   const activeVoice = VOICES[voiceIdx] ?? VOICES[0]!;
 
   return (
@@ -77,7 +55,7 @@ export function FeatureBento() {
             </h2>
           </div>
           <p className="max-w-sm text-[15px] leading-relaxed text-[#4E4B5C]">
-            Click the cards below to preview how multiple voices, QR postcards, and Easy Listen Mode work together.
+            {t("fbSubhead")}
           </p>
         </RevealOnScroll>
 
@@ -88,9 +66,9 @@ export function FeatureBento() {
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="font-code inline-flex items-center gap-1.5 rounded-full border border-[#E6BF70]/35 bg-[#E6BF70]/10 px-3 py-1 text-[10px] uppercase tracking-wider text-[#E6BF70]">
-                    <Mic className="h-3 w-3" /> 3 Voices, 1 Photo
+                    <Mic className="h-3 w-3" /> {t("fbMultiBadge")}
                   </span>
-                  <span className="text-xs text-[#ABA8BA]">Puri Winter Trip · Dec 2023</span>
+                  <span className="text-xs text-[#ABA8BA]">{t("fbMultiTrip")}</span>
                 </div>
 
                 <h3 className="font-editorial mt-5 text-3xl leading-tight sm:text-4xl">
@@ -134,12 +112,12 @@ export function FeatureBento() {
               </div>
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-4 text-xs text-[#ABA8BA]">
-                <span>All 3 raw clips stay intact forever.</span>
+                <span>{t("fbMultiFoot")}</span>
                 <Link
                   href="/trips"
                   className="font-semibold text-[#E6BF70] hover:underline"
                 >
-                  Explore Trips →
+                  {t("fbExploreTrips")}
                 </Link>
               </div>
             </div>
@@ -150,7 +128,7 @@ export function FeatureBento() {
             <div className="archival-print flex h-full flex-col justify-between rounded-[28px] border border-[#151624]/12 p-7 sm:p-8">
               <div>
                 <span className="font-code inline-flex items-center gap-1.5 rounded-full bg-[#FFF5ED] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#A83C12]">
-                  <QrCode className="h-3 w-3" /> Printable QR Postcard
+                  <QrCode className="h-3 w-3" /> {t("fbQrBadge")}
                 </span>
                 <h3 className="font-editorial mt-4 text-3xl leading-tight">
                   {t("bentoQrTitle")}
@@ -163,10 +141,10 @@ export function FeatureBento() {
               <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-[#151624]/12 bg-[#FAF7F2] p-4">
                 <div className="space-y-1">
                   <div className="text-xs font-bold uppercase tracking-wide text-[#151624]">
-                    Single-memory link
+                    {t("fbQrSingleLabel")}
                   </div>
                   <div className="text-[11px] text-[#4E4B5C]">
-                    30-day expiry · One-tap Revoke → 410 Gone
+                    {t("fbQrSingleSub")}
                   </div>
                 </div>
                 <div
@@ -214,14 +192,14 @@ export function FeatureBento() {
                 </h3>
                 <div className="mt-5 flex items-center justify-center gap-2 rounded-2xl bg-[#FF7A2F] py-4 text-sm font-extrabold text-[#0E1126]">
                   <Volume2 className="h-5 w-5" />
-                  <span>ASK · Tap or Hold</span>
+                  <span>{t("fbListenAskBtn")}</span>
                 </div>
               </div>
               <Link
                 href="/listen"
                 className="mt-5 inline-flex text-xs font-semibold text-[#F5C451] hover:underline"
               >
-                Open Easy Listen Mode →
+                {t("fbOpenListen")}
               </Link>
             </div>
           </RevealOnScroll>
@@ -231,20 +209,20 @@ export function FeatureBento() {
             <div className="flex h-full flex-col justify-between rounded-[28px] border border-[#E6BF70] bg-[#FFFBF0] p-7 text-[#151624]">
               <div>
                 <span className="font-code inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-[#8A6200]">
-                  <Sparkles className="h-3.5 w-3.5" /> Blank-Mic Fix
+                  <Sparkles className="h-3.5 w-3.5" /> {t("fbBlankMicBadge")}
                 </span>
                 <h3 className="font-editorial mt-3 text-2xl leading-snug sm:text-3xl">
-                  &ldquo;Who packed the two steel tiffin boxes for the Howrah Express?&rdquo;
+                  &ldquo;{t("fbFollowUpSample")}&rdquo;
                 </h3>
                 <p className="mt-3 text-xs leading-relaxed text-[#4E4B5C]">
-                  After every story, Smriti suggests 1 gentle follow-up question attached to the same photo — never inventing facts.
+                  {t("fbFollowUpSub")}
                 </p>
               </div>
               <Link
                 href="/add"
                 className="mt-5 inline-flex text-xs font-semibold text-[#A83C12] hover:underline"
               >
-                Try Family Studio →
+                {t("fbTryStudio")}
               </Link>
             </div>
           </RevealOnScroll>
@@ -278,7 +256,7 @@ export function FeatureBento() {
               </div>
               <div className="mt-5 flex items-center gap-1.5 text-xs font-semibold text-emerald-800">
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                <span>Zero voice cloning · Zero guessing</span>
+                <span>{t("fbZeroBadge")}</span>
               </div>
             </div>
           </RevealOnScroll>

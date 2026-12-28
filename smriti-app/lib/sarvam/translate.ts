@@ -38,7 +38,7 @@ export async function translateWithMayura(params: {
           source_language_code: params.sourceLang,
           target_language_code: params.targetLang,
           model: cfg.translateModel,
-          mode: "modern-colloquial",
+          mode: "formal",
         }),
         signal: controller.signal,
       });

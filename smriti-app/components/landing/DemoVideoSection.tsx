@@ -5,17 +5,16 @@ import { PlayCircle } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { RevealOnScroll } from "./RevealOnScroll";
 
-const CHAPTERS = [
-  { time: "0:00", title: "Showcase Intro", desc: "Why voices matter behind photos" },
-  { time: "0:12", title: "Two Calm Views", desc: "Family Dashboard & Easy Listen Mode" },
-  { time: "0:25", title: "3 Voices, 1 Photo", desc: "Dadu, Ma & Riya + 1 follow-up question" },
-  { time: "0:42", title: "Easy Listen Mode", desc: "Howrah Express chai recall & 11 languages" },
-  { time: "0:58", title: "Printable QR Postcard", desc: "Scan with any camera, zero login, revocable" },
-  { time: "1:12", title: "Remembrance & Safety", desc: "In Loving Memory mode & 26/26 checks" },
-];
-
 export function DemoVideoSection() {
   const { t } = useLanguage();
+  const chapters = [
+    { time: "0:00", title: t("vidCh1Title"), desc: t("vidCh1Desc") },
+    { time: "0:16", title: t("vidCh2Title"), desc: t("vidCh2Desc") },
+    { time: "0:32", title: t("vidCh3Title"), desc: t("vidCh3Desc") },
+    { time: "0:50", title: t("vidCh4Title"), desc: t("vidCh4Desc") },
+    { time: "1:07", title: t("vidCh5Title"), desc: t("vidCh5Desc") },
+    { time: "1:27", title: t("vidCh6Title"), desc: t("vidCh6Desc") },
+  ];
 
   return (
     <section
@@ -56,10 +55,10 @@ export function DemoVideoSection() {
             </div>
             <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-5 py-3.5 text-xs text-[#D0CBE0]">
               <span>
-                <strong className="text-[#FAF7F2]">Smriti (স্মৃতি)</strong> — Product Showcase &amp; End-to-End Walkthrough (narrated with Sarvam Bulbul v4 Flash)
+                <strong className="text-[#FAF7F2]">Smriti (স্মৃতি)</strong> — {t("vidFigCaption")}
               </span>
               <span className="font-code text-[10px] uppercase tracking-wider text-[#E6BF70]">
-                1080p · No Autoplay
+                {t("vidNoAutoplay")}
               </span>
             </figcaption>
           </figure>
@@ -68,7 +67,7 @@ export function DemoVideoSection() {
         {/* Simple chapter index */}
         <RevealOnScroll delayMs={130}>
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {CHAPTERS.map((ch) => (
+            {chapters.map((ch) => (
               <div
                 key={ch.time}
                 className="rounded-2xl border border-[#151624]/10 bg-white px-4 py-3"

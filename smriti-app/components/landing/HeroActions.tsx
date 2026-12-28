@@ -90,13 +90,13 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
                   />
                   <div>
                     <p className="font-code mb-1 text-[10px] uppercase tracking-[0.16em] text-[#A83C12]">
-                      Private Family Album
+                      <LandingText k="modalEyebrow" fallback="Private Family Album" />
                     </p>
                     <h3
                       id="family-dialog-title"
                       className="font-editorial text-3xl leading-none text-[#151624] sm:text-4xl"
                     >
-                      Open My Family
+                        <LandingText k="ctaOpenFamily" fallback="Open My Family" />
                     </h3>
                   </div>
                 </div>
@@ -131,7 +131,11 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
                           : "border-transparent text-[#4E4B5C] hover:text-[#151624]"
                       }`}
                     >
-                      {key === "create" ? "Create Family" : "Join Family"}
+                      {key === "create" ? (
+                        <LandingText k="modalCreateTab" fallback="Create Family" />
+                      ) : (
+                        <LandingText k="modalJoinTab" fallback="Join Family" />
+                      )}
                     </button>
                   );
                 })}
@@ -140,27 +144,33 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
               {tab === "create" ? (
                 <div className="space-y-4 text-[14.5px] leading-relaxed text-[#4E4B5C]">
                   <p>
-                    Start a private family album with multiple stories per photo, easy voice-guided setup, birthday reminders, and a family help number.
+                    <LandingText
+                      k="modalCreateBody"
+                      fallback="Start a private family album with multiple stories per photo, easy voice-guided setup, birthday reminders, and a family help number."
+                    />
                   </p>
                   <Link
                     href="/open?mode=create"
                     onClick={() => setModalOpen(false)}
                     className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#151624] px-6 py-3.5 text-sm font-semibold text-[#FAF7F2] transition-colors hover:bg-[#C94B1A]"
                   >
-                    Continue to Create Family →
+                    <LandingText k="modalCreateCta" fallback="Continue to Create Family →" />
                   </Link>
                 </div>
               ) : (
                 <div className="space-y-4 text-[14.5px] leading-relaxed text-[#4E4B5C]">
                   <p>
-                    Have an invite code from a relative? Join your family circle by typing or speaking — no complicated signup needed.
+                    <LandingText
+                      k="modalJoinBody"
+                      fallback="Have an invite code from a relative? Join your family circle by typing or speaking — no complicated signup needed."
+                    />
                   </p>
                   <Link
                     href="/open?mode=join"
                     onClick={() => setModalOpen(false)}
                     className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#151624] px-6 py-3.5 text-sm font-semibold text-[#FAF7F2] transition-colors hover:bg-[#C94B1A]"
                   >
-                    Continue to Join Family →
+                    <LandingText k="modalJoinCta" fallback="Continue to Join Family →" />
                   </Link>
                 </div>
               )}
@@ -171,7 +181,7 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
                   onClick={() => setModalOpen(false)}
                   className="text-xs font-semibold text-[#A83C12] hover:underline"
                 >
-                  Already in a family? Open Dashboard →
+                  <LandingText k="modalAlreadyMember" fallback="Already in a family? Open Dashboard →" />
                 </Link>
               </div>
             </div>

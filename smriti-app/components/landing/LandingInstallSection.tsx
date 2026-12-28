@@ -46,7 +46,7 @@ export function LandingInstallSection() {
                 onClick={() => pwa.setGuideOpen(true)}
                 className="link-editorial text-sm font-medium text-[#151624] cursor-pointer"
               >
-                See what to do after downloading
+                {t("instGuideLink")}
               </button>
             </div>
           </div>
@@ -61,21 +61,21 @@ export function LandingInstallSection() {
                 />
                 <div>
                   <div className="font-editorial text-2xl leading-none">Smriti (স্মৃতি)</div>
-                  <div className="mt-1 text-xs text-[#4E4B5C]">Works on Android, iPhone &amp; Desktop</div>
+                  <div className="mt-1 text-xs text-[#4E4B5C]">{t("instWorksOn")}</div>
                 </div>
               </div>
               <div className="space-y-2 text-xs text-[#4E4B5C]">
                 <div className="flex items-center gap-2 rounded-xl bg-[#F4EFE6] px-3.5 py-2.5">
                   <Smartphone className="h-4 w-4 text-[#C94B1A] shrink-0" />
-                  <span><strong>Birthdays &amp; Remembrance:</strong> timely reminders when a day arrives.</span>
+                  <span>{t("instB1")}</span>
                 </div>
                 <div className="flex items-center gap-2 rounded-xl bg-[#F4EFE6] px-3.5 py-2.5">
                   <Smartphone className="h-4 w-4 text-[#C94B1A] shrink-0" />
-                  <span><strong>Family Questions:</strong> alerts when someone raises a query.</span>
+                  <span>{t("instB2")}</span>
                 </div>
                 <div className="flex items-center gap-2 rounded-xl bg-[#F4EFE6] px-3.5 py-2.5">
                   <Smartphone className="h-4 w-4 text-[#C94B1A] shrink-0" />
-                  <span><strong>Helpline Built In:</strong> tap to call your family admin anytime.</span>
+                  <span>{t("instB3")}</span>
                 </div>
               </div>
             </div>
