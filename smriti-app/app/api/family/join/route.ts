@@ -55,14 +55,27 @@ export async function POST(request: Request) {
       if (error.code === "23505") {
         const { data: inv } = await admin
           .from("family_invites")
-          .select("family_id")
+          .select("family_id, role")
           .eq("code_hash", codeHash)
           .maybeSingle();
+
+        let actualRole: string | null = null;
+        if (inv?.family_id) {
+          const { data: mem } = await admin
+            .from("family_members")
+            .select("role")
+            .eq("family_id", inv.family_id)
+            .eq("user_id", user.id)
+            .maybeSingle();
+          actualRole = mem?.role ?? null;
+        }
 
         if (error.message.includes("REQUEST_ALREADY_PENDING")) {
           return NextResponse.json({
             status: "pending_approval",
             family_id: inv?.family_id ?? null,
+            invited_role: inv?.role ?? null,
+            actual_role: actualRole,
             message: "Your join request is already waiting for a Co-Admin to approve.",
           });
         }
@@ -70,7 +83,13 @@ export async function POST(request: Request) {
         return NextResponse.json({
           status: "already_member",
           family_id: inv?.family_id ?? null,
-          message: "You are already a member of this family archive.",
+          invited_role: inv?.role ?? null,
+          actual_role: actualRole ?? inv?.role ?? null,
+          can_return_to_admin: actualRole === "admin" && inv?.role !== "admin",
+          message:
+            actualRole === "admin" && inv?.role !== "admin"
+              ? `Opening ${inv?.role} view on this device — your admin role stays safe.`
+              : "You are already a member of this family archive.",
         });
       }
 

@@ -5,7 +5,7 @@ import {
   jsonError,
   requireFamilyRole,
 } from "@/lib/auth/guards";
-import { createSignedReadUrlsBatch } from "@/lib/storage/media";
+import { createSignedReadUrlsBatch, resolvePhotoUrl } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -81,7 +81,7 @@ export async function GET(
       story_id: story.id,
       family_id: story.family_id,
       family_name: famRes.data?.display_name ?? "Family Archive",
-      photo_url: photo?.storage_path ? signedMap.get(photo.storage_path) ?? null : null,
+      photo_url: photo?.storage_path ? resolvePhotoUrl(photo.storage_path, signedMap.get(photo.storage_path) ?? null) : null,
       audio_url: signedMap.get(story.audio_path) ?? null,
       quote,
       speaker_name: speakerRes.data?.display_name ?? "Family Member",

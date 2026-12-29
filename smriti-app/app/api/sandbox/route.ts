@@ -73,10 +73,39 @@ export async function POST(request: Request) {
     burstLimit(`sandbox:${ip}`);
 
     const user = await getVerifiedUser(request);
+    const url = new URL(request.url);
+    const forceNew = url.searchParams.get("force_new") === "1";
+
+    const admin = createSupabaseAdminClient();
+
+    // REUSE existing active sandbox family for this user so judges/users never pile up duplicates!
+    if (!forceNew) {
+      const { data: existingMem } = await admin
+        .from("family_members")
+        .select("family_id, families!inner(id, slug, expires_at, is_sandbox)")
+        .eq("user_id", user.id)
+        .eq("families.is_sandbox", true)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      const fam = existingMem?.families as unknown as
+        | { id: string; slug: string; expires_at: string | null; is_sandbox: boolean }
+        | undefined;
+      if (fam?.id && (!fam.expires_at || Date.parse(fam.expires_at) > Date.now())) {
+        return NextResponse.json({
+          family_id: fam.id,
+          slug: fam.slug,
+          expires_at: fam.expires_at,
+          is_sandbox: true,
+          reused: true,
+        });
+      }
+    }
+
     await enforceQuota(`ip:${ip}`, "create_sandbox", 10);
     await enforceQuota(`user:${user.id}`, "create_sandbox", 4);
 
-    const admin = createSupabaseAdminClient();
     const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
     const slug = slugifyFamilyName("sen-demo-sandbox");
 
@@ -217,13 +246,23 @@ export async function POST(request: Request) {
         },
         {
           family_id: familyId,
-          title: "Durga Puja Courtyard",
+          title: "Sunday Lunch",
           title_source: "ai_suggested",
-          start_date: "2024-10-10",
+          start_date: "2024-10-13",
           end_date: "2024-10-13",
           coarse_location: "Kolkata",
           summary:
-            "Evening dhaak echoes, brass lamps, and Sunday kitchen rituals passed down across generations.",
+            "Ma's sunlit Sunday kitchen counter with the vintage blue recipe tin, mustard oil bottle, and handwritten hilsa mustard recipe notes.",
+        },
+        {
+          family_id: familyId,
+          title: "Durga Puja Courtyard",
+          title_source: "ai_suggested",
+          start_date: "2024-10-10",
+          end_date: "2024-10-12",
+          coarse_location: "Kolkata",
+          summary:
+            "Evening dhaak echoes, glowing brass oil lamps on terracotta tiles, and marigold garlands along the old veranda pillars.",
         },
       ])
       .select("id, title");
@@ -234,6 +273,7 @@ export async function POST(request: Request) {
 
     const puriTripId = trips.find((t) => t.title.includes("Puri"))!.id;
     const pujaTripId = trips.find((t) => t.title.includes("Durga"))!.id;
+    const sundayTripId = trips.find((t) => t.title.includes("Sunday"))!.id;
 
     // Copy optional real seed assets from smriti-demo-assets or fallback WAV audio
     const fallbackWav = buildDemoFallbackWav();
@@ -331,7 +371,7 @@ export async function POST(request: Request) {
         },
         {
           family_id: familyId,
-          trip_id: pujaTripId,
+          trip_id: sundayTripId,
           canonical_uploader_id: maMemberId,
           storage_path: `${familyId}/demo/durga-puja-courtyard.jpg`,
           width: 1600,
@@ -352,7 +392,7 @@ export async function POST(request: Request) {
         },
         {
           family_id: familyId,
-          trip_id: pujaTripId,
+          trip_id: sundayTripId,
           canonical_uploader_id: maMemberId,
           storage_path: `${familyId}/demo/sunday-kitchen.jpg`,
           width: 1400,
@@ -384,6 +424,7 @@ export async function POST(request: Request) {
 
     await admin.from("trips").update({ cover_photo_id: puriPhotoId }).eq("id", puriTripId);
     await admin.from("trips").update({ cover_photo_id: pujaPhotoId }).eq("id", pujaTripId);
+    await admin.from("trips").update({ cover_photo_id: kitchenPhotoId }).eq("id", sundayTripId);
 
     await admin.from("photo_credit_members").insert([
       { photo_id: puriPhotoId, member_id: daduMemberId },
@@ -496,7 +537,7 @@ export async function POST(request: Request) {
         {
           family_id: familyId,
           photo_id: kitchenPhotoId,
-          trip_id: pujaTripId,
+          trip_id: sundayTripId,
           speaker_member_id: maMemberId,
           origin: "contributor",
           audio_path: kitchenAudioPath,

@@ -111,7 +111,22 @@ export function DashboardClient() {
   const { showToast } = useToast();
   const searchParams = useSearchParams();
   const highlightTab = searchParams.get("tab") ?? "overview";
+  const roleViewParam = searchParams.get("role_view");
   const pwa = usePwaInstall();
+
+  const [previewRole, setPreviewRole] = useState<"contributor" | "listener" | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (roleViewParam === "contributor" || roleViewParam === "listener") {
+      setPreviewRole(roleViewParam);
+    } else {
+      const saved = window.sessionStorage.getItem("smriti_preview_role");
+      if (saved === "contributor" || saved === "listener") {
+        setPreviewRole(saved);
+      }
+    }
+  }, [roleViewParam]);
 
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -385,8 +400,10 @@ export function DashboardClient() {
     }
   };
 
-  const isAdmin = data?.viewer_member.role === "admin";
-  const isEditor = isAdmin || data?.viewer_member.role === "contributor";
+  const realIsAdmin = data?.viewer_member.role === "admin";
+  const isPreviewingLowerRole = Boolean(realIsAdmin && previewRole);
+  const isAdmin = Boolean(realIsAdmin && !previewRole);
+  const isEditor = isAdmin || previewRole === "contributor" || data?.viewer_member.role === "contributor";
 
   return (
     <div className="min-h-screen bg-[#F4EFE6] pb-28 text-[#151624] xl:pb-20">
@@ -411,6 +428,28 @@ export function DashboardClient() {
           </div>
         ) : (
           <div className="space-y-7">
+            {/* Single-phone role preview banner — shown ONLY when a real DB admin previews Contributor/Listener view */}
+            {isPreviewingLowerRole ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E6BF70] bg-[#FFFBF0] px-4 py-3 text-xs font-medium text-[#7C5600] sm:text-sm">
+                <span>
+                  Viewing as <strong className="capitalize">{previewRole}</strong> (your real Admin access is completely safe).
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (typeof window !== "undefined") {
+                      window.sessionStorage.removeItem("smriti_preview_role");
+                    }
+                    setPreviewRole(null);
+                    window.history.replaceState({}, "", "/dashboard");
+                  }}
+                  className="cursor-pointer rounded-full bg-[#151624] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#C94B1A]"
+                >
+                  Return to Admin View
+                </button>
+              </div>
+            ) : null}
+
             {/* ── TWILIGHT COMMAND HERO (zero heavy blur-3xl blobs for 60fps mobile!) ── */}
             <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1B1E4B] via-[#121436] to-[#0C0E24] p-5 text-[#FAF7F2] shadow-[0_28px_60px_-28px_rgba(12,14,36,0.6)] sm:rounded-[32px] sm:p-9">
               <div className="relative z-10 flex flex-col gap-5">

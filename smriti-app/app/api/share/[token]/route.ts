@@ -6,7 +6,7 @@ import {
   HttpError,
   jsonError,
 } from "@/lib/auth/guards";
-import { createSignedReadUrlsBatch } from "@/lib/storage/media";
+import { createSignedReadUrlsBatch, resolvePhotoUrl } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { ShareCardPayload } from "@/lib/types";
 
@@ -93,7 +93,7 @@ export async function GET(
 
     const payload: ShareCardPayload = {
       story_id: story.id,
-      photo_url: photo?.storage_path ? signedMap.get(photo.storage_path) ?? null : null,
+      photo_url: photo?.storage_path ? resolvePhotoUrl(photo.storage_path, signedMap.get(photo.storage_path) ?? null) : null,
       audio_url: signedMap.get(story.audio_path) ?? null,
       quote,
       speaker_name: speakerRes.data?.display_name ?? "Family Member",

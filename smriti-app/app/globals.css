@@ -207,6 +207,43 @@ body {
   outline-offset: 3px;
 }
 
+/* True A+ scalable typography mode (scales headings, paragraphs, buttons & cards cleanly) */
+.smriti-large-text {
+  font-size: 1.2rem;
+}
+.smriti-large-text p,
+.smriti-large-text blockquote,
+.smriti-large-text li,
+.smriti-large-text span.leading-relaxed,
+.smriti-large-text button,
+.smriti-large-text a {
+  line-height: 1.45;
+}
+.smriti-large-text .text-xs {
+  font-size: 0.92rem !important;
+}
+.smriti-large-text .text-sm {
+  font-size: 1.08rem !important;
+}
+.smriti-large-text .text-base {
+  font-size: 1.22rem !important;
+}
+.smriti-large-text .text-lg {
+  font-size: 1.38rem !important;
+}
+.smriti-large-text .text-xl {
+  font-size: 1.56rem !important;
+}
+.smriti-large-text .text-2xl {
+  font-size: 1.82rem !important;
+}
+.smriti-large-text .text-3xl {
+  font-size: 2.15rem !important;
+}
+.smriti-large-text .text-4xl {
+  font-size: 2.55rem !important;
+}
+
 /* Strictly respect prefers-reduced-motion */
 @media (prefers-reduced-motion: reduce) {
   html {

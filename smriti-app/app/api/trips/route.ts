@@ -5,7 +5,7 @@ import {
   jsonError,
   resolveUserFamilyMember,
 } from "@/lib/auth/guards";
-import { createSignedReadUrlsBatch } from "@/lib/storage/media";
+import { createSignedReadUrlsBatch, resolvePhotoUrl } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { PhotoRow, TripRow } from "@/lib/types";
 
@@ -66,7 +66,7 @@ export async function GET(request: Request) {
       const coverPath = coverPaths[idx];
       return {
         ...t,
-        cover_url: coverPath ? signedMap.get(coverPath) ?? null : null,
+        cover_url: coverPath ? resolvePhotoUrl(coverPath, signedMap.get(coverPath) ?? null) : null,
         photo_count: tripPhotos.length,
         story_count: storyCount,
       };

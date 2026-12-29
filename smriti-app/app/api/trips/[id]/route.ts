@@ -8,7 +8,7 @@ import {
   maskMemberContact,
   requireFamilyRole,
 } from "@/lib/auth/guards";
-import { createSignedReadUrlsBatch } from "@/lib/storage/media";
+import { createSignedReadUrlsBatch, resolvePhotoUrl } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type {
   AudioSegmentRow,
@@ -108,7 +108,7 @@ export async function GET(
 
     const hydratedPhotos = photos.map((p) => ({
       ...p,
-      signed_url: signedMap.get(p.storage_path) ?? null,
+      signed_url: resolvePhotoUrl(p.storage_path, signedMap.get(p.storage_path) ?? null),
       stories: hydratedStories.filter((s) => s.photo_id === p.id),
       combined_summary: combined.find((c) => c.photo_id === p.id) ?? null,
     }));

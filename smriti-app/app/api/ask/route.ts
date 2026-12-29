@@ -14,7 +14,7 @@ import { answerFamilyQuestion } from "@/lib/sarvam/llm";
 import { verifyAnswerWithPrism } from "@/lib/sarvam/prism";
 import { translateWithMayura } from "@/lib/sarvam/translate";
 import { synthesizeAndCacheTts } from "@/lib/sarvam/tts";
-import { createSignedReadUrlsBatch } from "@/lib/storage/media";
+import { createSignedReadUrlsBatch, resolvePhotoUrl } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import {
   ALL_LANG_CODES,
@@ -384,7 +384,7 @@ export async function POST(request: Request) {
       matches.push({
         story_id: s.id,
         photo_id: s.photo_id,
-        photo_url: ph ? signedMap.get(ph.storage_path) ?? null : null,
+        photo_url: ph ? resolvePhotoUrl(ph.storage_path, signedMap.get(ph.storage_path) ?? null) : null,
         original_audio_url: signedMap.get(s.audio_path) ?? null,
         translated_audio_url: translatedAudioUrl,
         transcript: transcript || null,

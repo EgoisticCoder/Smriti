@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Loader2,
   Mail,
+  Mic,
   Plus,
   UserPlus,
 } from "lucide-react";
@@ -66,6 +67,8 @@ export function OpenClient() {
   const [joinName, setJoinName] = useState("");
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinMessage, setJoinMessage] = useState<string | null>(null);
+  const [inviteModalOpen, setInviteModalOpen] = useState(Boolean(prefilledCode));
+  const [modalListening, setModalListening] = useState(false);
 
   // Email backup
   const [backupEmail, setBackupEmail] = useState("");
@@ -151,12 +154,30 @@ export function OpenClient() {
       clearSessionCache();
       if (payload.status === "pending_approval") {
         setJoinMessage("Request sent! Your family admin will approve you soon.");
+        setInviteModalOpen(false);
       } else {
         if (payload.family_id) setStoredFamilyId(payload.family_id);
-        setJoinMessage("Welcome home! Taking you to your family dashboard…");
+        const targetRole = payload.invited_role || payload.role || "contributor";
+        // Safe single-phone judge flow: if an Admin clicks a Contributor/Listener invite link,
+        // preview that role WITHOUT demoting their real DB admin permissions!
+        if (typeof window !== "undefined") {
+          if (payload.can_return_to_admin && targetRole !== "admin") {
+            window.sessionStorage.setItem("smriti_preview_role", targetRole);
+          } else {
+            window.sessionStorage.removeItem("smriti_preview_role");
+          }
+        }
+        setInviteModalOpen(false);
+        setJoinMessage(payload.message || "Welcome home! Opening your dashboard…");
         const updated = await fetchSessionInfo(true);
         setSession(updated);
-        window.setTimeout(() => router.push("/dashboard"), 800);
+        const dest =
+          targetRole === "listener"
+            ? "/listen"
+            : targetRole === "contributor"
+              ? "/dashboard?role_view=contributor"
+              : "/dashboard";
+        window.setTimeout(() => router.push(dest), 350);
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not join family.";
@@ -202,6 +223,91 @@ export function OpenClient() {
   return (
     <div className="min-h-screen bg-[#F4EFE6] pb-28 text-[#151624] xl:pb-20">
       <FloatingNav tone="editorial" />
+
+      {/* Focused instant top-level dialog when clicking an invite link (?code=...) — ZERO scrolling! */}
+      {inviteModalOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="invite-quick-join-title"
+          className="fixed inset-0 z-[9995] flex items-center justify-center bg-[#121324]/75 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-[28px] border border-[#151624]/15 bg-[#FCF9F3] p-6 text-[#151624] shadow-2xl sm:p-7">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <span className="inline-block rounded-full bg-[#FFF5ED] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#C94B1A]">
+                  Family Invite Ready
+                </span>
+                <h2 id="invite-quick-join-title" className="font-editorial mt-2 text-3xl font-semibold">
+                  Join with one tap
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInviteModalOpen(false)}
+                className="cursor-pointer rounded-full border border-[#151624]/20 px-3 py-1 text-xs font-semibold"
+              >
+                ×
+              </button>
+            </div>
+            <p className="mt-2 text-xs text-[#4E4B5C]">
+              Your invite code is safely loaded (kept hidden for privacy). Enter or speak your name to open your assigned dashboard right away.
+            </p>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submitJoin({ yourName: joinName, inviteCode }).catch(() => {});
+              }}
+              className="mt-4 space-y-3"
+            >
+              <div className="flex gap-2">
+                <input
+                  required
+                  autoFocus
+                  value={joinName}
+                  onChange={(e) => setJoinName(e.target.value)}
+                  placeholder="Your name (e.g., Arjun)"
+                  className="min-w-0 flex-1 rounded-2xl border border-[#151624]/20 bg-white px-4 py-3 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const win = window as unknown as {
+                      SpeechRecognition?: new () => { lang: string; onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; start: () => void };
+                      webkitSpeechRecognition?: new () => { lang: string; onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; start: () => void };
+                    };
+                    const Rec = win.SpeechRecognition || win.webkitSpeechRecognition;
+                    if (!Rec) return;
+                    const r = new Rec();
+                    r.lang = lang;
+                    setModalListening(true);
+                    r.onresult = (ev) => {
+                      const heard = ev.results?.[0]?.[0]?.transcript?.trim() ?? "";
+                      if (heard) setJoinName(heard.replace(/^(my name is|i am|call me)\s+/i, "").trim());
+                    };
+                    r.onend = () => setModalListening(false);
+                    r.start();
+                  }}
+                  aria-label="Speak your name"
+                  className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded-2xl border px-3.5 text-xs font-semibold ${
+                    modalListening ? "border-red-500 bg-red-600 text-white" : "border-[#C94B1A]/35 bg-[#FFF5ED] text-[#C94B1A]"
+                  }`}
+                >
+                  <Mic className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+              <button
+                type="submit"
+                disabled={joinBusy}
+                className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C94B1A] px-5 py-3 text-sm font-bold text-white hover:bg-[#B84014] disabled:opacity-60"
+              >
+                {joinBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+                <span>Join Family Now</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      ) : null}
 
       <main className="mx-auto max-w-5xl px-4 pt-24 sm:px-6 sm:pt-28">
         <div>

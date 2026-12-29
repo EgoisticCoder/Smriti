@@ -11,10 +11,11 @@ export function TimelineCalendarShowcase() {
   const [tab, setTab] = useState<"timeline" | "calendar">("calendar");
   const [selectedDay, setSelectedDay] = useState(18);
 
-  const TIMELINE_EVENTS = [
+  const SHARED_DEC_EVENTS = [
     {
       id: "dec-18",
-      date: "DEC 18, 2023",
+      d: 18,
+      date: "DEC 18",
       title: t("tlDay1Title"),
       speakers: "Dadu · Ma · Riya",
       voices: 3,
@@ -22,37 +23,46 @@ export function TimelineCalendarShowcase() {
       snippet: t("tlDay1Note"),
     },
     {
-      id: "oct-21",
-      date: "OCT 21, 2018",
-      title: t("tlDay2Title"),
-      speakers: "Ma",
+      id: "dec-19",
+      d: 19,
+      date: "DEC 19",
+      title: t("tlDayBeach"),
+      speakers: "Ma · Riya",
       voices: 2,
-      kind: "memory" as const,
-      snippet: t("tlDay2Note"),
+      kind: "trip" as const,
+      snippet: t("tlDayBeachNote"),
+    },
+    {
+      id: "dec-22",
+      d: 22,
+      date: "DEC 22",
+      title: t("tlDayMaBday"),
+      speakers: "Family Call",
+      voices: 1,
+      kind: "birthday" as const,
+      snippet: t("tlBirthdayNote"),
     },
     {
       id: "dec-24",
+      d: 24,
       date: "DEC 24",
       title: t("tlDay3Title"),
       speakers: t("tlLegendMemory"),
       voices: 1,
       kind: "remembrance" as const,
-      snippet: t("tlDay3Note"),
+      snippet: t("tlRemembranceNote"),
     },
   ];
 
-  const CALENDAR_DAYS = [
-    { d: 1 }, { d: 2 }, { d: 3 }, { d: 4 }, { d: 5 }, { d: 6 }, { d: 7 },
-    { d: 8 }, { d: 9 }, { d: 10 }, { d: 11 }, { d: 12 }, { d: 13 }, { d: 14 },
-    { d: 15 }, { d: 16 }, { d: 17 },
-    { d: 18, kind: "trip" as const, title: t("tlDay1Title"), note: t("tlDay1Note") },
-    { d: 19, kind: "trip" as const, title: t("tlDayBeach"), note: t("tlDayBeachNote") },
-    { d: 20 }, { d: 21 },
-    { d: 22, kind: "birthday" as const, title: t("tlDayMaBday"), note: t("tlBirthdayNote") },
-    { d: 23 },
-    { d: 24, kind: "remembrance" as const, title: t("tlDay3Title"), note: t("tlRemembranceNote") },
-    { d: 25 }, { d: 26 }, { d: 27 }, { d: 28 }, { d: 29 }, { d: 30 }, { d: 31 },
-  ];
+  const TIMELINE_EVENTS = SHARED_DEC_EVENTS;
+
+  const CALENDAR_DAYS = Array.from({ length: 31 }, (_, idx) => {
+    const dayNum = idx + 1;
+    const match = SHARED_DEC_EVENTS.find((ev) => ev.d === dayNum);
+    return match
+      ? { d: dayNum, kind: match.kind, title: match.title, note: match.snippet }
+      : { d: dayNum };
+  });
 
   const activeDay =
     CALENDAR_DAYS.find((item) => item.d === selectedDay) ?? CALENDAR_DAYS[17]!;
@@ -243,10 +253,14 @@ export function TimelineCalendarShowcase() {
                 className="relative space-y-4 border-l-2 border-[#C94B1A]/30 pl-6 sm:pl-8"
               >
                 {TIMELINE_EVENTS.map((ev) => (
-                  <div
-                    key={ev.id}
-                    className="relative rounded-[24px] border border-[#151624]/12 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-6"
-                  >
+                    <div
+                      key={ev.id}
+                      onClick={() => {
+                        setSelectedDay(ev.d);
+                        setTab("calendar");
+                      }}
+                      className="relative cursor-pointer rounded-[24px] border border-[#151624]/12 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#C94B1A]/40 hover:shadow-md sm:p-6"
+                    >
                     <span
                       className={`absolute -left-[33px] top-6 h-4 w-4 rounded-full border-4 border-[#FCF9F3] sm:-left-[41px] ${
                         ev.kind === "remembrance" ? "bg-[#E6BF70]" : "bg-[#C94B1A]"

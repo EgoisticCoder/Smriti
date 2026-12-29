@@ -6,7 +6,7 @@ import {
   maskMemberContact,
   resolveUserFamilyMember,
 } from "@/lib/auth/guards";
-import { createSignedReadUrlsBatch } from "@/lib/storage/media";
+import { createSignedReadUrlsBatch, resolvePhotoUrl } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type {
   AudioSegmentRow,
@@ -172,7 +172,7 @@ export async function GET(request: Request) {
       const creditIds = creditsMap.get(p.id) ?? (p.canonical_uploader_id ? [p.canonical_uploader_id] : []);
       return {
         ...p,
-        signed_url: signedMap.get(p.storage_path) ?? null,
+        signed_url: resolvePhotoUrl(p.storage_path, signedMap.get(p.storage_path) ?? null),
         credit_member_ids: creditIds,
         credit_names: creditIds.map((cid) => memberById.get(cid)?.display_name ?? "Family"),
         stories: storiesByPhoto.get(p.id) ?? [],

@@ -6,7 +6,7 @@ import {
   maskMemberContact,
   resolveUserFamilyMember,
 } from "@/lib/auth/guards";
-import { createSignedReadUrlsBatch } from "@/lib/storage/media";
+import { createSignedReadUrlsBatch, resolvePhotoUrl } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type {
   FamilyMemberRow,
@@ -170,7 +170,7 @@ export async function GET(request: Request) {
         confirmed_at: p.confirmed_at,
         duplicate_status: p.duplicate_status,
         duplicate_distance: p.duplicate_distance,
-        signed_url: signedMap.get(p.storage_path) ?? null,
+        signed_url: resolvePhotoUrl(p.storage_path, signedMap.get(p.storage_path) ?? null),
         story_count: pStories.length,
         first_story_id: confirmedStory?.id ?? null,
         has_combined: Boolean(comb),

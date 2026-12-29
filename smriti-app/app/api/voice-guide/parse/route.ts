@@ -35,7 +35,7 @@ const ParseRequestSchema = z.object({
 });
 
 const ParsedVoiceResultSchema = z.object({
-  intent: z.enum(["create", "join", "yes", "no", "skip", "provide_value", "unclear"]),
+  intent: z.enum(["create", "join", "yes", "no", "skip", "provide_value", "update_other_field", "unclear"]),
   family_name: z.string().max(80).nullable().default(null),
   your_name: z.string().max(80).nullable().default(null),
   phone: z.string().max(32).nullable().default(null),
@@ -71,11 +71,14 @@ CRITICAL RULES:
   Example 7: "No, wrong, repeat" / "না ভুল" / "नहीं गलत" -> intent: "no", confirmed: false.
 - Understand all 11 Indian languages (English, Bengali, Hindi, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu).
 - If the user mentions BOTH family_name and your_name in one breath, fill both!
+- CROSS-FIELD CORRECTION RULE (CRITICAL!):
+  If current_step is "create_your_name" or "confirm_your_name" (or any other step) and the user asks to change a DIFFERENT field (e.g. "change the phone number to 9876543210", "actually make my family name Sharma", "update number to..."), set intent: "update_other_field", populate ONLY the field they asked to change (phone / family_name / invite_code), leave the CURRENT step's field null, and write spoken_reply confirming the change while politely re-asking the current step!
+- Example 8: On create_your_name, "change my number to 9876543210" -> intent: "update_other_field", phone: "9876543210", your_name: null, spoken_reply: "Updated your phone number. Now, what is your name?".
 - NEVER repeat an invite_code inside spoken_reply (privacy rule).
 - Return spoken_reply as a short, warm 1-sentence read-back in the SAME language code (${parsedReq.data.lang}), or null if unsure.
 Return ONLY strict JSON matching:
 {
-  "intent": "create" | "join" | "yes" | "no" | "skip" | "provide_value" | "unclear",
+  "intent": "create" | "join" | "yes" | "no" | "skip" | "provide_value" | "update_other_field" | "unclear",
   "family_name": string | null,
   "your_name": string | null,
   "phone": string | null,

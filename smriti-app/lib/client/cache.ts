@@ -1,21 +1,26 @@
 "use client";
 
 /**
- * Lightweight instant stale-while-revalidate client cache.
- * Eliminates blank screens & 10-second Supabase waits when moving between
- * Dashboard, Calendar, Trips, People, Add Story, and Settings.
+ * Persistent on-device local archive cache (localStorage + in-memory).
+ * Saves ONLY non-secret confirmed family metadata & transcripts locally on-device
+ * so Dashboard, Calendar, Trips, People, Listen, and Senior Mode open instantaneously
+ * and survive refreshes/slow connections — while always refreshing silently in the background.
+ * Never stores API keys, service-role tokens, or raw audio/photo binaries.
  */
+
+const STORAGE_PREFIX = "smriti_local_v1:";
+const DEFAULT_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours on-device
 
 const memCache = new Map<string, { data: unknown; ts: number }>();
 
-export function readCache<T>(key: string, maxAgeMs = 120_000): T | null {
+export function readCache<T>(key: string, maxAgeMs = DEFAULT_MAX_AGE_MS): T | null {
   const mem = memCache.get(key);
   if (mem && Date.now() - mem.ts < maxAgeMs) {
     return mem.data as T;
   }
   if (typeof window !== "undefined") {
     try {
-      const raw = window.sessionStorage.getItem(`smriti_cache:${key}`);
+      const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${key}`);
       if (raw) {
         const parsed = JSON.parse(raw) as { data: T; ts: number };
         if (Date.now() - parsed.ts < maxAgeMs) {
@@ -24,7 +29,7 @@ export function readCache<T>(key: string, maxAgeMs = 120_000): T | null {
         }
       }
     } catch {
-      // ignore storage quota errors
+      // ignore storage errors
     }
   }
   return null;
@@ -35,9 +40,20 @@ export function writeCache<T>(key: string, data: T): void {
   memCache.set(key, entry);
   if (typeof window !== "undefined") {
     try {
-      window.sessionStorage.setItem(`smriti_cache:${key}`, JSON.stringify(entry));
+      window.localStorage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(entry));
     } catch {
-      // ignore quota errors
+      // If quota is tight, prune oldest Smriti cache keys gracefully
+      try {
+        const keys: string[] = [];
+        for (let i = 0; i < window.localStorage.length; i++) {
+          const k = window.localStorage.key(i);
+          if (k && k.startsWith(STORAGE_PREFIX)) keys.push(k);
+        }
+        keys.slice(0, Math.ceil(keys.length / 2)).forEach((k) => window.localStorage.removeItem(k));
+        window.localStorage.setItem(`${STORAGE_PREFIX}${key}`, JSON.stringify(entry));
+      } catch {
+        // ignore
+      }
     }
   }
 }
@@ -49,11 +65,11 @@ export function invalidateCachePrefix(prefix: string): void {
   if (typeof window !== "undefined") {
     try {
       const toDelete: string[] = [];
-      for (let i = 0; i < window.sessionStorage.length; i++) {
-        const k = window.sessionStorage.key(i);
-        if (k && k.startsWith(`smriti_cache:${prefix}`)) toDelete.push(k);
+      for (let i = 0; i < window.localStorage.length; i++) {
+        const k = window.localStorage.key(i);
+        if (k && k.startsWith(`${STORAGE_PREFIX}${prefix}`)) toDelete.push(k);
       }
-      toDelete.forEach((k) => window.sessionStorage.removeItem(k));
+      toDelete.forEach((k) => window.localStorage.removeItem(k));
     } catch {
       // ignore
     }
@@ -77,7 +93,7 @@ export async function fetchJsonWithCache<T>(
   });
 
   if (cached) {
-    // Revalidate in background while returning cached immediately
+    // Serve locally saved archive instantly while refreshing in background
     fetchPromise.catch(() => {});
     return cached;
   }

@@ -32,13 +32,33 @@ interface SpeechRecLike {
 }
 
 interface ParsedVoice {
-  intent: "create" | "join" | "yes" | "no" | "skip" | "provide_value" | "unclear";
+  intent: "create" | "join" | "yes" | "no" | "skip" | "provide_value" | "update_other_field" | "unclear";
   family_name: string | null;
   your_name: string | null;
   phone: string | null;
   invite_code: string | null;
   confirmed: boolean;
   spoken_reply: string | null;
+}
+
+function friendlyVoiceError(raw: string): string {
+  const m = raw.toLowerCase();
+  if (m.includes("at least 2") || m.includes("too_small") || m.includes("min") || m.includes("length")) {
+    return "That name is a bit too short. Please say at least two letters and try again.";
+  }
+  if (m.includes("at most 80") || m.includes("too_big") || m.includes("max") || m.includes("80 characters")) {
+    return "That name is a bit too long. Please shorten it and say it again.";
+  }
+  if (m.includes("phone") || m.includes("32")) {
+    return "That phone number didn't sound quite right. Please say 10 digits, or say skip.";
+  }
+  if (m.includes("invite") && m.includes("not found")) {
+    return "I couldn't find that invite code. Please check the message and try again.";
+  }
+  if (m.includes("expired") || m.includes("revoked") || m.includes("exhausted")) {
+    return "That invite code is no longer active. Please ask your family admin for a fresh link.";
+  }
+  return "Something didn't go through just now. Let's try that step once more.";
 }
 
 export interface VoiceGuideCallbacks {
@@ -246,6 +266,17 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
         props.onFillJoin({ inviteCode: parsed.invite_code });
       }
 
+      // Cross-field correction: e.g. user is on "name" step and says "change phone number to 98..."
+      if (parsed?.intent === "update_other_field") {
+        await speak(
+          parsed.spoken_reply ||
+            "Got it, I updated that detail for you. Now let's continue where we were — please tell me your answer again."
+        );
+        const heard = await listenOnce();
+        if (heard) await processInput(heard, currentStep);
+        return;
+      }
+
       if (currentStep === "choose_intent") {
         if (parsed?.intent === "join" || /join|code|invite/i.test(text)) {
           if (parsed?.your_name) {
@@ -279,6 +310,18 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
 
       if (currentStep === "create_family_name") {
         const cleanFamily = parsed?.family_name?.trim() || text;
+        if (cleanFamily.length < 2) {
+          await speak("That family name is a bit too short. Please say at least two letters.");
+          const retry = await listenOnce();
+          if (retry) await processInput(retry, "create_family_name");
+          return;
+        }
+        if (cleanFamily.length > 80) {
+          await speak("That family name is too long. Please shorten it and say it again.");
+          const retry = await listenOnce();
+          if (retry) await processInput(retry, "create_family_name");
+          return;
+        }
         setDraftFamily(cleanFamily);
         props.onFillCreate({ familyName: cleanFamily });
         setStep("confirm_family_name");
@@ -373,9 +416,14 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
             setStep("done");
             await speak(`Welcome home, ${draftName}! Your family archive is ready.`);
           } catch (err) {
-            await speak(
-              err instanceof Error ? err.message : "Something went wrong. Please tap Create."
-            );
+            await speak(friendlyVoiceError(err instanceof Error ? err.message : ""));
+            const nextStep: VoiceStep =
+              (err instanceof Error && err.message.toLowerCase().includes("family")) || draftFamily.length < 2
+                ? "create_family_name"
+                : "create_phone";
+            setStep(nextStep);
+            const retry = await listenOnce();
+            if (retry) await processInput(retry, nextStep);
           } finally {
             setBusy(false);
           }
@@ -443,9 +491,8 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
             setStep("done");
             await speak(`You're in! Opening your family archive now, ${draftName}.`);
           } catch (err) {
-            await speak(
-              err instanceof Error ? err.message : "Could not join with that code."
-            );
+            await speak(friendlyVoiceError(err instanceof Error ? err.message : ""));
+            setStep("join_code");
           } finally {
             setBusy(false);
           }

@@ -21,6 +21,26 @@ export async function createSignedUploadUrl(path: string): Promise<{
   return { signedUrl: data.signedUrl, token: data.token, path: data.path };
 }
 
+const DEMO_FALLBACK_IMAGES: Record<string, string> = {
+  "puri-train.jpg": "/demo/puri-train.jpg",
+  "durga-puja-courtyard.jpg": "/demo/durga-puja-courtyard.jpg",
+  "sunday-kitchen.jpg": "/demo/sunday-kitchen.jpg",
+};
+
+/** Returns signed Storage URL if valid, or crisp local bundled photo for demo sandbox paths. */
+export function resolvePhotoUrl(
+  storagePath: string | null | undefined,
+  signedUrl: string | null | undefined
+): string | null {
+  if (storagePath && storagePath.includes("/demo/")) {
+    const file = storagePath.split("/").pop() ?? "";
+    if (DEMO_FALLBACK_IMAGES[file]) {
+      return DEMO_FALLBACK_IMAGES[file]!;
+    }
+  }
+  return signedUrl ?? null;
+}
+
 export async function createSignedReadUrl(
   path: string | null | undefined,
   expiresInSec = 1800

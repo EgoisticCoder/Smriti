@@ -21,6 +21,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { fetchJsonWithCache } from "@/lib/client/cache";
 import {
   playFoundWarmChord,
   playListeningChime,
@@ -39,11 +40,13 @@ import type {
   AskResponse,
   HydratedPhoto,
   HydratedStory,
+  HydratedTrip,
   StarterLang,
 } from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
 import { BrandMark } from "./BrandMark";
 import { ShareActionCard } from "./ShareActionCard";
+import { SiteLangSwitcher } from "./SiteLangSwitcher";
 import { SmritiLoader } from "./SmritiLoader";
 import { buildReplyShareData } from "@/lib/share/whatsapp";
 
@@ -67,6 +70,11 @@ export function ListenClient() {
   const [noFamily, setNoFamily] = useState(false);
 
   const [todaysMemory, setTodaysMemory] = useState<TodaysMemory | null>(null);
+  const [isSandboxFamily, setIsSandboxFamily] = useState(false);
+  const [allPhotos, setAllPhotos] = useState<HydratedPhoto[]>([]);
+  const [allTrips, setAllTrips] = useState<HydratedTrip[]>([]);
+  const [selectedPhotoId, setSelectedPhotoId] = useState<string | null>(null);
+  const [selectedStoryIdx, setSelectedStoryIdx] = useState(0);
   const [supportContact, setSupportContact] = useState<{
     name: string;
     phone: string;
@@ -142,19 +150,36 @@ export function ListenClient() {
           return;
         }
         setFamilyId(info.activeFamilyId);
-        const res = await fetch(`/api/memories?family_id=${info.activeFamilyId}`, {
-          cache: "no-store",
-        });
-        if (res.ok) {
-          const data = await res.json();
+        const applyMemories = (data: {
+          family?: { is_sandbox?: boolean; admin_support_name?: string; admin_support_phone?: string };
+          todays_memory?: TodaysMemory | null;
+          photos?: HydratedPhoto[];
+          trips?: HydratedTrip[];
+        }) => {
+          const photosList = (data.photos ?? []).filter((p) => p.confirmed_at && p.stories.length > 0);
+          setAllPhotos(photosList);
+          setAllTrips(data.trips ?? []);
+          setIsSandboxFamily(Boolean(data.family?.is_sandbox));
           setTodaysMemory(data.todays_memory ?? null);
+          setSelectedPhotoId((prev) => prev || data.todays_memory?.photo?.id || photosList[0]?.id || null);
           if (data.family?.admin_support_phone) {
             setSupportContact({
               name: data.family.admin_support_name || "Family Admin",
               phone: data.family.admin_support_phone,
             });
           }
-        }
+        };
+        const memData = await fetchJsonWithCache<{
+          family?: { is_sandbox?: boolean; admin_support_name?: string; admin_support_phone?: string };
+          todays_memory?: TodaysMemory | null;
+          photos?: HydratedPhoto[];
+          trips?: HydratedTrip[];
+        }>(
+          `memories:${info.activeFamilyId}`,
+          `/api/memories?family_id=${info.activeFamilyId}`,
+          applyMemories
+        );
+        applyMemories(memData);
         setLoading(false);
       })
       .catch(() => {
@@ -439,22 +464,23 @@ export function ListenClient() {
   };
 
   const handlePlayTodaysMemory = async () => {
-    if (!todaysMemory?.story.audio_url) return;
+    const storyToPlay = selectedStory ?? todaysMemory?.story;
+    if (!storyToPlay?.audio_url) return;
     await unlockEarcons();
     setActiveMatch(null);
     setAskResult(null);
     setShowFullTranscript(false);
     setCombinedText(null);
     setStatusText(
-      `${todaysMemory.story.speaker_name}: ${todaysMemory.story.occasion ?? langCfg.ui.todaysMemory}`
+      `${storyToPlay.speaker_name}: ${storyToPlay.occasion ?? langCfg.ui.todaysMemory}`
     );
     playFoundWarmChord();
-    const isSample = Boolean(todaysMemory.story.is_sample || todaysMemory.story.is_ai_audio);
+    const isSample = Boolean(storyToPlay.is_sample || storyToPlay.is_ai_audio);
     playUrlAt(
-      todaysMemory.story.audio_url,
+      storyToPlay.audio_url,
       0,
       isSample ? "sample" : "original",
-      todaysMemory.story.occasion ?? langCfg.ui.todaysMemory
+      storyToPlay.occasion ?? langCfg.ui.todaysMemory
     );
   };
 
@@ -519,30 +545,66 @@ export function ListenClient() {
     : "border-2 border-white/25 bg-[#171B3A] text-[#FFFFFF]";
   const mutedText = highContrastLight ? "text-[#2E3255]" : "text-[#E2E5F6]";
 
-  // STRICT remembrance & contact privacy suppression
+  const selectedPhoto =
+    allPhotos.find((p) => p.id === selectedPhotoId) ??
+    todaysMemory?.photo ??
+    allPhotos[0] ??
+    null;
+  const selectedPhotoTrip = selectedPhoto
+    ? allTrips.find((tr) => tr.id === selectedPhoto.trip_id) ?? null
+    : null;
+  const selectedPhotoStories = selectedPhoto?.stories ?? [];
+  const selectedStory =
+    selectedPhotoStories[selectedStoryIdx] ??
+    selectedPhotoStories[0] ??
+    todaysMemory?.story ??
+    null;
+
+  const isInDemo = isDemo || isSandboxFamily;
+  const backHref = isSeniorMode ? "/senior" : isInDemo ? "/" : "/dashboard";
+  const backLabel = isSeniorMode
+    ? "Simple home"
+    : isInDemo
+      ? "Home"
+      : langCfg.ui.dashboard;
+
+  // Dynamic example prompts tailored to whichever memory is selected!
+  const activeTripLower = `${selectedPhotoTrip?.title ?? ""} ${selectedPhoto?.occasion ?? ""}`.toLowerCase();
+  const exampleHint = activeTripLower.includes("puja")
+    ? "“Evening brass lamps & dhaak”"
+    : activeTripLower.includes("sunday") || activeTripLower.includes("lunch")
+      ? "“Blue tin mustard recipe”"
+      : "“Howrah Express ginger chai”";
+
   const activeCallMember = activeMatch
     ? activeMatch.can_call && !activeMatch.is_deceased && activeMatch.phone_number_if_allowed
       ? { name: activeMatch.speaker_name, phone: activeMatch.phone_number_if_allowed }
       : null
-    : todaysMemory?.story.speaker_can_call &&
-        !todaysMemory.story.speaker_is_deceased &&
-        todaysMemory.story.speaker_phone
+    : selectedStory?.speaker_can_call &&
+        !selectedStory.speaker_is_deceased &&
+        selectedStory.speaker_phone
       ? {
-          name: todaysMemory.story.speaker_name,
-          phone: todaysMemory.story.speaker_phone,
+          name: selectedStory.speaker_name,
+          phone: selectedStory.speaker_phone,
         }
       : null;
 
-  const activeStoryId = activeMatch?.story_id ?? todaysMemory?.story.id ?? null;
+  const activeStoryId = activeMatch?.story_id ?? selectedStory?.id ?? null;
   const displayPhotoUrl = activeMatch
     ? activeMatch.photo_url
-    : todaysMemory?.photo?.signed_url ?? null;
+    : selectedPhoto?.signed_url ?? todaysMemory?.photo?.signed_url ?? null;
+  const displayJourneyTitle = activeMatch
+    ? allTrips.find((tr) => tr.id === allPhotos.find((p) => p.id === activeMatch.photo_id)?.trip_id)?.title ??
+      selectedPhotoTrip?.title ??
+      activeMatch.matched_tag ??
+      "Family Memory"
+    : selectedPhotoTrip?.title ?? selectedPhoto?.occasion ?? "Family Memory";
   const displayPhotoHint = activeMatch
     ? activeMatch.matched_tag ?? activeMatch.caption ?? "puri"
-    : todaysMemory?.photo?.occasion ?? todaysMemory?.story.occasion ?? "puri";
+    : selectedPhoto?.occasion ?? selectedStory?.occasion ?? "puri";
   const displayTranscript = activeMatch
     ? activeMatch.transcript
-    : todaysMemory?.story.transcript_clean ?? todaysMemory?.story.transcript_raw ?? null;
+    : selectedStory?.transcript_clean ?? selectedStory?.transcript_raw ?? null;
   const displaySnippet = activeMatch
     ? activeMatch.matched_snippet || askResult?.one_line_answer || displayTranscript
     : displayTranscript;
@@ -561,7 +623,7 @@ export function ListenClient() {
     <div
       lang={langCfg.htmlLang}
       className={`listen-surface min-h-screen transition-colors ${bgClass} ${
-        largeText || isSeniorMode ? "text-[1.18rem]" : "text-base"
+        largeText || isSeniorMode ? "smriti-large-text" : "text-base"
       }`}
     >
       <audio
@@ -578,7 +640,7 @@ export function ListenClient() {
       >
         <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
           <Link
-            href={isSeniorMode ? "/senior" : "/dashboard"}
+            href={backHref}
             className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 text-sm font-bold ${
               highContrastLight
                 ? "border-[#11132A] bg-white text-[#11132A]"
@@ -587,7 +649,7 @@ export function ListenClient() {
           >
             <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
             <BrandMark className="h-5 w-5" variant={highContrastLight ? "dark" : "light"} />
-            <span>{isSeniorMode ? "Simple home" : langCfg.ui.dashboard}</span>
+            <span>{backLabel}</span>
           </Link>
 
           <div
@@ -595,6 +657,7 @@ export function ListenClient() {
             role="group"
             aria-label="Display controls"
           >
+            <SiteLangSwitcher tone={highContrastLight ? "compact" : "hero"} />
             {/* A+ Large Text Toggle */}
             <button
               type="button"
@@ -637,7 +700,7 @@ export function ListenClient() {
       </header>
 
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-16 pt-5 sm:px-6">
-        {isDemo ? (
+        {isInDemo ? (
           <div
             className={`rounded-2xl border-2 px-4 py-3 text-sm leading-relaxed ${
               highContrastLight
@@ -645,7 +708,49 @@ export function ListenClient() {
                 : "border-[#FF7A2F] bg-[#241B18] text-white"
             }`}
           >
-            Demo family active — clips here are clearly labeled <strong>Sample voice</strong>. Try asking about <strong>&ldquo;Howrah Express chai&rdquo;</strong> or <strong>&ldquo;blue tin recipe&rdquo;</strong>.
+            Demo family active — clips here are labeled <strong>Sample voice</strong>. Try asking about <strong>{exampleHint}</strong>.
+          </div>
+        ) : null}
+
+        {/* Top Memory / Journey Selector */}
+        {!loading && allPhotos.length > 1 ? (
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Choose a family memory">
+            {allPhotos.map((ph) => {
+              const trip = allTrips.find((tr) => tr.id === ph.trip_id);
+              const label = trip?.title ?? ph.occasion ?? "Memory";
+              const selected = (selectedPhoto?.id ?? null) === ph.id && !activeMatch;
+              return (
+                <button
+                  key={ph.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => {
+                    stopAllAudio();
+                    setAskResult(null);
+                    setActiveMatch(null);
+                    setSelectedPhotoId(ph.id);
+                    setSelectedStoryIdx(0);
+                    setCombinedText(null);
+                    const firstSt = ph.stories[0];
+                    if (firstSt) {
+                      setActiveAudioMode(
+                        firstSt.is_sample || firstSt.is_ai_audio ? "sample" : "original"
+                      );
+                    }
+                  }}
+                  className={`min-h-[44px] cursor-pointer rounded-full border-2 px-4 py-1.5 text-sm font-bold transition ${
+                    selected
+                      ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
+                      : highContrastLight
+                        ? "border-[#11132A]/30 bg-white text-[#11132A]"
+                        : "border-white/30 bg-[#171B3A] text-white"
+                  }`}
+                >
+                  {label} ({ph.stories.length})
+                </button>
+              );
+            })}
           </div>
         ) : null}
 
@@ -845,7 +950,7 @@ export function ListenClient() {
             </div>
 
             {/* Matched Photo & Jumped-In Audio Card */}
-            {activeMatch || todaysMemory ? (
+            {activeMatch || selectedStory || todaysMemory ? (
               <section className={`overflow-hidden rounded-3xl ${cardClass}`}>
                 <div className="relative aspect-[16/10] w-full overflow-hidden">
                   {displayPhotoUrl ? (
@@ -869,11 +974,45 @@ export function ListenClient() {
                 </div>
 
                 <div className="space-y-4 p-5">
+                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#F5C451]">
+                    {displayJourneyTitle}
+                  </div>
+                  {/* Multi-voice speaker switcher: see & hear Dadu, Ma AND Riya on the same photo! */}
+                  {!activeMatch && selectedPhotoStories.length > 1 ? (
+                    <div className="flex flex-wrap gap-2" role="tablist" aria-label="Voices on this photo">
+                      {selectedPhotoStories.map((st, idx) => {
+                        const isSel = idx === selectedStoryIdx;
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            role="tab"
+                            aria-selected={isSel}
+                            onClick={() => {
+                              stopAllAudio();
+                              setSelectedStoryIdx(idx);
+                              const mode = st.is_sample || st.is_ai_audio ? "sample" : "original";
+                              playUrlAt(st.audio_url, 0, mode, displayJourneyTitle);
+                            }}
+                            className={`min-h-[42px] cursor-pointer rounded-full border-2 px-3.5 text-sm font-bold transition ${
+                              isSel
+                                ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
+                                : highContrastLight
+                                  ? "border-[#11132A]/30 bg-white text-[#11132A]"
+                                  : "border-white/30 bg-[#0E1126] text-white"
+                            }`}
+                          >
+                            {st.speaker_name}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : null}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <h2 className="text-2xl font-bold">
                       {activeMatch
                         ? activeMatch.speaker_name
-                        : todaysMemory?.story.speaker_name}
+                        : selectedStory?.speaker_name}
                     </h2>
                     {jumpNotice ? (
                       <span className="rounded-xl bg-[#FF7A2F] px-3 py-1 text-xs font-bold text-[#0E1126]">

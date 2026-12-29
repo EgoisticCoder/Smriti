@@ -2,10 +2,12 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
   Headphones,
   Heart,
+  Loader2,
   Mic,
   QrCode,
   ShieldCheck,
@@ -13,6 +15,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useLanguage } from "@/components/LanguageProvider";
+import { launchDemoSandbox } from "@/lib/client/session";
 import { RevealOnScroll } from "./RevealOnScroll";
 
 const MINI_QR = [
@@ -27,8 +30,36 @@ const MINI_QR = [
 
 export function FeatureBento() {
   const { t } = useLanguage();
+  const router = useRouter();
   const [voiceIdx, setVoiceIdx] = useState(0);
   const [largePreview, setLargePreview] = useState(false);
+  const [openingPuri, setOpeningPuri] = useState(false);
+
+  const openPuriTrip = async () => {
+    if (openingPuri) return;
+    setOpeningPuri(true);
+    try {
+      const famId = await launchDemoSandbox();
+      const res = await fetch(`/api/memories?family_id=${encodeURIComponent(famId)}`, {
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          trips?: Array<{ id: string; title: string }>;
+        };
+        const puri = data.trips?.find((tr) => tr.title.toLowerCase().includes("puri"));
+        if (puri) {
+          router.push(`/trips/${puri.id}`);
+          return;
+        }
+      }
+      router.push("/trips");
+    } catch {
+      router.push("/trips");
+    } finally {
+      setOpeningPuri(false);
+    }
+  };
   const VOICES = [
     { id: "dadu", name: "Dadu (Subir)", tag: t("tlDay3Title"), color: "#E6BF70", quote: t("fbDaduQuote") },
     { id: "ma", name: "Ma (Ananya)", tag: t("bentoMultiTitle"), color: "#E56A32", quote: t("fbMaQuote") },
@@ -60,9 +91,21 @@ export function FeatureBento() {
         </RevealOnScroll>
 
         <div className="grid grid-cols-1 gap-5 md:grid-cols-12">
-          {/* Card 1: Interactive 3 Voices, 1 Photo (7 cols) */}
+          {/* Card 1: Interactive 3 Voices, 1 Photo (7 cols) — clicking navigates directly to Puri Trip */}
           <RevealOnScroll className="md:col-span-7" delayMs={20}>
-            <div className="flex h-full flex-col justify-between rounded-[28px] bg-[#121324] p-7 text-[#FAF7F2] shadow-[0_28px_70px_-28px_rgba(12,13,24,0.6)] sm:p-8">
+            <div
+              role="link"
+              tabIndex={0}
+              onClick={openPuriTrip}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  openPuriTrip();
+                }
+              }}
+              aria-label="Open Puri Winter Trip album"
+              className="flex h-full cursor-pointer flex-col justify-between rounded-[28px] bg-[#121324] p-7 text-[#FAF7F2] shadow-[0_28px_70px_-28px_rgba(12,13,24,0.6)] ring-1 ring-white/10 transition hover:ring-[#E6BF70]/55 sm:p-8"
+            >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <span className="font-code inline-flex items-center gap-1.5 rounded-full border border-[#E6BF70]/35 bg-[#E6BF70]/10 px-3 py-1 text-[10px] uppercase tracking-wider text-[#E6BF70]">
@@ -85,7 +128,10 @@ export function FeatureBento() {
                         type="button"
                         role="tab"
                         aria-selected={selected}
-                        onClick={() => setVoiceIdx(i)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setVoiceIdx(i);
+                        }}
                         className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition ${
                           selected
                             ? "bg-[#FF7A2F] text-[#0E1126]"
@@ -113,12 +159,10 @@ export function FeatureBento() {
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/12 pt-4 text-xs text-[#ABA8BA]">
                 <span>{t("fbMultiFoot")}</span>
-                <Link
-                  href="/trips"
-                  className="font-semibold text-[#E6BF70] hover:underline"
-                >
-                  {t("fbExploreTrips")}
-                </Link>
+                <span className="inline-flex items-center gap-1.5 font-semibold text-[#E6BF70]">
+                  {openingPuri ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                  {openingPuri ? "Opening Puri Trip…" : t("fbExploreTrips")}
+                </span>
               </div>
             </div>
           </RevealOnScroll>

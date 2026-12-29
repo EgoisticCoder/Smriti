@@ -165,17 +165,24 @@ export function NotificationBell({ tone = "editorial" }: { tone?: "hero" | "edit
               const nTitle = n.id === newest.id ? tTitle : n.title;
               const nBody = n.id === newest.id ? tBody : n.body;
               try {
-                if (navigator.serviceWorker?.controller) {
+                if ("serviceWorker" in navigator) {
                   navigator.serviceWorker.ready
                     .then((reg) =>
                       reg.showNotification(nTitle, {
                         body: nBody,
                         icon: "/icons/icon-192.png",
                         badge: "/icons/icon-192.png",
+                        tag: `smriti-${n.id}`,
                         data: { url: n.action_url || "/dashboard" },
                       })
                     )
-                    .catch(() => {});
+                    .catch(() => {
+                      try {
+                        new Notification(nTitle, { body: nBody, icon: "/icons/icon-192.png" });
+                      } catch {
+                        // ignore on mobile browsers requiring SW
+                      }
+                    });
                 } else {
                   new Notification(nTitle, { body: nBody, icon: "/icons/icon-192.png" });
                 }
@@ -334,14 +341,54 @@ export function NotificationBell({ tone = "editorial" }: { tone?: "hero" | "edit
             : "We'll gently notify you for birthdays, questions, and join requests.",
         }
       );
-      try {
-        new Notification("Smriti reminders are on!", {
-          body: "You'll get timely alerts for birthdays, questions, and family updates.",
-          icon: "/icons/icon-192.png",
-        });
-      } catch {
-        // ignore
+      // Android Chrome REQUIRES ServiceWorkerRegistration.showNotification() — new Notification() fails on phones!
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker
+          .register("/sw.js")
+          .then(() => navigator.serviceWorker.ready)
+          .then((reg) =>
+            reg.showNotification("Smriti reminders are on!", {
+              body: "You'll get timely phone alerts for birthdays, questions, and family updates.",
+              icon: "/icons/icon-192.png",
+              badge: "/icons/icon-192.png",
+              tag: "smriti-welcome",
+            })
+          )
+          .catch(() => {
+            try {
+              new Notification("Smriti reminders are on!", {
+                body: "You'll get timely alerts for birthdays, questions, and family updates.",
+                icon: "/icons/icon-192.png",
+              });
+            } catch {
+              // ignore
+            }
+          });
       }
+    }
+  };
+
+  const sendTestPhoneAlert = async () => {
+    if (typeof window === "undefined" || !("Notification" in window)) {
+      showToast("This browser doesn't support phone alerts.", { tone: "error" });
+      return;
+    }
+    if (Notification.permission !== "granted") {
+      await enableAlerts();
+      return;
+    }
+    try {
+      const reg = await navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready);
+      await reg.showNotification("Smriti test phone alert", {
+        body: "Notifications are working on this phone! Tap to open your family album.",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+        tag: `smriti-test-${Date.now()}`,
+        data: { url: "/dashboard" },
+      });
+      showToast("Test alert sent to your phone!", { tone: "success" });
+    } catch {
+      showToast("Check browser notification settings for this site.", { tone: "error" });
     }
   };
 
@@ -436,16 +483,31 @@ export function NotificationBell({ tone = "editorial" }: { tone?: "hero" | "edit
 
             {perm !== "granted" ? (
               <div className="flex items-center justify-between gap-2 border-b border-[#151624]/10 bg-white px-4 py-2.5 text-[11px]">
-                <span className="text-[#525878]">{t("turnOnAlerts")}</span>
+                <span className="text-[#525878]">
+                  {perm === "denied" ? "Blocked in browser settings" : t("turnOnAlerts")}
+                </span>
+                {perm !== "denied" ? (
+                  <button
+                    type="button"
+                    onClick={enableAlerts}
+                    className="shrink-0 cursor-pointer rounded-full bg-[#C94B1A] px-3 py-1 font-semibold text-white"
+                  >
+                    {t("enable")}
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2 border-b border-[#151624]/10 bg-emerald-50/70 px-4 py-2 text-[11px] text-emerald-900">
+                <span>Phone alerts enabled ✓</span>
                 <button
                   type="button"
-                  onClick={enableAlerts}
-                  className="shrink-0 cursor-pointer rounded-full bg-[#C94B1A] px-3 py-1 font-semibold text-white"
+                  onClick={sendTestPhoneAlert}
+                  className="shrink-0 cursor-pointer rounded-full border border-emerald-700/30 bg-white px-2.5 py-1 font-semibold text-emerald-900 hover:bg-emerald-700 hover:text-white"
                 >
-                  {t("enable")}
+                  Send test alert
                 </button>
               </div>
-            ) : null}
+            )}
 
             <div className="max-h-[min(60vh,24rem)] divide-y divide-[#151624]/8 overflow-y-auto">
               {loading && items.length === 0 ? (
