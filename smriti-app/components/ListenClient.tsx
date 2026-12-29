@@ -117,6 +117,17 @@ export function ListenClient() {
   const langCfg = getLanguageConfig(lang);
 
   useEffect(() => {
+    const prevScheme = document.documentElement.style.colorScheme;
+    const prevBg = document.body.style.backgroundColor;
+    document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+    document.body.style.backgroundColor = isDark ? "#0B1228" : "#EEF3FA";
+    return () => {
+      document.documentElement.style.colorScheme = prevScheme;
+      document.body.style.backgroundColor = prevBg;
+    };
+  }, [isDark]);
+
+  useEffect(() => {
     try {
       setLargeText(isSeniorMode || window.localStorage.getItem(LARGE_TEXT_KEY) === "1");
     } catch {
@@ -376,7 +387,11 @@ export function ListenClient() {
 
   const handleTextAsk = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!familyId || !textQuery.trim()) return;
+    if (!familyId) {
+      setErrorText(t("listenNoFamilyBody"));
+      return;
+    }
+    if (!textQuery.trim()) return;
     await unlockEarcons();
     stopAllAudio();
     setThinking(true);
@@ -617,6 +632,7 @@ export function ListenClient() {
   return (
     <div
       lang={langCfg.htmlLang}
+      data-listen-theme={isDark ? "dark" : "light"}
       className={`listen-surface min-h-screen transition-colors ${bgClass} ${
         largeText || isSeniorMode ? "smriti-large-text" : "text-base"
       }`}
@@ -796,7 +812,11 @@ export function ListenClient() {
         {errorText || recorder.errorMessage ? (
           <div
             role="alert"
-            className="rounded-2xl border border-red-400/50 bg-[#3A1610] px-5 py-4 text-sm font-medium text-white"
+            className={`rounded-2xl border px-5 py-4 text-sm font-medium ${
+              isDark
+                ? "border-red-400/50 bg-[#3A1610] text-white"
+                : "border-red-300 bg-red-50 text-red-950"
+            }`}
           >
             {errorText || recorder.errorMessage}
           </div>
@@ -941,20 +961,25 @@ export function ListenClient() {
               {showTextAsk ? (
                 <form onSubmit={handleTextAsk} className="mt-3 flex gap-2">
                   <input
+                    autoFocus
+                    type="search"
+                    enterKeyHint="search"
+                    aria-label={t("listenAskPlaceholder")}
                     value={textQuery}
                     onChange={(e) => setTextQuery(e.target.value)}
                     placeholder={t("listenAskPlaceholder")}
-                    className={`min-h-[48px] min-w-0 flex-1 rounded-2xl border px-4 text-sm ${
+                    style={{ colorScheme: isDark ? "dark" : "light" }}
+                    className={`min-h-[48px] min-w-0 flex-1 rounded-2xl border-2 px-4 text-sm font-medium focus:border-[#FF7A2F] focus:outline-none ${
                       isDark
-                        ? "border-sky-300/30 bg-[#0B1228] text-white placeholder:text-slate-400"
-                        : "border-[#0F1F3D]/20 bg-[#F4F7FC] text-[#0F1F3D]"
+                        ? "border-sky-300/35 bg-[#0B1228] text-white placeholder:text-[#8CA6CE]"
+                        : "border-[#0F1F3D]/25 bg-[#F4F7FC] text-[#0F1F3D] placeholder:text-[#5B6D8A]"
                     }`}
                   />
                   <button
                     type="submit"
                     disabled={thinking || !textQuery.trim()}
                     aria-label="Send question"
-                    className="inline-flex min-h-[48px] min-w-[54px] cursor-pointer items-center justify-center rounded-2xl bg-[#FF7A2F] px-4 font-bold text-[#0B1228]"
+                    className="inline-flex min-h-[48px] min-w-[54px] cursor-pointer items-center justify-center rounded-2xl bg-[#FF7A2F] px-4 font-bold text-[#0B1228] transition hover:bg-[#FF914D] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <Send className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -1134,7 +1159,11 @@ export function ListenClient() {
                               : "border-[#C9963B]/40 bg-[#FFFBF0] text-[#0F1F3D]"
                           }`}
                         >
-                          <div className="mb-1 text-xs font-bold uppercase tracking-wide text-[#F5C451]">
+                          <div
+                            className={`mb-1 text-xs font-bold uppercase tracking-wide ${
+                              isDark ? "text-[#F5C451]" : "text-[#8A6200]"
+                            }`}
+                          >
                             {t("listenCombinedLabel")}
                           </div>
                           <p>{combinedText}</p>
@@ -1249,6 +1278,7 @@ export function ListenClient() {
                 {familyQSent.replyLink ? (
                   <ShareActionCard
                     compact
+                    dark={isDark}
                     {...buildReplyShareData({
                       questionText: askResult?.query_text || textQuery || "Family memory question",
                       replyUrl: familyQSent.replyLink,

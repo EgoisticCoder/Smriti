@@ -317,7 +317,7 @@ export async function POST(request: Request) {
         {
           text: "From the window seat I watched platform four glow orange in the fog. Dadu handed me half his clay cup of ginger chai and said, never sleep through Kharagpur on the Howrah Express.",
           lang: "en-IN",
-          speaker: "aditi_en_stories",
+          speaker: "roopa_en_conversational",
         }
       ),
       seedDemoAudio(
@@ -493,7 +493,7 @@ export async function POST(request: Request) {
           speaker_member_id: riyaMemberId,
           origin: "contributor",
           audio_path: riyaAudioPath,
-          duration_ms: 13008,
+          duration_ms: 11376,
           source_lang: "en-IN",
           is_ai_audio: true,
           is_sample: true,
@@ -621,7 +621,7 @@ export async function POST(request: Request) {
         family_id: familyId,
         story_id: riyaPuriStoryId,
         start_ms: 0,
-        end_ms: 13008,
+        end_ms: 11376,
         text_snippet:
           "From the window seat I watched platform four glow orange in the fog. Dadu handed me half his clay cup of ginger chai.",
         summary_tag: "Window seat fog & Dadu's chai",

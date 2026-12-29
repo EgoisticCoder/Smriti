@@ -245,8 +245,46 @@ body {
 .dashboard-dark textarea::placeholder {
   color: #8f887b !important;
 }
+.dashboard-dark [class*="bg-[#FAF7F2]"],
+.dashboard-dark [class*="bg-[#F4EFE6]"] {
+  background-color: #292520 !important;
+  color: #f5f1e9 !important;
+}
+.dashboard-dark [class*="bg-[#FFFBF0]"] {
+  background-color: #2c2415 !important;
+  border-color: rgba(230, 191, 112, 0.35) !important;
+  color: #f5d896 !important;
+}
+.dashboard-dark [class*="bg-[#FFF5ED]"] {
+  background-color: #2e1d14 !important;
+  border-color: rgba(255, 122, 47, 0.4) !important;
+  color: #ffd1ba !important;
+}
+.dashboard-dark button.bg-white,
+.dashboard-dark a.bg-white {
+  background-color: #2f2a24 !important;
+  border-color: rgba(230, 191, 112, 0.28) !important;
+  color: #f5f1e9 !important;
+}
+.dashboard-dark [class*="text-[#4E4B5C]"],
+.dashboard-dark [class*="text-[#525878]"] {
+  color: #c8c0b1 !important;
+}
+.dashboard-dark [class*="text-[#151624]"] {
+  color: #f5f1e9 !important;
+}
+.dashboard-dark [class*="text-[#8A6200]"],
+.dashboard-dark [class*="text-[#7C5600]"] {
+  color: #f5c451 !important;
+}
+.dashboard-dark [class*="text-[#8C310C]"] {
+  color: #ffb894 !important;
+}
+.dashboard-dark [class*="border-[#151624]"] {
+  border-color: rgba(230, 191, 112, 0.2) !important;
+}
 
-/* True A+ scalable typography mode (scales headings, paragraphs, buttons & cards cleanly) */
+/* True A+ scalable typography mode (strictly enlarges text at EVERY breakpoint — never shrinks sm:/md: utilities!) */
 .smriti-large-text {
   font-size: 1.2rem;
 }
@@ -258,29 +296,67 @@ body {
 .smriti-large-text a {
   line-height: 1.45;
 }
+.smriti-large-text .text-\[10px\] {
+  font-size: 0.78rem !important;
+}
+.smriti-large-text .text-\[11px\] {
+  font-size: 0.86rem !important;
+}
 .smriti-large-text .text-xs {
-  font-size: 0.92rem !important;
+  font-size: 0.94rem !important;
 }
 .smriti-large-text .text-sm {
-  font-size: 1.08rem !important;
+  font-size: 1.1rem !important;
 }
 .smriti-large-text .text-base {
-  font-size: 1.22rem !important;
+  font-size: 1.25rem !important;
 }
 .smriti-large-text .text-lg {
-  font-size: 1.38rem !important;
+  font-size: 1.4rem !important;
 }
 .smriti-large-text .text-xl {
   font-size: 1.56rem !important;
 }
 .smriti-large-text .text-2xl {
-  font-size: 1.82rem !important;
+  font-size: 1.88rem !important;
 }
 .smriti-large-text .text-3xl {
-  font-size: 2.15rem !important;
+  font-size: 2.35rem !important;
 }
 .smriti-large-text .text-4xl {
-  font-size: 2.55rem !important;
+  font-size: 2.8rem !important;
+}
+.smriti-large-text .text-5xl {
+  font-size: 3.6rem !important;
+}
+@media (min-width: 640px) {
+  .smriti-large-text .sm\:text-xs {
+    font-size: 0.94rem !important;
+  }
+  .smriti-large-text .sm\:text-sm {
+    font-size: 1.1rem !important;
+  }
+  .smriti-large-text .sm\:text-base {
+    font-size: 1.25rem !important;
+  }
+  .smriti-large-text .sm\:text-lg {
+    font-size: 1.4rem !important;
+  }
+  .smriti-large-text .sm\:text-xl {
+    font-size: 1.56rem !important;
+  }
+  .smriti-large-text .sm\:text-2xl {
+    font-size: 1.88rem !important;
+  }
+  .smriti-large-text .sm\:text-3xl {
+    font-size: 2.35rem !important;
+  }
+  .smriti-large-text .sm\:text-4xl {
+    font-size: 2.8rem !important;
+  }
+  .smriti-large-text .sm\:text-5xl {
+    font-size: 3.6rem !important;
+  }
 }
 
 /* Strictly respect prefers-reduced-motion */

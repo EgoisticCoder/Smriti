@@ -125,6 +125,17 @@ export function DashboardClient() {
   const [sharedReplyCard, setSharedReplyCard] = useState<ReturnType<typeof buildReplyShareData> | null>(null);
 
   useEffect(() => {
+    const prevScheme = document.documentElement.style.colorScheme;
+    const prevBg = document.body.style.backgroundColor;
+    document.documentElement.style.colorScheme = isDark ? "dark" : "light";
+    document.body.style.backgroundColor = isDark ? "#141210" : "#F4EFE6";
+    return () => {
+      document.documentElement.style.colorScheme = prevScheme;
+      document.body.style.backgroundColor = prevBg;
+    };
+  }, [isDark]);
+
+  useEffect(() => {
     if (typeof window === "undefined") return;
     if (roleViewParam === "contributor" || roleViewParam === "listener") {
       setPreviewRole(roleViewParam);
@@ -879,7 +890,7 @@ export function DashboardClient() {
                   </div>
                   {sharedReplyCard ? (
                     <div className="mt-4">
-                      <ShareActionCard compact {...sharedReplyCard} />
+                      <ShareActionCard compact dark={isDark} {...sharedReplyCard} />
                     </div>
                   ) : null}
                   {data.questions.length === 0 ? (
@@ -1147,6 +1158,7 @@ export function DashboardClient() {
                       <div className="mt-4">
                         <ShareActionCard
                           compact
+                          dark={isDark}
                           eyebrow={freshInvite.eyebrow}
                           title={freshInvite.title}
                           code={freshInvite.code}

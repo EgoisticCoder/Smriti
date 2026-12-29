@@ -41,24 +41,24 @@ interface ParsedVoice {
   spoken_reply: string | null;
 }
 
-function friendlyVoiceError(raw: string): string {
+function friendlyVoiceError(raw: string, t: ReturnType<typeof useLanguage>["t"]): string {
   const m = raw.toLowerCase();
   if (m.includes("at least 2") || m.includes("too_small") || m.includes("min") || m.includes("length")) {
-    return "That name is a bit too short. Please say at least two letters and try again.";
+    return t("vgErrShort");
   }
   if (m.includes("at most 80") || m.includes("too_big") || m.includes("max") || m.includes("80 characters")) {
-    return "That name is a bit too long. Please shorten it and say it again.";
+    return t("vgErrLong");
   }
   if (m.includes("phone") || m.includes("32")) {
-    return "That phone number didn't sound quite right. Please say 10 digits, or say skip.";
+    return t("vgErrPhone");
   }
   if (m.includes("invite") && m.includes("not found")) {
-    return "I couldn't find that invite code. Please check the message and try again.";
+    return t("vgErrInviteNotFound");
   }
   if (m.includes("expired") || m.includes("revoked") || m.includes("exhausted")) {
-    return "That invite code is no longer active. Please ask your family admin for a fresh link.";
+    return t("vgErrInviteInactive");
   }
-  return "Something didn't go through just now. Let's try that step once more.";
+  return t("vgErrGeneric");
 }
 
 export interface VoiceGuideCallbacks {
@@ -88,9 +88,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
   const [listening, setListening] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [assistantLine, setAssistantLine] = useState(
-    "Tap Start Voice Setup and say things naturally — e.g. \"I want my family to be named as Sen Family\"."
-  );
+  const [assistantLine, setAssistantLine] = useState<string>("");
   const [heardText, setHeardText] = useState("");
   const [manualInput, setManualInput] = useState("");
   const [draftFamily, setDraftFamily] = useState("");
@@ -268,10 +266,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
 
       // Cross-field correction: e.g. user is on "name" step and says "change phone number to 98..."
       if (parsed?.intent === "update_other_field") {
-        await speak(
-          parsed.spoken_reply ||
-            "Got it, I updated that detail for you. Now let's continue where we were — please tell me your answer again."
-        );
+        await speak(parsed.spoken_reply || t("vgUpdatedOther"));
         const heard = await listenOnce();
         if (heard) await processInput(heard, currentStep);
         return;
@@ -282,26 +277,26 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
           if (parsed?.your_name) {
             setStep("confirm_join_name");
             await speak(
-              parsed.spoken_reply || `You said your name is ${parsed.your_name}. Is that right?`
+              parsed.spoken_reply || `${t("vgConfirmNamePrefix")} ${parsed.your_name}. ${t("vgIsThatRight")}`
             );
             const heard = await listenOnce();
             if (heard) await processInput(heard, "confirm_join_name");
           } else {
             setStep("join_your_name");
-            await speak("Great! Let's join your family. What is your name?");
+            await speak(t("vgAskJoinName"));
             const heard = await listenOnce();
             if (heard) await processInput(heard, "join_your_name");
           }
         } else if (parsed?.family_name) {
           setStep("confirm_family_name");
           await speak(
-            parsed.spoken_reply || `I heard family name "${parsed.family_name}". Is that right?`
+            parsed.spoken_reply || `${t("vgConfirmFamilyPrefix")} "${parsed.family_name}". ${t("vgIsThatRight")}`
           );
           const heard = await listenOnce();
           if (heard) await processInput(heard, "confirm_family_name");
         } else {
           setStep("create_family_name");
-          await speak("Wonderful! What should we call your family album?");
+          await speak(t("vgAskFamilyName"));
           const heard = await listenOnce();
           if (heard) await processInput(heard, "create_family_name");
         }
@@ -311,13 +306,13 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
       if (currentStep === "create_family_name") {
         const cleanFamily = parsed?.family_name?.trim() || text;
         if (cleanFamily.length < 2) {
-          await speak("That family name is a bit too short. Please say at least two letters.");
+          await speak(t("vgShortName"));
           const retry = await listenOnce();
           if (retry) await processInput(retry, "create_family_name");
           return;
         }
         if (cleanFamily.length > 80) {
-          await speak("That family name is too long. Please shorten it and say it again.");
+          await speak(t("vgLongName"));
           const retry = await listenOnce();
           if (retry) await processInput(retry, "create_family_name");
           return;
@@ -327,7 +322,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
         setStep("confirm_family_name");
         await speak(
           parsed?.spoken_reply ||
-            `Got it! Your family name is "${cleanFamily}". Is that right?`
+            `${t("vgConfirmFamilyPrefix")} "${cleanFamily}". ${t("vgIsThatRight")}`
         );
         const heard = await listenOnce();
         if (heard) await processInput(heard, "confirm_family_name");
@@ -338,18 +333,18 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
         if (yes) {
           if (draftName) {
             setStep("confirm_your_name");
-            await speak(`And your name is ${draftName}. Is that right?`);
+            await speak(`${t("vgConfirmNamePrefix")} ${draftName}. ${t("vgIsThatRight")}`);
             const heard = await listenOnce();
             if (heard) await processInput(heard, "confirm_your_name");
           } else {
             setStep("create_your_name");
-            await speak("Perfect! Now, what is your name?");
+            await speak(t("vgAskYourName"));
             const heard = await listenOnce();
             if (heard) await processInput(heard, "create_your_name");
           }
         } else if (no) {
           setStep("create_family_name");
-          await speak("No problem! Please say your family name again.");
+          await speak(t("vgRepeatFamily"));
           const heard = await listenOnce();
           if (heard) await processInput(heard, "create_family_name");
         }
@@ -362,7 +357,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
         props.onFillCreate({ yourName: cleanName });
         setStep("confirm_your_name");
         await speak(
-          parsed?.spoken_reply || `You said your name is ${cleanName}. Is that right?`
+          parsed?.spoken_reply || `${t("vgConfirmNamePrefix")} ${cleanName}. ${t("vgIsThatRight")}`
         );
         const heard = await listenOnce();
         if (heard) await processInput(heard, "confirm_your_name");
@@ -372,14 +367,12 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
       if (currentStep === "confirm_your_name") {
         if (yes) {
           setStep("create_phone");
-          await speak(
-            "Great! Share your phone number so family can call you for help, or say skip."
-          );
+          await speak(t("vgAskPhone"));
           const heard = await listenOnce();
           if (heard) await processInput(heard, "create_phone");
         } else if (no) {
           setStep("create_your_name");
-          await speak("Sorry about that. Please say your name again.");
+          await speak(t("vgRepeatName"));
           const heard = await listenOnce();
           if (heard) await processInput(heard, "create_your_name");
         }
@@ -396,8 +389,8 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
         setStep("confirm_phone");
         await speak(
           cleanPhone
-            ? `I heard a phone number ending in ${cleanPhone.slice(-4)}. Should I create ${draftFamily} for ${draftName} now?`
-            : `Okay, skipping phone number. Should I create ${draftFamily} for ${draftName} now?`
+            ? `${t("vgPhoneEndingPrefix")} ${cleanPhone.slice(-4)}. ${t("vgShouldCreatePrefix")} ${draftFamily} ${t("vgShouldCreateFor")} ${draftName} ${t("vgNowQ")}`
+            : `${t("vgSkipPhoneConfirm")} ${t("vgShouldCreatePrefix")} ${draftFamily} ${t("vgShouldCreateFor")} ${draftName} ${t("vgNowQ")}`
         );
         const heard = await listenOnce();
         if (heard) await processInput(heard, "confirm_phone");
@@ -414,9 +407,9 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
               phone: draftPhone,
             });
             setStep("done");
-            await speak(`Welcome home, ${draftName}! Your family archive is ready.`);
+            await speak(`${t("vgWelcomeHomePrefix")} ${draftName}! ${t("vgArchiveReady")}`);
           } catch (err) {
-            await speak(friendlyVoiceError(err instanceof Error ? err.message : ""));
+            await speak(friendlyVoiceError(err instanceof Error ? err.message : "", t));
             const nextStep: VoiceStep =
               (err instanceof Error && err.message.toLowerCase().includes("family")) || draftFamily.length < 2
                 ? "create_family_name"
@@ -429,7 +422,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
           }
         } else {
           setStep("create_phone");
-          await speak("Please say your phone number again, or say skip.");
+          await speak(t("vgRepeatPhone"));
         }
         return;
       }
@@ -440,7 +433,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
         props.onFillJoin({ yourName: cleanName });
         setStep("confirm_join_name");
         await speak(
-          parsed?.spoken_reply || `You said your name is ${cleanName}. Is that right?`
+          parsed?.spoken_reply || `${t("vgConfirmNamePrefix")} ${cleanName}. ${t("vgIsThatRight")}`
         );
         const heard = await listenOnce();
         if (heard) await processInput(heard, "confirm_join_name");
@@ -452,20 +445,16 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
           if (draftCode.trim().length >= 6) {
             props.onFillJoin({ inviteCode: draftCode });
             setStep("confirm_join");
-            await speak(
-              `Your invite code is safely entered — I won't speak it aloud. Should I join now as ${draftName}?`
-            );
+            await speak(`${t("vgCodeSafeConfirm")} ${draftName}?`);
             const heard = await listenOnce();
             if (heard) await processInput(heard, "confirm_join");
           } else {
             setStep("join_code");
-            await speak(
-              "Please type or say the invite code from your message. I won't repeat it aloud."
-            );
+            await speak(t("vgAskInviteCode"));
           }
         } else if (no) {
           setStep("join_your_name");
-          await speak("Okay, please say your name again.");
+          await speak(t("vgRepeatName"));
         }
         return;
       }
@@ -475,9 +464,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
         setDraftCode(cleaned);
         props.onFillJoin({ inviteCode: cleaned });
         setStep("confirm_join");
-        await speak(
-          `Got your code safely and silently. Should I join the family now as ${draftName}?`
-        );
+        await speak(`${t("vgCodeSafeConfirm")} ${draftName}?`);
         const heard = await listenOnce();
         if (heard) await processInput(heard, "confirm_join");
         return;
@@ -489,28 +476,26 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
           try {
             await props.onSubmitJoin({ yourName: draftName, inviteCode: draftCode });
             setStep("done");
-            await speak(`You're in! Opening your family archive now, ${draftName}.`);
+            await speak(`${t("vgJoinedPrefix")} ${draftName}.`);
           } catch (err) {
-            await speak(friendlyVoiceError(err instanceof Error ? err.message : ""));
+            await speak(friendlyVoiceError(err instanceof Error ? err.message : "", t));
             setStep("join_code");
           } finally {
             setBusy(false);
           }
         } else {
           setStep("join_code");
-          await speak("No worries. Enter or say the invite code again.");
+          await speak(t("vgRepeatCode"));
         }
       }
     },
-    [draftCode, draftFamily, draftName, draftPhone, listenOnce, parseWithSarvam105B, props, speak]
+    [draftCode, draftFamily, draftName, draftPhone, listenOnce, parseWithSarvam105B, props, speak, t]
   );
 
   const startGuide = async () => {
     setHeardText("");
     setStep("choose_intent");
-    await speak(
-      "Welcome to Smriti! Do you want to create a new family, or join an existing family?"
-    );
+    await speak(t("vgAskIntent"));
     const heard = await listenOnce();
     if (heard) await processInput(heard, "choose_intent");
   };
@@ -555,7 +540,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
           </span>
           <div className="min-w-0">
             <p className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-[#A83C12]">
-              <Sparkles className="h-3 w-3" /> Smart Voice Guide · Sarvam 105B
+              <Sparkles className="h-3 w-3" /> {t("vgEyebrow")}
             </p>
             <h2 className="font-editorial text-2xl font-semibold leading-tight text-[#151624]">
               {t("voiceSetupTitle")}
@@ -585,12 +570,12 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
       </div>
 
       <p aria-live="polite" className="mt-3 text-sm font-medium leading-relaxed text-[#151624]">
-        {parsing ? "Understanding cleanly with Sarvam 105B…" : assistantLine}
+        {parsing ? t("vgParsing") : assistantLine || t("vgIdleHint")}
       </p>
 
       {heardText ? (
         <p className="mt-1.5 text-xs text-[#4E4B5C]">
-          Heard: <strong>&ldquo;{step === "join_code" ? "••••••" : heardText}&rdquo;</strong>
+          {t("vgHeard")} <strong>&ldquo;{step === "join_code" ? "••••••" : heardText}&rdquo;</strong>
         </p>
       ) : null}
 
@@ -603,14 +588,14 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
                 onClick={() => processInput("create", "choose_intent")}
                 className="cursor-pointer rounded-full bg-[#151624] px-4 py-2 text-xs font-semibold text-white"
               >
-                Create a new family
+                {t("vgCreateBtn")}
               </button>
               <button
                 type="button"
                 onClick={() => processInput("join", "choose_intent")}
                 className="cursor-pointer rounded-full border border-[#151624]/25 bg-white px-4 py-2 text-xs font-semibold text-[#151624]"
               >
-                Join with an invite code
+                {t("vgJoinBtn")}
               </button>
             </div>
           ) : isConfirmStep ? (
@@ -622,7 +607,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-emerald-700 px-5 py-2 text-xs font-semibold text-white"
               >
                 {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" />}
-                <span>Yes, that&apos;s right</span>
+                <span>{t("vgYesBtn")}</span>
               </button>
               <button
                 type="button"
@@ -631,7 +616,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#151624]/25 bg-white px-4 py-2 text-xs font-semibold text-[#151624]"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                <span>No, let me repeat</span>
+                <span>{t("vgNoBtn")}</span>
               </button>
             </div>
           ) : (
@@ -652,7 +637,7 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
                 }`}
               >
                 {listening ? <Square className="h-3 w-3 fill-current" /> : <Mic className="h-3.5 w-3.5" />}
-                <span>{listening ? "Stop listening" : "Speak answer"}</span>
+                <span>{listening ? t("vgStopListening") : t("vgSpeakAnswer")}</span>
               </button>
               <form
                 onSubmit={(e) => {
@@ -666,14 +651,14 @@ export function VoiceOnboardingGuide(props: VoiceGuideCallbacks) {
                 <input
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
-                  placeholder="Or type naturally…"
+                  placeholder={t("vgTypePh")}
                   className="min-w-0 flex-1 rounded-full border border-[#151624]/20 bg-white px-4 py-2 text-xs"
                 />
                 <button
                   type="submit"
                   className="cursor-pointer rounded-full bg-[#151624] px-4 py-2 text-xs font-semibold text-white"
                 >
-                  Send
+                  {t("vgSend")}
                 </button>
               </form>
             </div>

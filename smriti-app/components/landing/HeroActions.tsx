@@ -203,7 +203,7 @@ export function HeroActions({ onStartSandbox }: HeroActionsProps) {
           {busy ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              <span>Preparing sandbox…</span>
+              <span><LandingText k="heroPreparingSandbox" fallback="Preparing sandbox…" /></span>
             </>
           ) : (
             <>

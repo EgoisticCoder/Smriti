@@ -245,11 +245,16 @@ export function TripDetailClient({ tripId }: { tripId: string }) {
     const audio = audioRef.current;
     if (!audio || !story.audio_url) return;
     if (playingStoryId === story.id && !audio.paused && jumpMs === 0) {
+      audio.onloadedmetadata = null;
       audio.pause();
       setPlayingStoryId(null);
       setReelMode(false);
       return;
     }
+    // Always reset previous playback & stale metadata handler before switching sources
+    audio.onloadedmetadata = null;
+    audio.pause();
+    audio.currentTime = 0;
     setReelMode(isReel);
     setPlayingStoryId(story.id);
     audio.src = story.audio_url;

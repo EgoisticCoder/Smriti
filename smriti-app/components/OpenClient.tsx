@@ -24,7 +24,7 @@ import {
   type SessionInfo,
 } from "@/lib/client/session";
 import { getLanguageConfig } from "@/lib/languages";
-import { useSiteLang } from "@/lib/i18n/useSiteLang";
+import { useLanguage } from "./LanguageProvider";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { StarterLang } from "@/lib/types";
 import { buildInviteShareData } from "@/lib/share/whatsapp";
@@ -44,7 +44,7 @@ interface CreatedInvites {
 }
 
 export function OpenClient() {
-  const { lang } = useSiteLang();
+  const { lang, t } = useLanguage();
   const { showToast } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -118,16 +118,16 @@ export function OpenClient() {
         }),
       });
       const payload = await res.json();
-      if (!res.ok) throw new Error(payload.error || "Could not create your family.");
+      if (!res.ok) throw new Error(payload.error || t("errCreateFamily"));
       clearSessionCache();
       setStoredFamilyId(payload.family_id);
       setCreatedResult(payload as CreatedInvites);
-      showToast("Family album created!", { tone: "success", body: payload.display_name });
+      showToast(t("openCreateBtn"), { tone: "success", body: payload.display_name });
       triggerNotificationsRefresh();
       const updated = await fetchSessionInfo(true);
       setSession(updated);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Could not create your family.";
+      const msg = err instanceof Error ? err.message : t("errCreateFamily");
       setErrorMsg(msg);
       throw err;
     } finally {
@@ -150,10 +150,10 @@ export function OpenClient() {
         }),
       });
       const payload = await res.json();
-      if (!res.ok) throw new Error(payload.error || "Could not join family.");
+      if (!res.ok) throw new Error(payload.error || t("errJoinFamily"));
       clearSessionCache();
       if (payload.status === "pending_approval") {
-        setJoinMessage("Request sent! Your family admin will approve you soon.");
+        setJoinMessage(t("openJoinPending"));
         setInviteModalOpen(false);
       } else {
         if (payload.family_id) setStoredFamilyId(payload.family_id);
@@ -168,7 +168,7 @@ export function OpenClient() {
           }
         }
         setInviteModalOpen(false);
-        setJoinMessage(payload.message || "Welcome home! Opening your dashboard…");
+        setJoinMessage(payload.message || t("openJoinWelcome"));
         const updated = await fetchSessionInfo(true);
         setSession(updated);
         const dest =
@@ -180,7 +180,7 @@ export function OpenClient() {
         window.setTimeout(() => router.push(dest), 350);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Could not join family.";
+      const msg = err instanceof Error ? err.message : t("errJoinFamily");
       setErrorMsg(msg);
       throw err;
     } finally {
@@ -197,10 +197,10 @@ export function OpenClient() {
       const supabase = createSupabaseBrowserClient();
       const { error } = await supabase.auth.updateUser({ email: backupEmail.trim() });
       if (error) throw new Error(error.message);
-      setBackupStatus("Check your email inbox to confirm and keep your family access safe.");
+      setBackupStatus(t("openBackupConfirm"));
       setBackupEmail("");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not save backup email.");
+      setErrorMsg(err instanceof Error ? err.message : t("errSaveEmail"));
     } finally {
       setBackupBusy(false);
     }
@@ -214,7 +214,7 @@ export function OpenClient() {
       clearSessionCache();
       router.push("/dashboard");
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Could not start demo.");
+      setErrorMsg(err instanceof Error ? err.message : t("errStartDemo"));
     } finally {
       setSandboxBusy(false);
     }
@@ -236,10 +236,10 @@ export function OpenClient() {
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="inline-block rounded-full bg-[#FFF5ED] px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#C94B1A]">
-                  Family Invite Ready
+                  {t("openQuickBadge")}
                 </span>
                 <h2 id="invite-quick-join-title" className="font-editorial mt-2 text-3xl font-semibold">
-                  Join with one tap
+                  {t("openQuickTitle")}
                 </h2>
               </div>
               <button
@@ -251,7 +251,7 @@ export function OpenClient() {
               </button>
             </div>
             <p className="mt-2 text-xs text-[#4E4B5C]">
-              Your invite code is safely loaded (kept hidden for privacy). Enter or speak your name to open your assigned dashboard right away.
+              {t("openQuickBody")}
             </p>
             <form
               onSubmit={(e) => {
@@ -266,7 +266,7 @@ export function OpenClient() {
                   autoFocus
                   value={joinName}
                   onChange={(e) => setJoinName(e.target.value)}
-                  placeholder="Your name (e.g., Arjun)"
+                  placeholder={t("openNamePlaceholder")}
                   className="min-w-0 flex-1 rounded-2xl border border-[#151624]/20 bg-white px-4 py-3 text-sm"
                 />
                 <button
@@ -302,7 +302,7 @@ export function OpenClient() {
                 className="inline-flex min-h-[48px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#C94B1A] px-5 py-3 text-sm font-bold text-white hover:bg-[#B84014] disabled:opacity-60"
               >
                 {joinBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-                <span>Join Family Now</span>
+                <span>{t("openJoinNowBtn")}</span>
               </button>
             </form>
           </div>
@@ -312,13 +312,13 @@ export function OpenClient() {
       <main className="mx-auto max-w-5xl px-4 pt-24 sm:px-6 sm:pt-28">
         <div>
           <span className="text-xs font-semibold uppercase tracking-widest text-[#C94B1A]">
-            Get Started
+            {t("openEyebrow")}
           </span>
           <h1 className="font-editorial mt-1.5 text-4xl font-semibold sm:text-5xl">
-            Open your family album
+            {t("openHeading")}
           </h1>
           <p className="mt-2 max-w-xl text-sm text-[#4E4B5C]">
-            Start in seconds with no password needed — type below OR let our interactive voice helper fill it out for you.
+            {t("openSubhead")}
           </p>
         </div>
 
@@ -350,7 +350,7 @@ export function OpenClient() {
         {/* Existing Families Switcher */}
         {!loadingSession && session && session.memberships.length > 0 ? (
           <section className="archival-card mt-7 rounded-3xl p-5 sm:p-6">
-            <h2 className="font-editorial text-2xl font-semibold">Your Families</h2>
+            <h2 className="font-editorial text-2xl font-semibold">{t("openYourFamilies")}</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {session.memberships.map((m) => (
                 <div
@@ -361,7 +361,7 @@ export function OpenClient() {
                     <div className="font-semibold">{m.family_name}</div>
                     <div className="mt-0.5 text-xs capitalize text-[#4E4B5C]">
                       {m.role}
-                      {m.is_sandbox ? " · Demo Sandbox" : ""}
+                      {m.is_sandbox ? ` · ${t("openDemoTag")}` : ""}
                     </div>
                   </div>
                   <div className="flex gap-2">
@@ -375,7 +375,7 @@ export function OpenClient() {
                       className="inline-flex items-center gap-1 rounded-full bg-[#151624] px-3.5 py-1.5 text-xs font-semibold text-white"
                     >
                       <LayoutDashboard className="h-3.5 w-3.5" />
-                      Dashboard
+                      {t("navDashboard")}
                     </button>
                     <button
                       type="button"
@@ -387,7 +387,7 @@ export function OpenClient() {
                       className="inline-flex items-center gap-1 rounded-full bg-[#C94B1A] px-3.5 py-1.5 text-xs font-semibold text-white"
                     >
                       <Headphones className="h-3.5 w-3.5" />
-                      Listen
+                      {t("navListen")}
                     </button>
                   </div>
                 </div>
@@ -401,16 +401,16 @@ export function OpenClient() {
           <section className="archival-card rounded-[28px] p-6 sm:p-7">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#C94B1A]">
               <Plus className="h-4 w-4" />
-              <span>Create a New Family</span>
+              <span>{t("openCreateEyebrow")}</span>
             </div>
             <h2 className="font-editorial mt-2 text-3xl font-semibold">
-              Start a private album
+              {t("openCreateHeading")}
             </h2>
 
             {createdResult ? (
               <div className="mt-5 space-y-4">
                 <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">
-                  <strong>{createdResult.display_name}</strong> is ready! Share these invite codes with your family on WhatsApp.
+                  <strong>{createdResult.display_name}</strong> {t("openCreatedReady")}
                 </div>
 
                 {(["contributor", "listener"] as const).map((role) => {
@@ -440,13 +440,13 @@ export function OpenClient() {
                     className="inline-flex items-center gap-2 rounded-full bg-[#C94B1A] px-6 py-3 text-sm font-semibold text-white"
                   >
                     <LayoutDashboard className="h-4 w-4" />
-                    Go to My Dashboard
+                    {t("openGoDashboard")}
                   </Link>
                   <Link
                     href="/add"
                     className="inline-flex items-center rounded-full border border-[#151624]/20 px-5 py-3 text-sm font-semibold"
                   >
-                    Add First Story
+                    {t("openAddFirstStory")}
                   </Link>
                 </div>
               </div>
@@ -463,28 +463,28 @@ export function OpenClient() {
                 className="mt-5 space-y-4"
               >
                 <label className="block">
-                  <span className="text-xs font-medium text-[#4E4B5C]">Family name</span>
+                  <span className="text-xs font-medium text-[#4E4B5C]">{t("openFamilyNameLabel")}</span>
                   <input
                     required
                     value={familyName}
                     onChange={(e) => setFamilyName(e.target.value)}
-                    placeholder="e.g., The Sen Family"
+                    placeholder={t("openFamilyNamePh")}
                     className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
                   />
                 </label>
                 <label className="block">
-                  <span className="text-xs font-medium text-[#4E4B5C]">Your name</span>
+                  <span className="text-xs font-medium text-[#4E4B5C]">{t("openYourNameLabel")}</span>
                   <input
                     required
                     value={adminName}
                     onChange={(e) => setAdminName(e.target.value)}
-                    placeholder="e.g., Riya"
+                    placeholder={t("openYourNamePh")}
                     className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
                   />
                 </label>
                 <label className="block">
                   <span className="text-xs font-medium text-[#4E4B5C]">
-                    Your phone number (optional — shown as the family help line)
+                    {t("openPhoneLabel")}
                   </span>
                   <input
                     value={adminPhone}
@@ -493,7 +493,9 @@ export function OpenClient() {
                     className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
                   />
                 </label>
-                <p className="text-xs text-[#4E4B5C]">Your family voice language: <strong>{getLanguageConfig(prefLang).nativeName}</strong> · follows the navbar setting.</p>
+                <p className="text-xs text-[#4E4B5C]">
+                  {t("openVoiceLangPrefix")} <strong>{getLanguageConfig(prefLang).nativeName}</strong> · {t("openVoiceLangSuffix")}
+                </p>
                 <label className="flex items-center gap-2.5 text-xs text-[#4E4B5C]">
                   <input
                     type="checkbox"
@@ -501,7 +503,7 @@ export function OpenClient() {
                     onChange={(e) => setRequireApproval(e.target.checked)}
                     className="h-4 w-4 accent-[#C94B1A]"
                   />
-                  <span>Approve new members before they enter</span>
+                  <span>{t("openRequireApproval")}</span>
                 </label>
 
                 <button
@@ -510,7 +512,7 @@ export function OpenClient() {
                   className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#151624] px-5 py-3 text-sm font-semibold text-white hover:bg-[#C94B1A] disabled:opacity-60"
                 >
                   {createBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-                  <span>Create Family Album</span>
+                  <span>{t("openCreateBtn")}</span>
                 </button>
               </form>
             )}
@@ -522,7 +524,7 @@ export function OpenClient() {
               className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[#C94B1A]/35 bg-[#FFF5ED] py-2.5 text-xs font-semibold text-[#A83C12] hover:bg-[#C94B1A] hover:text-white"
             >
               {sandboxBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Headphones className="h-3.5 w-3.5" />}
-              <span>Or try the demo family (opens Dashboard)</span>
+              <span>{t("openTryDemoBtn")}</span>
             </button>
           </section>
 
@@ -530,13 +532,13 @@ export function OpenClient() {
           <section className="archival-card rounded-[28px] p-6 sm:p-7">
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#151624]">
               <UserPlus className="h-4 w-4 text-[#C94B1A]" />
-              <span>Join a Family</span>
+              <span>{t("openJoinEyebrow")}</span>
             </div>
             <h2 className="font-editorial mt-2 text-3xl font-semibold">
-              Use an invite code
+              {t("openJoinHeading")}
             </h2>
             <p className="mt-1 text-xs text-[#4E4B5C]">
-              Paste the code from your WhatsApp invite. We never read codes aloud for privacy.
+              {t("openJoinBody")}
             </p>
 
             <form
@@ -547,7 +549,7 @@ export function OpenClient() {
               className="mt-5 space-y-4"
             >
               <label className="block">
-                <span className="text-xs font-medium text-[#4E4B5C]">Invite code</span>
+                <span className="text-xs font-medium text-[#4E4B5C]">{t("openInviteCodeLabel")}</span>
                 <div className="relative mt-1">
                   <KeyRound className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-[#4E4B5C]" />
                   <input
@@ -561,12 +563,12 @@ export function OpenClient() {
               </label>
 
               <label className="block">
-                <span className="text-xs font-medium text-[#4E4B5C]">Your name</span>
+                <span className="text-xs font-medium text-[#4E4B5C]">{t("openYourNameLabel")}</span>
                 <input
                   required
                   value={joinName}
                   onChange={(e) => setJoinName(e.target.value)}
-                  placeholder="e.g., Baba, Arjun, Masi"
+                  placeholder={t("openJoinNamePh")}
                   className="mt-1 w-full rounded-2xl border border-[#151624]/15 bg-[#FAF7F2] px-4 py-3 text-sm"
                 />
               </label>
@@ -577,7 +579,7 @@ export function OpenClient() {
                 className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#C94B1A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#B84014] disabled:opacity-60"
               >
                 {joinBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
-                <span>Accept Invite &amp; Join</span>
+                <span>{t("openAcceptBtn")}</span>
               </button>
             </form>
 
@@ -596,15 +598,15 @@ export function OpenClient() {
               <div className="max-w-xl">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase text-[#8A6200]">
                   <AlertTriangle className="h-4 w-4" />
-                  <span>Keep Your Access Safe</span>
+                  <span>{t("openBackupTitle")}</span>
                 </div>
                 <p className="mt-1 text-xs leading-relaxed text-[#4E4B5C]">
-                  Add an email so you don&apos;t lose your family album if you clear your browser. (If that email already belongs to another account, it will switch to that account.)
+                  {t("openBackupBody")}
                 </p>
               </div>
               <form onSubmit={handleBackupEmail} className="flex w-full max-w-md gap-2">
                 <label className="relative flex-1">
-                  <span className="sr-only">Backup email</span>
+                  <span className="sr-only">{t("openBackupTitle")}</span>
                   <Mail className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[#4E4B5C]" />
                   <input
                     type="email"
@@ -620,7 +622,7 @@ export function OpenClient() {
                   disabled={backupBusy}
                   className="shrink-0 rounded-full bg-[#151624] px-5 py-2.5 text-xs font-semibold text-white"
                 >
-                  {backupBusy ? "Saving…" : "Save"}
+                  {backupBusy ? t("openBackupSaving") : t("openBackupSave")}
                 </button>
               </form>
             </div>
