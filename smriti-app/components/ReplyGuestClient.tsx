@@ -16,11 +16,13 @@ import { getLanguageConfig } from "@/lib/languages";
 import { useSiteLang } from "@/lib/i18n/useSiteLang";
 import type { StarterLang } from "@/lib/types";
 import { BrandMark } from "./BrandMark";
+import { SiteLangSwitcher } from "./SiteLangSwitcher";
 
 interface ReplyQuestionPayload {
   question_id: string;
   family_name: string;
   asker_name: string;
+  target_name?: string | null;
   question_text: string | null;
   question_audio_url: string | null;
   expires_at: string;
@@ -111,10 +113,13 @@ export function ReplyGuestClient({ token }: { token: string }) {
   return (
     <div className="min-h-screen bg-[#FAF7F2] px-4 py-12 text-[#171A3D]">
       <main className="mx-auto max-w-lg">
-        <div className="mb-8 flex items-center justify-center gap-2">
-          <BrandMark className="h-8 w-8" variant="dark" />
-          <span className="font-editorial text-2xl font-semibold">Smriti</span>
-          <span className="font-bn text-sm text-[#525878]">স্মৃতি</span>
+        <div className="mb-8 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <BrandMark className="h-8 w-8" variant="dark" />
+            <span className="font-editorial text-2xl font-semibold">Smriti</span>
+            <span className="font-bn text-sm text-[#525878]">স্মৃতি</span>
+          </div>
+          <SiteLangSwitcher tone="compact" />
         </div>
 
         <div className="archival-card rounded-[30px] p-6 sm:p-8">
@@ -147,7 +152,8 @@ export function ReplyGuestClient({ token }: { token: string }) {
             <div className="space-y-6">
               <div>
                 <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
-                  {question.family_name} · No Login Needed
+                  {question.family_name}
+                  {question.target_name ? ` · For ${question.target_name}` : " · No Login Needed"}
                 </span>
                 <h1 className="font-editorial mt-2 text-3xl font-semibold leading-tight">
                   {question.question_text ?? "A quick voice question for you"}

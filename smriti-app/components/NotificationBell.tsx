@@ -14,6 +14,10 @@ import {
   X,
 } from "lucide-react";
 import { fetchSessionInfo, formatDateShort, getStoredFamilyId } from "@/lib/client/session";
+import {
+  showPhoneNotification,
+  syncPushSubscription,
+} from "@/lib/notifications/client";
 import type { NotificationRow } from "@/lib/types";
 import { useLanguage } from "./LanguageProvider";
 import { useToast } from "./ToastProvider";
@@ -43,63 +47,6 @@ function writeSeenIds(set: Set<string>) {
     window.localStorage.setItem(SEEN_STORAGE_KEY, JSON.stringify([...set].slice(-150)));
   } catch {
     // ignore quota issues
-  }
-}
-
-function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
-  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
-  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
-  const rawData = window.atob(base64);
-  const buffer = new ArrayBuffer(rawData.length);
-  const outputArray = new Uint8Array(buffer);
-  for (let i = 0; i < rawData.length; ++i) {
-    outputArray[i] = rawData.charCodeAt(i);
-  }
-  return outputArray;
-}
-
-async function syncPushSubscription(familyId: string, lang: string): Promise<boolean> {
-  if (
-    typeof window === "undefined" ||
-    !("serviceWorker" in navigator) ||
-    !("PushManager" in window) ||
-    !("Notification" in window) ||
-    Notification.permission !== "granted"
-  ) {
-    return false;
-  }
-  try {
-    const keyRes = await fetch("/api/notifications/vapid-key", { cache: "no-store" });
-    if (!keyRes.ok) return false;
-    const keyJson = (await keyRes.json()) as { enabled?: boolean; publicKey?: string | null };
-    if (!keyJson.enabled || !keyJson.publicKey) return false;
-
-    const reg = await navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready);
-    let sub = await reg.pushManager.getSubscription();
-    if (!sub) {
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(keyJson.publicKey),
-      });
-    }
-    const json = sub.toJSON();
-    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) return false;
-
-    const saveRes = await fetch("/api/notifications/subscribe", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        family_id: familyId,
-        endpoint: json.endpoint,
-        p256dh: json.keys.p256dh,
-        auth_key: json.keys.auth,
-        preferred_lang: lang,
-        reminder_hour: 10,
-      }),
-    });
-    return saveRes.ok;
-  } catch {
-    return false;
   }
 }
 
@@ -164,31 +111,12 @@ export function NotificationBell({ tone = "editorial" }: { tone?: "hero" | "edit
             for (const n of brandNew.slice(0, 2)) {
               const nTitle = n.id === newest.id ? tTitle : n.title;
               const nBody = n.id === newest.id ? tBody : n.body;
-              try {
-                if ("serviceWorker" in navigator) {
-                  navigator.serviceWorker.ready
-                    .then((reg) =>
-                      reg.showNotification(nTitle, {
-                        body: nBody,
-                        icon: "/icons/icon-192.png",
-                        badge: "/icons/icon-192.png",
-                        tag: `smriti-${n.id}`,
-                        data: { url: n.action_url || "/dashboard" },
-                      })
-                    )
-                    .catch(() => {
-                      try {
-                        new Notification(nTitle, { body: nBody, icon: "/icons/icon-192.png" });
-                      } catch {
-                        // ignore on mobile browsers requiring SW
-                      }
-                    });
-                } else {
-                  new Notification(nTitle, { body: nBody, icon: "/icons/icon-192.png" });
-                }
-              } catch {
-                // ignore browser notification block
-              }
+              void showPhoneNotification({
+                title: nTitle,
+                body: nBody,
+                tag: `smriti-${n.id}`,
+                url: n.action_url || "/dashboard",
+              });
             }
           }
         }
@@ -341,30 +269,12 @@ export function NotificationBell({ tone = "editorial" }: { tone?: "hero" | "edit
             : "We'll gently notify you for birthdays, questions, and join requests.",
         }
       );
-      // Android Chrome REQUIRES ServiceWorkerRegistration.showNotification() — new Notification() fails on phones!
-      if ("serviceWorker" in navigator) {
-        navigator.serviceWorker
-          .register("/sw.js")
-          .then(() => navigator.serviceWorker.ready)
-          .then((reg) =>
-            reg.showNotification("Smriti reminders are on!", {
-              body: "You'll get timely phone alerts for birthdays, questions, and family updates.",
-              icon: "/icons/icon-192.png",
-              badge: "/icons/icon-192.png",
-              tag: "smriti-welcome",
-            })
-          )
-          .catch(() => {
-            try {
-              new Notification("Smriti reminders are on!", {
-                body: "You'll get timely alerts for birthdays, questions, and family updates.",
-                icon: "/icons/icon-192.png",
-              });
-            } catch {
-              // ignore
-            }
-          });
-      }
+      await showPhoneNotification({
+        title: "Smriti reminders are on!",
+        body: "You'll get timely phone alerts for birthdays, questions, and family updates.",
+        tag: "smriti-welcome",
+        url: "/dashboard",
+      });
     }
   };
 
@@ -377,19 +287,14 @@ export function NotificationBell({ tone = "editorial" }: { tone?: "hero" | "edit
       await enableAlerts();
       return;
     }
-    try {
-      const reg = await navigator.serviceWorker.register("/sw.js").then(() => navigator.serviceWorker.ready);
-      await reg.showNotification("Smriti test phone alert", {
-        body: "Notifications are working on this phone! Tap to open your family album.",
-        icon: "/icons/icon-192.png",
-        badge: "/icons/icon-192.png",
-        tag: `smriti-test-${Date.now()}`,
-        data: { url: "/dashboard" },
-      });
-      showToast("Test alert sent to your phone!", { tone: "success" });
-    } catch {
-      showToast("Check browser notification settings for this site.", { tone: "error" });
-    }
+    const ok = await showPhoneNotification({
+      title: "Smriti test phone alert",
+      body: "Notifications are working on this phone! Tap to open your family album.",
+      tag: `smriti-test-${Date.now()}`,
+      url: "/dashboard",
+    });
+    if (ok) showToast("Test alert sent to your phone!", { tone: "success" });
+    else showToast("Check browser notification settings for this site.", { tone: "error" });
   };
 
   // Keep background Web Push subscription language synced whenever user switches global language

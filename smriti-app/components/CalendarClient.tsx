@@ -51,13 +51,18 @@ export function CalendarClient() {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [nudges, setNudges] = useState<NudgeItem[]>([]);
   const [pendingDupes, setPendingDupes] = useState(0);
+  const [loadedMonthKey, setLoadedMonthKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [noFamily, setNoFamily] = useState(false);
   const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
+  const activeMonthKey = `${year}-${month}`;
+
   const loadCalendar = useCallback(async (fid: string, y: number, m: number) => {
+    const key = `${y}-${m}`;
     const calKey = `cal:${fid}:${y}:${m}`;
     const nudgeKey = `nudges:${fid}`;
+    setLoading(true);
     try {
       const [calData, nData] = await Promise.all([
         fetchJsonWithCache<{
@@ -66,6 +71,7 @@ export function CalendarClient() {
         }>(calKey, `/api/calendar?family_id=${fid}&year=${y}&month=${m}`, (fresh) => {
           setEvents(fresh.events ?? []);
           setPendingDupes(fresh.pending_duplicates ?? 0);
+          setLoadedMonthKey(key);
         }),
         fetchJsonWithCache<{ nudges?: NudgeItem[] }>(
           nudgeKey,
@@ -76,6 +82,7 @@ export function CalendarClient() {
       setEvents(calData.events ?? []);
       setPendingDupes(calData.pending_duplicates ?? 0);
       setNudges(nData.nudges ?? []);
+      setLoadedMonthKey(key);
     } finally {
       setLoading(false);
     }
@@ -90,7 +97,7 @@ export function CalendarClient() {
           return;
         }
         setFamilyId(info.activeFamilyId);
-        loadCalendar(info.activeFamilyId, year, month);
+        void loadCalendar(info.activeFamilyId, year, month);
       })
       .catch(() => {
         setNoFamily(true);
@@ -110,6 +117,8 @@ export function CalendarClient() {
     }
     setYear(nextYear);
     setMonth(nextMonth);
+    setEvents([]);
+    setLoadedMonthKey(null);
     setLoading(true);
     setSelectedDay(null);
   };
@@ -129,8 +138,26 @@ export function CalendarClient() {
   ];
 
   const dayEvents = selectedDay ? events.filter((e) => e.day === selectedDay) : events;
-  const monthNames = Array.from({ length: 12 }, (_, index) => new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" }).format(new Date(Date.UTC(2024, index, 1))));
-  const weekdayNames = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + index))));
+  const monthNames = Array.from({ length: 12 }, (_, index) =>
+    new Intl.DateTimeFormat(lang, { month: "long", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2024, index, 1))
+    )
+  );
+  const weekdayNames = Array.from({ length: 7 }, (_, index) =>
+    new Intl.DateTimeFormat(lang, { weekday: "short", timeZone: "UTC" }).format(
+      new Date(Date.UTC(2023, 0, 1 + index))
+    )
+  );
+
+  const eventTypeLabel = (type: CalendarEvent["type"]) => {
+    if (type === "birthday") return t("calLegendBirthday");
+    if (type === "remembrance") return t("calLegendRemembrance");
+    if (type === "trip") return t("calLegendTrip");
+    return t("calLegendMemories");
+  };
+
+  // Always show branded loader until the active month's real data resolves (fixes flash of empty calendar!)
+  const showFullLoader = loading && loadedMonthKey !== activeMonthKey;
 
   return (
     <SmoothScroll>
@@ -139,20 +166,20 @@ export function CalendarClient() {
         <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="section-kicker">
-                The family, in time
-              </span>
+              <span className="section-kicker">{t("calKicker")}</span>
               <h1 className="font-editorial mt-2 text-4xl font-semibold leading-[1.02] sm:text-6xl">
                 {t("navCalendar")}
               </h1>
-              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#525878] sm:text-base">Birthdays, journeys and stories, gathered into one gentle family timeline.</p>
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-[#525878] sm:text-base">
+                {t("calSubtitle")}
+              </p>
             </div>
             <div className="month-switcher flex items-center gap-2 rounded-full border border-[#171A3D]/10 bg-white/85 px-2 py-1.5 shadow-sm backdrop-blur">
               <button
                 type="button"
-                aria-label="Previous month"
+                aria-label={t("calPrevMonth")}
                 onClick={() => shiftMonth(-1)}
-                className="rounded-full p-2 hover:bg-[#F2ECE3]"
+                className="cursor-pointer rounded-full p-2 hover:bg-[#F2ECE3]"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -161,9 +188,9 @@ export function CalendarClient() {
               </span>
               <button
                 type="button"
-                aria-label="Next month"
+                aria-label={t("calNextMonth")}
                 onClick={() => shiftMonth(1)}
-                className="rounded-full p-2 hover:bg-[#F2ECE3]"
+                className="cursor-pointer rounded-full p-2 hover:bg-[#F2ECE3]"
               >
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -172,35 +199,33 @@ export function CalendarClient() {
 
           {noFamily ? (
             <EmptyFamilyState />
-          ) : loading && !familyId ? (
-            <DataLoading label="Laying out this month’s memories" />
+          ) : showFullLoader ? (
+            <DataLoading label={t("loadingCalendar")} />
           ) : (
             <>
               {loading && familyId ? (
                 <div className="mt-6 flex items-center gap-2 text-xs font-medium text-[#6B6873]" role="status">
-                  <span className="loading-orbit" aria-hidden="true" /> Updating this month
+                  <span className="loading-orbit" aria-hidden="true" /> {t("calUpdating")}
                 </div>
               ) : null}
-              {/* Admin Duplicate Review Alert Banner */}
+
               {pendingDupes > 0 ? (
                 <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F26E22]/35 bg-[#FFF5ED] px-5 py-4 text-sm">
                   <div className="flex items-center gap-2.5 font-medium text-[#9A3A06]">
                     <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <span>
-                      {pendingDupes} similar{" "}
-                      {pendingDupes === 1 ? "photo needs" : "photos need"} admin review.
+                      {pendingDupes} {t("calDupAlert")}
                     </span>
                   </div>
                   <Link
                     href="/add?tab=duplicates"
                     className="rounded-full bg-[#F26E22] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#FF8238]"
                   >
-                    Review &amp; Merge
+                    {t("calReviewMerge")}
                   </Link>
                 </div>
               ) : null}
 
-              {/* Gentle Nudges Row */}
               {nudges.length > 0 ? (
                 <section className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                   {nudges.map((n) => {
@@ -217,8 +242,8 @@ export function CalendarClient() {
                         <button
                           type="button"
                           onClick={() => dismissNudge(n.id)}
-                          aria-label="Dismiss gentle reminder"
-                          className="absolute right-3.5 top-3.5 rounded-full p-1 text-[#525878] hover:bg-[#171A3D]/10"
+                          aria-label={t("close")}
+                          className="absolute right-3.5 top-3.5 cursor-pointer rounded-full p-1 text-[#525878] hover:bg-[#171A3D]/10"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
@@ -226,15 +251,15 @@ export function CalendarClient() {
                           {isRemembrance ? (
                             <>
                               <Star className="h-3.5 w-3.5 fill-[#F5C451] text-[#C88E1A]" aria-hidden="true" />
-                              <span className="text-[#8A6200]">In Loving Memory</span>
+                              <span className="text-[#8A6200]">{t("calInLovingMemory")}</span>
                             </>
                           ) : n.nudge_type === "birthday" ? (
                             <>
                               <Cake className="h-3.5 w-3.5 text-[#F26E22]" aria-hidden="true" />
-                              <span>Upcoming Birthday</span>
+                              <span>{t("calUpcomingBirthday")}</span>
                             </>
                           ) : (
-                            <span>Gentle Resurfacing</span>
+                            <span>{t("calGentleResurfacing")}</span>
                           )}
                         </div>
                         <h2 className="font-editorial mt-2 pr-5 text-lg font-semibold text-[#171A3D]">
@@ -249,7 +274,7 @@ export function CalendarClient() {
                               href="/listen"
                               className="inline-flex items-center rounded-full bg-[#171A3D] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#23275E]"
                             >
-                              Listen to memory
+                              {t("calListenToMemory")}
                             </Link>
                           ) : n.can_call && n.phone_number ? (
                             <a
@@ -257,14 +282,14 @@ export function CalendarClient() {
                               className="inline-flex items-center gap-1.5 rounded-full bg-[#F26E22] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#FF8238]"
                             >
                               <PhoneCall className="h-3 w-3" aria-hidden="true" />
-                              <span>Call now</span>
+                              <span>{t("calCallNow")}</span>
                             </a>
                           ) : (
                             <Link
                               href="/trips"
                               className="inline-flex items-center rounded-full border border-[#171A3D]/15 px-3.5 py-1.5 text-xs font-semibold hover:bg-[#171A3D] hover:text-white"
                             >
-                              Open memories
+                              {t("calOpenMemories")}
                             </Link>
                           )}
                         </div>
@@ -274,8 +299,12 @@ export function CalendarClient() {
                 </section>
               ) : null}
 
-              {/* Month Grid + Selected Day Details */}
-              <div className={`mt-8 grid gap-6 lg:grid-cols-12 transition-opacity duration-300 ${loading && familyId ? "opacity-65" : "opacity-100"}`} aria-busy={loading}>
+              <div
+                className={`mt-8 grid gap-6 transition-opacity duration-300 lg:grid-cols-12 ${
+                  loading ? "opacity-65" : "opacity-100"
+                }`}
+                aria-busy={loading}
+              >
                 <section className="calendar-panel archival-card overflow-hidden rounded-[28px] p-4 sm:p-6 lg:col-span-8">
                   <div className="grid grid-cols-7 gap-1 pb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-[#525878]">
                     {weekdayNames.map((w) => (
@@ -301,7 +330,7 @@ export function CalendarClient() {
                           key={day}
                           type="button"
                           onClick={() => setSelectedDay(isSelected ? null : day)}
-                          className={`calendar-day flex min-h-[68px] flex-col items-start rounded-2xl border p-2 text-left transition sm:min-h-[82px] ${
+                          className={`calendar-day flex min-h-[68px] cursor-pointer flex-col items-start rounded-2xl border p-2 text-left transition sm:min-h-[82px] ${
                             isSelected
                               ? "border-[#F26E22] bg-[#FFF5ED]"
                               : isToday
@@ -344,16 +373,16 @@ export function CalendarClient() {
                   </div>
                   <div className="mt-4 flex flex-wrap gap-4 border-t border-[#171A3D]/10 pt-3 text-[11px] text-[#525878]">
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#171A3D]" /> Trip
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#171A3D]" /> {t("calLegendTrip")}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> Memories
+                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" /> {t("calLegendMemories")}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#F26E22]" /> Birthday
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#F26E22]" /> {t("calLegendBirthday")}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#F5C451]" /> In Loving Memory
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#F5C451]" /> {t("calLegendRemembrance")}
                     </span>
                   </div>
                 </section>
@@ -362,12 +391,10 @@ export function CalendarClient() {
                   <h2 className="font-editorial text-2xl font-semibold">
                     {selectedDay
                       ? `${monthNames[month - 1]} ${selectedDay}`
-                      : `Highlights · ${monthNames[month - 1]}`}
+                      : `${t("calHighlights")} · ${monthNames[month - 1]}`}
                   </h2>
                   {dayEvents.length === 0 ? (
-                    <p className="mt-3 text-sm text-[#525878]">
-                      No events pinned on this day yet. Add photos or family birthdays to bring this month to life.
-                    </p>
+                    <p className="mt-3 text-sm text-[#525878]">{t("calEmpty")}</p>
                   ) : (
                     <ul className="mt-4 space-y-3">
                       {dayEvents.map((ev) => (
@@ -376,7 +403,9 @@ export function CalendarClient() {
                           className="rounded-2xl border border-[#171A3D]/10 bg-[#FAF7F2] p-3.5"
                         >
                           <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-wide text-[#525878]">
-                            <span>Day {ev.day} · {ev.type}</span>
+                            <span>
+                              {t("calDayLabel")} {ev.day} · {eventTypeLabel(ev.type)}
+                            </span>
                             {ev.type === "remembrance" ? (
                               <Star className="h-3.5 w-3.5 fill-[#F5C451] text-[#C88E1A]" aria-hidden="true" />
                             ) : null}
@@ -391,7 +420,7 @@ export function CalendarClient() {
                                 href={`/trips/${ev.trip_id}`}
                                 className="inline-flex items-center gap-1 rounded-full bg-[#171A3D] px-3 py-1 text-[11px] font-semibold text-white"
                               >
-                                <Compass className="h-3 w-3" aria-hidden="true" /> Open Trip
+                                <Compass className="h-3 w-3" aria-hidden="true" /> {t("calOpenTrip")}
                               </Link>
                             ) : null}
                             {ev.type === "birthday" && ev.can_call && ev.phone_number ? (
@@ -399,7 +428,7 @@ export function CalendarClient() {
                                 href={`tel:${ev.phone_number}`}
                                 className="inline-flex items-center gap-1 rounded-full bg-[#F26E22] px-3 py-1 text-[11px] font-semibold text-white"
                               >
-                                <PhoneCall className="h-3 w-3" aria-hidden="true" /> Call
+                                <PhoneCall className="h-3 w-3" aria-hidden="true" /> {t("dashCall")}
                               </a>
                             ) : null}
                             {ev.type === "remembrance" ? (
@@ -407,7 +436,7 @@ export function CalendarClient() {
                                 href="/listen"
                                 className="inline-flex items-center rounded-full bg-[#171A3D] px-3 py-1 text-[11px] font-semibold text-white"
                               >
-                                Listen in Remembrance
+                                {t("calListenRemembrance")}
                               </Link>
                             ) : null}
                           </div>

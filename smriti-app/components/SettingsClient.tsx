@@ -21,8 +21,10 @@ import type {
   FamilyRole,
   JoinRequestRow,
 } from "@/lib/types";
+import { DataLoading } from "./AppLoading";
 import { EmptyFamilyState } from "./EmptyFamilyState";
 import { FloatingNav } from "./FloatingNav";
+import { useLanguage } from "./LanguageProvider";
 import { PwaGuideModal, usePwaInstall } from "./PwaManager";
 import { ShareActionCard } from "./ShareActionCard";
 import { buildInviteShareData } from "@/lib/share/whatsapp";
@@ -38,6 +40,7 @@ interface InviteSummary {
 }
 
 export function SettingsClient() {
+  const { t } = useLanguage();
   const pwa = usePwaInstall();
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [role, setRole] = useState<FamilyRole>("listener");
@@ -254,10 +257,10 @@ export function SettingsClient() {
       <FloatingNav tone="editorial" />
       <main className="mx-auto max-w-6xl px-4 pt-28 sm:px-6">
         <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
-          Co-Admin Governance
+          {t("setKicker")}
         </span>
         <h1 className="font-editorial mt-1.5 text-4xl font-semibold sm:text-5xl">
-          Settings, Invites &amp; Data Export
+          {t("setHeading")}
         </h1>
 
         {errorMsg ? (
@@ -274,7 +277,7 @@ export function SettingsClient() {
         {noFamily ? (
           <EmptyFamilyState />
         ) : loading ? (
-          <div className="mt-10 skeleton-shimmer h-80 rounded-3xl" />
+          <DataLoading label={t("loadingSettings")} />
         ) : (
           <div className="mt-8 space-y-6">
             {/* App Install & Family Reminders */}
@@ -283,25 +286,25 @@ export function SettingsClient() {
                 <div>
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F26E22]">
                     <Download className="h-4 w-4" aria-hidden="true" />
-                    <span>Phone App &amp; Gentle Reminders</span>
+                    <span>{t("setPwaTitle")}</span>
                   </div>
                   <p className="mt-1.5 text-xs text-[#525878]">
-                    Install Smriti on your home screen, see the visual setup guide, and turn on birthday, remembrance, and family question alerts.
+                    {t("setPwaBody")}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
                     onClick={() => pwa.setGuideOpen(true)}
-                    className="rounded-full bg-[#171A3D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C94B1A]"
+                    className="cursor-pointer rounded-full bg-[#171A3D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#C94B1A]"
                   >
-                    {pwa.isInstalled ? "Open App Guide" : "Install App Guide"}
+                    {pwa.isInstalled ? t("setOpenGuide") : t("setInstallGuide")}
                   </button>
                   <a
                     href="/dashboard"
                     className="rounded-full border border-[#171A3D]/20 bg-white px-4 py-2 text-xs font-semibold text-[#171A3D] hover:border-[#C94B1A]"
                   >
-                    Set Family Helpline
+                    {t("setHelplineBtn")}
                   </a>
                 </div>
               </div>
@@ -311,12 +314,10 @@ export function SettingsClient() {
             <section className="archival-card rounded-[28px] p-6">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F26E22]">
                 <Mail className="h-4 w-4" aria-hidden="true" />
-                <span>Account Backup</span>
+                <span>{t("setBackupTitle")}</span>
               </div>
               <p className="mt-1.5 text-xs text-[#525878]">
-                {isAnon
-                  ? "You are using a fast anonymous session. Optionally link an email to preserve access across devices. Warning: linking an email already attached to another account swaps into that account."
-                  : "Your session is backed up by email."}
+                {isAnon ? t("setBackupBodyAnon") : t("setBackupBodyEmail")}
               </p>
               <form onSubmit={handleLinkEmail} className="mt-4 flex flex-wrap gap-2">
                 <input
@@ -329,9 +330,9 @@ export function SettingsClient() {
                 />
                 <button
                   type="submit"
-                  className="rounded-full bg-[#171A3D] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#23275E]"
+                  className="cursor-pointer rounded-full bg-[#171A3D] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#23275E]"
                 >
-                  Link Backup Email
+                  {t("setLinkEmailBtn")}
                 </button>
               </form>
               {emailMsg ? <p className="mt-2 text-xs text-emerald-800">{emailMsg}</p> : null}
@@ -339,7 +340,7 @@ export function SettingsClient() {
 
             {role !== "admin" ? (
               <div className="rounded-2xl border border-[#171A3D]/12 bg-white p-6 text-sm text-[#525878]">
-                Invites, join-request approvals, audit logs, biometric purge, and full ZIP exports are restricted to Co-Admins.
+                {t("setRoleRestricted")}
               </div>
             ) : (
               <>
@@ -348,7 +349,7 @@ export function SettingsClient() {
                   <section className="archival-card rounded-[28px] p-6">
                     <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F26E22]">
                       <KeyRound className="h-4 w-4" aria-hidden="true" />
-                      <span>Role-Scoped Invites</span>
+                      <span>{t("setInvitesTitle")}</span>
                     </div>
                     <form onSubmit={handleCreateInvite} className="mt-4 space-y-3">
                       <div className="flex flex-wrap gap-2">
@@ -365,7 +366,7 @@ export function SettingsClient() {
                           type="submit"
                           className="rounded-full bg-[#F26E22] px-5 py-2 text-xs font-semibold text-white hover:bg-[#FF8238]"
                         >
-                          Create Invite Code
+                          {t("setCreateInviteBtn")}
                         </button>
                       </div>
                       <label className="flex items-center gap-2 text-xs text-[#525878]">
@@ -375,7 +376,7 @@ export function SettingsClient() {
                           onChange={(e) => setRequireApproval(e.target.checked)}
                           className="accent-[#F26E22]"
                         />
-                        Require Co-Admin approval queue
+                        {t("setRequireApproval")}
                       </label>
                     </form>
 
@@ -426,10 +427,10 @@ export function SettingsClient() {
                   <div className="space-y-6">
                     <section className="archival-card rounded-[28px] p-6">
                       <h2 className="font-editorial text-xl font-semibold">
-                        Join Requests Queue
+                        {t("setRequestsTitle")}
                       </h2>
                       {requests.filter((r) => r.status === "pending").length === 0 ? (
-                        <p className="mt-2 text-xs text-[#525878]">No pending approvals.</p>
+                        <p className="mt-2 text-xs text-[#525878]">{t("setNoPending")}</p>
                       ) : (
                         <ul className="mt-3 space-y-2">
                           {requests
@@ -471,38 +472,38 @@ export function SettingsClient() {
 
                     <section className="archival-card rounded-[28px] p-6">
                       <h2 className="font-editorial text-xl font-semibold">
-                        Full Data Portability (ZIP)
+                        {t("setExportTitle")}
                       </h2>
                       <p className="mt-1.5 text-xs text-[#525878]">
-                        Download every photo, raw voice story, transcript, trip, and metadata file directly in your browser. Zero lock-in.
+                        {t("setExportBody")}
                       </p>
                       <button
                         type="button"
                         onClick={handleExportZip}
                         disabled={exporting}
-                        className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#171A3D] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#23275E] disabled:opacity-60"
+                        className="mt-4 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#171A3D] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#23275E] disabled:opacity-60"
                       >
                         {exporting ? (
                           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                         ) : (
                           <Download className="h-4 w-4" aria-hidden="true" />
                         )}
-                        <span>Download Full Family Archive</span>
+                        <span>{t("setExportBtn")}</span>
                       </button>
 
                       <div className="mt-5 border-t border-[#171A3D]/10 pt-4">
                         <div className="flex items-center gap-2 text-xs font-semibold text-red-800">
                           <ShieldAlert className="h-4 w-4" aria-hidden="true" />
-                          <span>Biometric Privacy Control</span>
+                          <span>{t("setBiometricTitle")}</span>
                         </div>
                         <button
                           type="button"
                           onClick={handlePurgeBiometrics}
                           disabled={purging}
-                          className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-4 py-2 text-xs font-semibold text-red-900 hover:bg-red-100 disabled:opacity-60"
+                          className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-red-300 bg-red-50 px-4 py-2 text-xs font-semibold text-red-900 hover:bg-red-100 disabled:opacity-60"
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Delete Biometric Face Clusters</span>
+                          <span>{t("setBiometricPurgeBtn")}</span>
                         </button>
                       </div>
                     </section>
@@ -513,15 +514,15 @@ export function SettingsClient() {
                 <section className="archival-card rounded-[28px] p-6">
                   <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#525878]">
                     <History className="h-4 w-4 text-[#F26E22]" aria-hidden="true" />
-                    <span>Audit Log</span>
+                    <span>{t("setAuditTitle")}</span>
                   </div>
                   <div className="mt-4 max-h-80 overflow-auto">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-[#171A3D]/10 text-[#525878]">
                         <tr>
-                          <th className="py-2 pr-3">When</th>
-                          <th className="py-2 pr-3">Action</th>
-                          <th className="py-2 pr-3">Target</th>
+                          <th className="py-2 pr-3">{t("setWhen")}</th>
+                          <th className="py-2 pr-3">{t("setAction")}</th>
+                          <th className="py-2 pr-3">{t("setTarget")}</th>
                         </tr>
                       </thead>
                       <tbody>

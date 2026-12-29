@@ -16,6 +16,7 @@ export function TripsClient() {
   const { t } = useLanguage();
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [trips, setTrips] = useState<HydratedTrip[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [noFamily, setNoFamily] = useState(false);
   const [grouping, setGrouping] = useState(false);
@@ -26,9 +27,13 @@ export function TripsClient() {
       const data = await fetchJsonWithCache<{ trips?: HydratedTrip[] }>(
         `trips:${fid}`,
         `/api/trips?family_id=${fid}`,
-        (fresh) => setTrips(fresh.trips ?? [])
+        (fresh) => {
+          setTrips(fresh.trips ?? []);
+          setLoaded(true);
+        }
       );
       setTrips(data.trips ?? []);
+      setLoaded(true);
     } finally {
       setLoading(false);
     }
@@ -43,7 +48,7 @@ export function TripsClient() {
           return;
         }
         setFamilyId(info.activeFamilyId);
-        loadTrips(info.activeFamilyId);
+        void loadTrips(info.activeFamilyId);
       })
       .catch(() => {
         setNoFamily(true);
@@ -85,13 +90,13 @@ export function TripsClient() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
-              Living Albums
+              {t("tripsKicker")}
             </span>
             <h1 className="font-editorial mt-1.5 text-4xl font-semibold sm:text-5xl">
-              {t("navTrips")} &amp; Gatherings
+              {t("tripsHeading")}
             </h1>
             <p className="mt-2 max-w-xl text-sm text-[#525878]">
-              Confirmed photos group by date and city into easy albums where multiple relatives can share stories on the same picture.
+              {t("tripsSubtitle")}
             </p>
           </div>
           {familyId ? (
@@ -99,14 +104,14 @@ export function TripsClient() {
               type="button"
               onClick={handleAutoGroup}
               disabled={grouping}
-              className="inline-flex min-h-[46px] items-center gap-2 rounded-full bg-[#171A3D] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#23275E] disabled:opacity-60"
+              className="inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-full bg-[#171A3D] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#23275E] disabled:opacity-60"
             >
               {grouping ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
                 <Wand2 className="h-4 w-4 text-[#F5C451]" aria-hidden="true" />
               )}
-              <span>Auto-Group Photos</span>
+              <span>{t("tripsAutoGroup")}</span>
             </button>
           ) : null}
         </div>
@@ -119,77 +124,77 @@ export function TripsClient() {
 
         {noFamily ? (
           <EmptyFamilyState />
-        ) : loading ? (
-          <DataLoading label="Gathering your family albums" />
+        ) : loading && !loaded ? (
+          <DataLoading label={t("loadingTrips")} />
         ) : trips.length === 0 ? (
           <div className="archival-card mt-10 rounded-3xl p-10 text-center">
             <Compass className="mx-auto h-8 w-8 text-[#F26E22]" aria-hidden="true" />
-            <h2 className="font-editorial mt-3 text-2xl font-semibold">No trips yet</h2>
-            <p className="mt-1 text-sm text-[#525878]">
-              Upload confirmed photos in Add Story, then click Auto-Group Photos to create albums.
-            </p>
+            <h2 className="font-editorial mt-3 text-2xl font-semibold">{t("tripsEmptyTitle")}</h2>
+            <p className="mt-1 text-sm text-[#525878]">{t("tripsEmptyBody")}</p>
             <Link
               href="/add"
               className="mt-5 inline-flex rounded-full bg-[#F26E22] px-5 py-2.5 text-sm font-semibold text-white"
             >
-              Add a Story
+              {t("tripsAddStory")}
             </Link>
           </div>
         ) : (
           <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {trips.map((t) => (
+            {trips.map((tr) => (
               <Link
-                key={t.id}
-                href={`/trips/${t.id}`}
+                key={tr.id}
+                href={`/trips/${tr.id}`}
                 className="archival-card group overflow-hidden rounded-[28px]"
               >
                 <div className="relative aspect-[16/11] w-full overflow-hidden">
-                  {t.cover_url ? (
+                  {tr.cover_url ? (
                     <img
-                      src={t.cover_url}
-                      alt={t.title}
+                      src={tr.cover_url}
+                      alt={tr.title}
                       className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   ) : (
                     <ArchivalPlaceholder
-                      hint={t.title}
-                      label={t.coarse_location ?? "Trip Album"}
+                      hint={tr.title}
+                      label={tr.coarse_location ?? "Trip Album"}
                       className="h-full w-full transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   )}
                   <span className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-full bg-[#121436]/80 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-sm">
                     <Mic className="h-3 w-3 text-[#F5C451]" aria-hidden="true" />
-                    {t.story_count} {t.story_count === 1 ? "voice" : "voices"}
+                    {tr.story_count} {tr.story_count === 1 ? t("tripsVoice") : t("tripsVoices")}
                   </span>
                 </div>
                 <div className="p-5">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="font-editorial text-2xl font-semibold text-[#171A3D]">
-                      {t.title}
+                      {tr.title}
                     </h2>
-                    {t.title_source === "ai_suggested" ? (
+                    {tr.title_source === "ai_suggested" ? (
                       <span
-                        title="AI-suggested title (editable by Co-Admins)"
+                        title="AI-suggested title"
                         className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#F2ECE3] px-2 py-0.5 text-[10px] font-medium text-[#525878]"
                       >
                         <Sparkles className="h-2.5 w-2.5 text-[#F26E22]" aria-hidden="true" />
-                        Suggested
+                        {t("tripsSuggested")}
                       </span>
                     ) : null}
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-3 text-xs text-[#525878]">
-                    {t.coarse_location ? (
+                    {tr.coarse_location ? (
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="h-3 w-3 text-[#F26E22]" aria-hidden="true" />
-                        {t.coarse_location}
+                        {tr.coarse_location}
                       </span>
                     ) : null}
-                    {t.start_date ? <span>{t.start_date}</span> : null}
-                    <span>{t.photo_count} photos</span>
+                    {tr.start_date ? <span>{tr.start_date}</span> : null}
+                    <span>
+                      {tr.photo_count} {t("tripsPhotosCount")}
+                    </span>
                   </div>
-                  {t.summary ? (
+                  {tr.summary ? (
                     <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[#525878]">
-                      {t.summary}
+                      {tr.summary}
                     </p>
                   ) : null}
                 </div>

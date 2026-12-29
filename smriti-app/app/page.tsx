@@ -291,7 +291,7 @@ export default function HomePage() {
               </RevealOnScroll>
 
               <RevealOnScroll delayMs={80}>
-                <div className="flex h-full flex-col justify-between rounded-[24px] border border-[#E6BF70]/35 bg-[#121324] p-7 text-[#FAF7F2] shadow-[0_24px_60px_-24px_rgba(18,19,36,0.5)]">
+                <div className="flex h-full flex-col justify-between rounded-[24px] border border-sky-300/30 bg-[#0B1228] p-7 text-[#F1F5FF] shadow-[0_24px_60px_-24px_rgba(11,18,40,0.6)]">
                   <div>
                     <span className="inline-block rounded-full bg-[#FF7A2F] px-3 py-1 text-[10.5px] font-semibold uppercase tracking-wider text-[#0E1126]">
                       <LandingText k="modeVoiceBadge" fallback="Voice Q&A" />

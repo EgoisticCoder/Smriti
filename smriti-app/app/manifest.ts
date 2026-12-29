@@ -5,12 +5,12 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Smriti (স্মৃতি) — Family Memory Archive",
     short_name: "Smriti",
     description:
-      "Speak once. Hear them forever. Save family stories in 30 seconds and listen to real voices anytime.",
+      "Speak once. Hear them forever. Save family stories (up to 3 min) and listen to real voices anytime.",
     start_url: "/listen",
     scope: "/",
     display: "standalone",
     orientation: "portrait-primary",
-    background_color: "#0E1126",
+    background_color: "#0B1228",
     theme_color: "#1B1E4B",
     categories: ["lifestyle", "social", "productivity"],
     icons: [
@@ -52,7 +52,7 @@ export default function manifest(): MetadataRoute.Manifest {
         name: "Add a Memory",
         short_name: "Add",
         url: "/add",
-        description: "Upload a photo and record a 30-second voice story",
+        description: "Upload a photo and record a voice story (up to 3 min)",
         icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }],
       },
     ],

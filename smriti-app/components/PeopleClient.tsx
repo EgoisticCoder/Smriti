@@ -41,7 +41,6 @@ export function PeopleClient() {
   const [viewerRole, setViewerRole] = useState<FamilyRole>("listener");
   const [members, setMembers] = useState<MaskedFamilyMember[]>([]);
   const [directory, setDirectory] = useState<FaceDirectoryEntry[]>([]);
-  const [clusteringEnabled, setClusteringEnabled] = useState(false);
   const [loading, setLoading] = useState(true);
   const [noFamily, setNoFamily] = useState(false);
 
@@ -66,19 +65,17 @@ export function PeopleClient() {
             setViewerRole(fresh.viewer_role ?? "listener");
           }
         ),
-        fetchJsonWithCache<{ directory?: FaceDirectoryEntry[]; clustering_enabled?: boolean }>(
+        fetchJsonWithCache<{ directory?: FaceDirectoryEntry[] }>(
           `faces:${fid}`,
           `/api/faces/clusters?family_id=${fid}`,
           (fresh) => {
             setDirectory(fresh.directory ?? []);
-            setClusteringEnabled(Boolean(fresh.clustering_enabled));
           }
         ),
       ]);
       setMembers(mData.members ?? []);
       setViewerRole(mData.viewer_role ?? "listener");
       setDirectory(fData.directory ?? []);
-      setClusteringEnabled(Boolean(fData.clustering_enabled));
     } finally {
       setLoading(false);
     }
@@ -154,14 +151,13 @@ export function PeopleClient() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
-              Family Directory &amp; Face Groups
+              {t("peopleKicker")}
             </span>
             <h1 className="font-editorial mt-1.5 text-4xl font-semibold sm:text-5xl">
-              {t("navPeople")} &amp; Remembrance
+              {t("peopleHeading")}
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-[#525878]">
-              See everyone in your family group, add phone numbers for one-tap calling, and browse photos by person.
-              {clusteringEnabled ? " Automatic face grouping is turned on for this family." : ""}
+              {t("peopleSubtitle")}
             </p>
           </div>
         </div>
@@ -175,7 +171,7 @@ export function PeopleClient() {
         {noFamily ? (
           <EmptyFamilyState />
         ) : loading ? (
-          <DataLoading label="Bringing your family directory together" />
+          <DataLoading label={t("loadingPeople")} />
         ) : (
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             {members.map((m) => {
@@ -218,13 +214,13 @@ export function PeopleClient() {
                           </span>
                           {m.is_deceased ? (
                             <span className="rounded-full bg-[#F5C451]/30 px-2 py-0.5 font-semibold text-[#8A6200]">
-                              In Loving Memory
+                              {t("calInLovingMemory")}
                             </span>
                           ) : null}
                           {m.contact_hidden ? (
                             <span className="inline-flex items-center gap-1 text-[11px]">
                               <EyeOff className="h-3 w-3" aria-hidden="true" />
-                              Contact private
+                              {t("peopleContactPrivate")}
                             </span>
                           ) : null}
                         </div>
@@ -330,7 +326,7 @@ export function PeopleClient() {
                           <div className="flex items-center gap-2">
                             <Cake className="h-3.5 w-3.5 text-[#F26E22]" aria-hidden="true" />
                             <span>
-                              {m.is_deceased ? "Remembered on" : "Birthday"}: {m.dob}
+                              {m.is_deceased ? t("peopleRememberedOn") : t("peopleBirthLabel")}: {m.dob}
                             </span>
                           </div>
                         ) : null}
@@ -347,7 +343,7 @@ export function PeopleClient() {
                           className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-[#F26E22] px-4 py-2 text-xs font-semibold text-white hover:bg-[#FF8238]"
                         >
                           <PhoneCall className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Call {m.display_name}</span>
+                          <span>{t("peopleCall")} {m.display_name}</span>
                         </a>
                       ) : null}
 
@@ -355,7 +351,7 @@ export function PeopleClient() {
                       {dir && dir.photos.length > 0 ? (
                         <div className="mt-5">
                           <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[#525878]">
-                            Tagged photos ({dir.photo_count})
+                            {t("peopleTaggedPhotos")} ({dir.photo_count})
                           </div>
                           <div className="grid grid-cols-3 gap-2">
                             {dir.photos.slice(0, 6).map((p) => (

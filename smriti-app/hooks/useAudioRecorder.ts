@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export const MAX_RECORDING_SECONDS = 30;
+export const MAX_RECORDING_SECONDS = 180;
 export const MAX_RECORDING_BYTES = 10_000_000;
 
 export type RecorderMode = "tap" | "hold";
@@ -61,7 +61,7 @@ export function useAudioRecorder(
     onClipReady?: (clip: RecordedClip) => void;
   } = {}
 ): UseAudioRecorderResult {
-  const maxSeconds = Math.min(options.maxSeconds ?? MAX_RECORDING_SECONDS, MAX_RECORDING_SECONDS);
+  const maxSeconds = Math.min(options.maxSeconds ?? 30, MAX_RECORDING_SECONDS);
   const [mode, setMode] = useState<RecorderMode>(options.initialMode ?? "tap");
   const [state, setState] = useState<RecorderState>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);

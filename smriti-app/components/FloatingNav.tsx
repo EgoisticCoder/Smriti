@@ -24,9 +24,15 @@ import { PwaGuideModal, usePwaInstall } from "./PwaManager";
 import { SiteLangSwitcher } from "./SiteLangSwitcher";
 import { useLanguage } from "./LanguageProvider";
 
-export function FloatingNav({ tone = "editorial" }: { tone?: "hero" | "editorial" }) {
+export function FloatingNav({
+  tone = "editorial",
+  surfaceTheme = "light",
+}: {
+  tone?: "hero" | "editorial";
+  surfaceTheme?: "light" | "dark";
+}) {
   const pathname = usePathname();
-  const isHero = tone === "hero";
+  const isHero = tone === "hero" || surfaceTheme === "dark";
   const [drawerOpen, setDrawerOpen] = useState(false);
   const pwa = usePwaInstall();
   const { t } = useLanguage();
@@ -125,8 +131,8 @@ export function FloatingNav({ tone = "editorial" }: { tone?: "hero" | "editorial
 
           {/* Right cluster — ONLY ONE global language switcher */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <SiteLangSwitcher tone={isHero ? "hero" : "compact"} />
-            <NotificationBell tone={tone} />
+            <SiteLangSwitcher tone={surfaceTheme === "dark" && tone !== "hero" ? "espresso" : isHero ? "hero" : "compact"} />
+            <NotificationBell tone={isHero ? "hero" : "editorial"} />
             <Link
               href="/senior"
               aria-label={t("navSeniorMode")}
@@ -153,7 +159,9 @@ export function FloatingNav({ tone = "editorial" }: { tone?: "hero" | "editorial
       {/* MOBILE BOTTOM LIQUID-GLASS DOCK */}
       <nav
         aria-label="Mobile navigation"
-        className="liquid-glass fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),10px)] z-50 mx-auto max-w-md rounded-[26px] px-2 py-2 xl:hidden"
+        className={`${
+          isHero ? "liquid-glass-dark text-[#FAF7F2]" : "liquid-glass text-[#151624]"
+        } fixed inset-x-3 bottom-[max(env(safe-area-inset-bottom),10px)] z-50 mx-auto max-w-md rounded-[26px] px-2 py-2 xl:hidden`}
       >
         <div className="grid grid-cols-5 items-center gap-1">
           {MOBILE_TABS.map((item) => {
@@ -167,8 +175,12 @@ export function FloatingNav({ tone = "editorial" }: { tone?: "hero" | "editorial
                     active
                       ? item.href === "/listen"
                         ? "bg-[#C94B1A] text-white shadow-sm"
-                        : "bg-[#151624] text-white shadow-sm"
-                      : "text-[#4E4B5C]"
+                        : isHero
+                          ? "bg-[#E6BF70] text-[#151311] shadow-sm"
+                          : "bg-[#151624] text-white shadow-sm"
+                      : isHero
+                        ? "text-[#E7E2D8]/80"
+                        : "text-[#4E4B5C]"
                   }`}
                 >
                   <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -192,7 +204,9 @@ export function FloatingNav({ tone = "editorial" }: { tone?: "hero" | "editorial
             }}
             whileTap={{ scale: 0.86, y: 2 }}
             transition={{ type: "spring", stiffness: 520, damping: 20 }}
-            className="flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[10px] font-semibold text-[#4E4B5C]"
+            className={`flex cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl py-1.5 text-[10px] font-semibold ${
+              isHero ? "text-[#E7E2D8]/80" : "text-[#4E4B5C]"
+            }`}
           >
             <Menu className="h-[18px] w-[18px]" aria-hidden="true" />
             <span>{t("navMore")}</span>

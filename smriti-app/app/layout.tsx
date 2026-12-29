@@ -12,6 +12,7 @@ import {
 } from "next/font/google";
 import "./globals.css";
 import { LanguageProvider } from "@/components/LanguageProvider";
+import { PwaServiceWorkerBoot } from "@/components/PwaServiceWorkerBoot";
 import { ToastProvider } from "@/components/ToastProvider";
 
 const fraunces = Fraunces({
@@ -135,6 +136,7 @@ export default function RootLayout({
     >
       <body className="min-h-screen bg-ivory text-ink antialiased selection:bg-tangerine/20 selection:text-ink">
         <LanguageProvider>
+          <PwaServiceWorkerBoot />
           <ToastProvider>{children}</ToastProvider>
         </LanguageProvider>
       </body>

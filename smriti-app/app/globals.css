@@ -207,6 +207,45 @@ body {
   outline-offset: 3px;
 }
 
+/* Warm Espresso-Charcoal Dark Theme scoped to Admin/Contributor Dashboard */
+.dashboard-dark {
+  background: linear-gradient(180deg, #151311 0%, #110f0d 100%) !important;
+  color: #f5f1e9 !important;
+}
+.dashboard-dark .archival-card {
+  background-color: #1f1c18 !important;
+  border-color: rgba(230, 191, 112, 0.16) !important;
+  color: #f5f1e9 !important;
+  box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.04) inset !important;
+}
+.dashboard-dark .archival-card:hover {
+  box-shadow: 0 22px 48px -22px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(230, 191, 112, 0.1) inset !important;
+}
+.dashboard-dark .dash-subcard {
+  background-color: #292520 !important;
+  border-color: rgba(230, 191, 112, 0.16) !important;
+  color: #f5f1e9 !important;
+}
+.dashboard-dark .dash-muted {
+  color: #bfb8aa !important;
+}
+.dashboard-dark .dash-shortcut {
+  background-color: #1f1c18 !important;
+  border-color: rgba(230, 191, 112, 0.18) !important;
+  color: #f5f1e9 !important;
+}
+.dashboard-dark input:not([type="checkbox"]),
+.dashboard-dark select,
+.dashboard-dark textarea {
+  background-color: #151311 !important;
+  border-color: rgba(230, 191, 112, 0.25) !important;
+  color: #f5f1e9 !important;
+}
+.dashboard-dark input::placeholder,
+.dashboard-dark textarea::placeholder {
+  color: #8f887b !important;
+}
+
 /* True A+ scalable typography mode (scales headings, paragraphs, buttons & cards cleanly) */
 .smriti-large-text {
   font-size: 1.2rem;

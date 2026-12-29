@@ -6,6 +6,7 @@ import { Play, Square } from "lucide-react";
 import type { ShareCardPayload } from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
 import { BrandMark } from "./BrandMark";
+import { SiteLangSwitcher } from "./SiteLangSwitcher";
 import { SmritiLoader } from "./SmritiLoader";
 
 export function ShareMemoryClient({ token }: { token: string }) {
@@ -41,7 +42,14 @@ export function ShareMemoryClient({ token }: { token: string }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0E1126] px-4 py-10 text-[#FFFFFF] sm:px-6">
+    <div className="min-h-screen bg-[#0E1126] px-4 py-8 text-[#FFFFFF] sm:px-6">
+      <div className="mx-auto mb-5 flex max-w-lg items-center justify-between gap-2">
+        <span className="flex items-center gap-2">
+          <BrandMark className="h-7 w-7" variant="light" />
+          <span className="font-editorial text-xl font-semibold">Smriti</span>
+        </span>
+        <SiteLangSwitcher tone="sapphire" />
+      </div>
       <main className="mx-auto max-w-lg">
         {loading ? (
           <SmritiLoader

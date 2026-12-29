@@ -8,6 +8,7 @@ import {
   requireFamilyRole,
 } from "@/lib/auth/guards";
 import { extractJsonObject, getSarvamConfig, getTtsSpeakerForLang, requireSarvamKey } from "@/lib/sarvam/config";
+import { resolveReplyLanguage } from "@/lib/sarvam/detectScript";
 import { dictateAudio, DICTATE_MAX_BYTES } from "@/lib/sarvam/dictate";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { ALL_LANG_CODES, type FamilyMemberRow, type StarterLang } from "@/lib/types";
@@ -68,8 +69,11 @@ export async function POST(request: Request) {
     let familyId = "";
     let queryText = "";
     let targetLang: StarterLang = "en-IN";
+    let isAudio = false;
+    let dictatedLang: string | null = null;
 
     if (ct.includes("multipart/form-data")) {
+      isAudio = true;
       const form = await request.formData();
       const fid = form.get("family_id");
       const langRaw = form.get("target_lang");
@@ -90,6 +94,7 @@ export async function POST(request: Request) {
         contextHint: "Senior Mode voice command: ask about memories, family members, birthdays, helpline, change language, or greeting.",
       });
       queryText = (dictated.text || dictated.transcriptRaw).trim();
+      dictatedLang = dictated.detectedLang;
       if (!queryText) {
         return NextResponse.json({
           intent: "small_talk",
@@ -142,19 +147,27 @@ export async function POST(request: Request) {
       })),
     };
 
+    // Detect the user's actual spoken/written language so saying Hindi on an English UI replies in Hindi TTS!
+    const spokenLang = resolveReplyLanguage({
+      uiLang: targetLang,
+      queryText,
+      isAudio,
+      dictatedLang,
+    });
+
     const { apiKey, baseUrl } = requireSarvamKey();
     const cfg = getSarvamConfig();
 
     const sys = `You are Smriti's calm Senior Mode voice assistant.
-Classify the user's spoken input and reply in pure, natural, respectful script matching target_lang (${targetLang}).
+Classify the user's spoken input and reply in pure, natural, respectful script matching reply_lang (${spokenLang}).
 AVAILABLE LANGUAGE CODES: en-IN (English), bn-IN (Bengali), hi-IN (Hindi), gu-IN (Gujarati), kn-IN (Kannada), ml-IN (Malayalam), mr-IN (Marathi), od-IN (Odia), pa-IN (Punjabi), ta-IN (Tamil), te-IN (Telugu).
 
 INTENT RULES:
 1. "switch_lang": User asks to change language (e.g. "switch to Bengali", "हिंदी में बोलो", "বাংলায় বলো", "talk in Tamil"). Set target_lang to the requested code and write spoken_reply in THAT NEW language confirming the switch!
-2. "small_talk": Greetings, "how are you", "आप कैसे हैं", "কেমন আছো", "thank you", "who are you", off-topic chit-chat. NEVER search memories for small talk! Answer warmly in ${targetLang} (e.g., "I'm doing well! What family memory would you like to hear?") and set needs_followup_mic=true.
-3. "family_info": User asks who is in the family, birthdays, trips list, how many stories are saved, or about a member. Answer strictly from context_json in ${targetLang}. NEVER suggest calling someone whose in_loving_memory=true!
-4. "helpline": User asks for help, phone number, or to call admin. Read helpline strictly from context_json in ${targetLang}.
-5. "open_questions": User asks if anyone asked a question or pending queries. Read open_questions strictly from context_json in ${targetLang}.
+2. "small_talk": Greetings, "how are you", "आप कैसे हैं", "কেমন আছো", "thank you", "who are you", off-topic chit-chat. NEVER search memories for small talk! Answer warmly in ${spokenLang} (e.g., "I'm doing well! What family memory would you like to hear?") and set needs_followup_mic=true.
+3. "family_info": User asks who is in the family, birthdays, trips list, how many stories are saved, or about a member. Answer strictly from context_json in ${spokenLang}. NEVER suggest calling someone whose in_loving_memory=true!
+4. "helpline": User asks for help, phone number, or to call admin. Read helpline strictly from context_json in ${spokenLang}.
+5. "open_questions": User asks if anyone asked a question or pending queries. Read open_questions strictly from context_json in ${spokenLang}.
 6. "navigate": User explicitly asks to open Dashboard, Calendar, Trips, People, Add Story, or Home. Set navigate_to.
 7. "memory_search": User genuinely asks about a memory, trip event, recipe, photo, chai, train, festival, or story.
 
@@ -163,7 +176,7 @@ Return ONLY strict JSON:
   "intent": "memory_search" | "switch_lang" | "family_info" | "small_talk" | "helpline" | "open_questions" | "navigate",
   "target_lang": "xx-IN" | null,
   "navigate_to": "/dashboard" | "/calendar" | "/trips" | "/people" | "/add" | "/listen" | "/" | null,
-  "spoken_reply": "Warm concise 1-2 sentence reply in the active (or newly switched) language",
+  "spoken_reply": "Warm concise 1-2 sentence reply in the spoken (or newly switched) language",
   "needs_followup_mic": boolean
 }`;
 
@@ -178,7 +191,7 @@ Return ONLY strict JSON:
         response_format: { type: "json_object" },
         messages: [
           { role: "system", content: sys },
-          { role: "user", content: JSON.stringify({ user_spoke: queryText, current_lang: targetLang, context: contextJson }) },
+          { role: "user", content: JSON.stringify({ user_spoke: queryText, current_lang: targetLang, reply_lang: spokenLang, context: contextJson }) },
         ],
       }),
     });
@@ -195,7 +208,7 @@ Return ONLY strict JSON:
 
     const out = parsedIntent.data;
     const replyLang: StarterLang =
-      out.intent === "switch_lang" && out.target_lang ? out.target_lang : targetLang;
+      out.intent === "switch_lang" && out.target_lang ? out.target_lang : spokenLang;
 
     const audioBase64 =
       out.intent === "memory_search" ? null : await synthVoice(out.spoken_reply, replyLang);

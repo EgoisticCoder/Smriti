@@ -54,7 +54,7 @@ export async function GET(
 
     const { data: question } = await admin
       .from("questions")
-      .select("id, question_text, question_audio_path, status, asker_member_id")
+      .select("id, question_text, question_audio_path, status, asker_member_id, target_member_id")
       .eq("id", tok.question_id)
       .maybeSingle();
 
@@ -62,13 +62,20 @@ export async function GET(
       throw new HttpError(410, "QUESTION_CLOSED", "This family question has already been answered.");
     }
 
-    const [famRes, askerRes, signedAudio] = await Promise.all([
+    const [famRes, askerRes, targetRes, signedAudio] = await Promise.all([
       admin.from("families").select("display_name").eq("id", tok.family_id).single(),
       question.asker_member_id
         ? admin
             .from("family_members")
             .select("display_name")
             .eq("id", question.asker_member_id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+      question.target_member_id
+        ? admin
+            .from("family_members")
+            .select("display_name")
+            .eq("id", question.target_member_id)
             .maybeSingle()
         : Promise.resolve({ data: null }),
       createSignedReadUrl(question.question_audio_path, 900),
@@ -78,6 +85,7 @@ export async function GET(
       question_id: question.id,
       family_name: famRes.data?.display_name ?? "Your Family",
       asker_name: askerRes.data?.display_name ?? "A family member",
+      target_name: targetRes.data?.display_name ?? null,
       question_text: question.question_text,
       question_audio_url: signedAudio,
       expires_at: tok.expires_at,
@@ -106,7 +114,7 @@ export async function POST(
     // Check upload path matches the token record (prevent arbitrary path injection!)
     const { data: tok } = await admin
       .from("question_reply_tokens")
-      .select("family_id, upload_path, consumed_at, expires_at")
+      .select("family_id, question_id, upload_path, consumed_at, expires_at")
       .eq("token_hash", tokenHash)
       .maybeSingle();
 
@@ -156,6 +164,21 @@ export async function POST(
         .from("photo_stories")
         .update({ duration_ms: parsed.data.duration_ms })
         .eq("id", storyId);
+    }
+
+    // Credit the answer directly to the intended speaker (e.g. Ma) when set on the question
+    if (tok.question_id) {
+      const { data: qTarget } = await admin
+        .from("questions")
+        .select("target_member_id")
+        .eq("id", tok.question_id)
+        .maybeSingle();
+      if (qTarget?.target_member_id) {
+        await admin
+          .from("photo_stories")
+          .update({ speaker_member_id: qTarget.target_member_id })
+          .eq("id", storyId);
+      }
     }
 
     await admin.from("notifications").insert({

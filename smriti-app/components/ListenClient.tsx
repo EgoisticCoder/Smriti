@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ChevronDown,
   ChevronUp,
+  Headphones,
   HelpCircle,
   Loader2,
   Mic,
@@ -21,6 +22,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { useDashboardTheme } from "@/hooks/useDashboardTheme";
 import { fetchJsonWithCache } from "@/lib/client/cache";
 import {
   playFoundWarmChord,
@@ -32,7 +34,6 @@ import {
 import {
   fetchSessionInfo,
   formatDurationMs,
-  getStoredLang,
 } from "@/lib/client/session";
 import { getLanguageConfig } from "@/lib/languages";
 import type {
@@ -45,6 +46,7 @@ import type {
 } from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
 import { BrandMark } from "./BrandMark";
+import { useLanguage } from "./LanguageProvider";
 import { ShareActionCard } from "./ShareActionCard";
 import { SiteLangSwitcher } from "./SiteLangSwitcher";
 import { SmritiLoader } from "./SmritiLoader";
@@ -57,13 +59,20 @@ interface TodaysMemory {
 
 const LARGE_TEXT_KEY = "smriti_large_text";
 
+/**
+ * Easy Listen Mode — Distinct Ocean Sapphire Voice Studio Identity
+ * - Dark mode (default): Midnight Sapphire (#0B1228 / #131E3E) with sky-teal (#38BDF8) & tangerine (#FF7A2F)
+ * - Light mode: Crisp Cloud Mist (#EEF3FA / #FFFFFF) with deep sapphire ink (#0F1F3D) & sky (#0369A1)
+ * - Short EN/BN/HI lang switcher, A+ scaling, Light/Dark toggle, Memory Selector, Multi-Voice Tabs
+ * - Automatically replies & speaks TTS in the user's actual spoken language (e.g. Hindi on English UI)!
+ */
 export function ListenClient() {
   const searchParams = useSearchParams();
   const isDemo = searchParams.get("demo") === "1";
   const isSeniorMode = searchParams.get("senior") === "1";
 
-  const [lang, setLang] = useState<StarterLang>("en-IN");
-  const [highContrastLight, setHighContrastLight] = useState(false);
+  const { lang, t } = useLanguage();
+  const { isDark, toggleTheme } = useDashboardTheme("listen", "dark");
   const [largeText, setLargeText] = useState(false);
   const [familyId, setFamilyId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -84,6 +93,7 @@ export function ListenClient() {
   const [activeAudioMode, setActiveAudioMode] = useState<
     "original" | "translated" | "sample"
   >("original");
+  const [replyLangChip, setReplyLangChip] = useState<string | null>(null);
   const [showFullTranscript, setShowFullTranscript] = useState(false);
   const [combining, setCombining] = useState(false);
   const [combinedText, setCombinedText] = useState<string | null>(null);
@@ -107,26 +117,11 @@ export function ListenClient() {
   const langCfg = getLanguageConfig(lang);
 
   useEffect(() => {
-    setLang(getStoredLang());
-    const onLanguageChange = (event: Event) => {
-      const next = (event as CustomEvent<StarterLang>).detail;
-      if (next) setLang(next);
-    };
-    window.addEventListener("smriti:lang-change", onLanguageChange);
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === "smriti_preferred_lang") setLang(getStoredLang());
-    };
-    window.addEventListener("storage", onStorage);
     try {
       setLargeText(isSeniorMode || window.localStorage.getItem(LARGE_TEXT_KEY) === "1");
-      if (isSeniorMode) setHighContrastLight(true);
     } catch {
       // ignore storage access issues
     }
-    return () => {
-      window.removeEventListener("smriti:lang-change", onLanguageChange);
-      window.removeEventListener("storage", onStorage);
-    };
   }, [isSeniorMode]);
 
   const toggleLargeText = () => {
@@ -214,7 +209,7 @@ export function ListenClient() {
       setActiveAudioMode(mode);
 
       if (startMs > 0) {
-        const estSuffix = timestampSource === "estimated" ? " (estimated)" : "";
+        const estSuffix = timestampSource === "estimated" ? ` (${t("tripEstimatedLabel")})` : "";
         setJumpNotice(
           `${langCfg.ui.jumpCue} ${formatDurationMs(startMs)}${estSuffix}${
             cueTag ? ` · ${cueTag}` : ""
@@ -227,7 +222,6 @@ export function ListenClient() {
       audio.onended = () => setIsPlayingAudio(false);
       audio.onloadedmetadata = () => {
         if (startMs > 0 && Number.isFinite(audio.duration)) {
-          // Seek 0.6s early so the opening syllable is never clipped
           const targetSec = Math.max(0, startMs / 1000 - 0.6);
           audio.currentTime = Math.min(targetSec, Math.max(0, audio.duration - 0.5));
         }
@@ -242,7 +236,7 @@ export function ListenClient() {
       audio.src = url;
       audio.load();
     },
-    [langCfg.ui.jumpCue]
+    [langCfg.ui.jumpCue, t]
   );
 
   const runAskResponse = useCallback(
@@ -257,10 +251,15 @@ export function ListenClient() {
       setShowFullTranscript(false);
       setCombinedText(null);
 
+      const usedLang = payload.reply_lang as StarterLang | undefined;
+      setReplyLangChip(
+        usedLang && usedLang !== lang ? getLanguageConfig(usedLang).nativeName : null
+      );
+
       if (!payload.found || payload.matches.length === 0) {
         playUnansweredBell();
         setActiveMatch(null);
-        const heard = payload.query_text ? ` (Heard: “${payload.query_text}”)` : "";
+        const heard = payload.query_text ? ` (“${payload.query_text}”)` : "";
         setStatusText(`${payload.one_line_answer || langCfg.ui.noMatch}${heard}`);
         return;
       }
@@ -305,7 +304,7 @@ export function ListenClient() {
         window.setTimeout(playMatchedMoment, 320);
       }
     },
-    [langCfg.ui.noMatch, playUrlAt]
+    [lang, langCfg.ui.noMatch, playUrlAt]
   );
 
   const submitVoiceClip = useCallback(
@@ -348,7 +347,6 @@ export function ListenClient() {
   });
 
   const handleStopMic = useCallback(() => {
-    // Invalidate any in-flight start attempt (e.g. during chime delay or getUserMedia)
     startAttemptRef.current += 1;
     setStartingMic(false);
     recorder.stopRecording();
@@ -364,7 +362,6 @@ export function ListenClient() {
     setErrorText(null);
     setStatusText(langCfg.ui.listening);
 
-    // Let chime settle briefly; abort immediately if user released/stopped in the meantime
     await new Promise((r) => window.setTimeout(r, 160));
     if (startAttemptRef.current !== myAttempt) {
       setStartingMic(false);
@@ -457,9 +454,7 @@ export function ListenClient() {
     }
     recorder.setMode(recorder.mode === "tap" ? "hold" : "tap");
     setStatusText(
-      recorder.mode === "tap"
-        ? "Hold mode on. Press and hold the button while speaking."
-        : "Tap mode on. Tap once to start and tap again to stop."
+      recorder.mode === "tap" ? langCfg.ui.holdHint : langCfg.ui.tapHint
     );
   };
 
@@ -496,7 +491,7 @@ export function ListenClient() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not combine stories.");
       setCombinedText(data.summary?.combined_text || null);
-      setStatusText("Combined all family voices into one short summary.");
+      setStatusText(t("listenCombinedLabel"));
     } catch (err) {
       setErrorText(err instanceof Error ? err.message : "Could not combine stories.");
     } finally {
@@ -525,7 +520,7 @@ export function ListenClient() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Could not send question.");
       setFamilyQSent({
-        message: "Saved to your family inbox! Share this private 48-hour voice reply link:",
+        message: "Saved to your family inbox!",
         replyLink: data.reply_link,
         waUrl: data.whatsapp_share_url,
       });
@@ -534,16 +529,17 @@ export function ListenClient() {
     }
   };
 
-  const bgClass = highContrastLight
-    ? "bg-[#FFFFFF] text-[#11132A]"
-    : "bg-[#0E1126] text-[#FFFFFF]";
-  const stickyHeaderBg = highContrastLight
-    ? "border-[#11132A]/20 bg-[#FFFFFF]"
-    : "border-white/20 bg-[#0E1126]";
-  const cardClass = highContrastLight
-    ? "border-2 border-[#11132A] bg-[#F6F6F9] text-[#11132A]"
-    : "border-2 border-white/25 bg-[#171B3A] text-[#FFFFFF]";
-  const mutedText = highContrastLight ? "text-[#2E3255]" : "text-[#E2E5F6]";
+  // Ocean Sapphire Studio Palette — distinct from Admin (Ivory/Espresso) & Senior (Light Sage)!
+  const bgClass = isDark
+    ? "bg-gradient-to-b from-[#0B1228] via-[#0E1733] to-[#090F22] text-[#F1F5FF]"
+    : "bg-gradient-to-b from-[#EEF3FA] via-[#F4F7FC] to-[#E6EDF8] text-[#0F1F3D]";
+  const stickyHeaderBg = isDark
+    ? "border-sky-300/20 bg-[#0B1228]"
+    : "border-[#0F1F3D]/12 bg-[#FFFFFF]";
+  const cardClass = isDark
+    ? "border border-sky-300/20 bg-[#131E3E] text-[#F1F5FF] shadow-[0_26px_64px_-28px_rgba(3,7,20,0.8)]"
+    : "border border-[#0F1F3D]/12 bg-[#FFFFFF] text-[#0F1F3D] shadow-[0_24px_56px_-28px_rgba(15,31,61,0.18)]";
+  const mutedText = isDark ? "text-[#B8CBE8]" : "text-[#405270]";
 
   const selectedPhoto =
     allPhotos.find((p) => p.id === selectedPhotoId) ??
@@ -563,12 +559,11 @@ export function ListenClient() {
   const isInDemo = isDemo || isSandboxFamily;
   const backHref = isSeniorMode ? "/senior" : isInDemo ? "/" : "/dashboard";
   const backLabel = isSeniorMode
-    ? "Simple home"
+    ? t("seniorBackHome")
     : isInDemo
-      ? "Home"
-      : langCfg.ui.dashboard;
+      ? t("navHome")
+      : t("navDashboard");
 
-  // Dynamic example prompts tailored to whichever memory is selected!
   const activeTripLower = `${selectedPhotoTrip?.title ?? ""} ${selectedPhoto?.occasion ?? ""}`.toLowerCase();
   const exampleHint = activeTripLower.includes("puja")
     ? "“Evening brass lamps & dhaak”"
@@ -611,10 +606,10 @@ export function ListenClient() {
 
   const badgeLabel =
     activeAudioMode === "translated"
-      ? "Translated voice"
+      ? t("tripTranslatedVoice")
       : activeAudioMode === "sample"
-        ? "Sample voice"
-        : "Original voice";
+        ? t("tripSampleVoice")
+        : t("tripOriginalVoice");
 
   const isRealHumanVoice = activeAudioMode === "original";
   const isMicActive = recorder.state === "recording" || startingMic;
@@ -634,42 +629,49 @@ export function ListenClient() {
         className="hidden"
       />
 
-      {/* Opaque solid sticky header — elevated z-40 so scrolled text never shows behind it */}
+      {/* Opaque solid sticky sapphire header — elevated z-40 */}
       <header
-        className={`sticky top-0 z-40 border-b-2 transition-colors ${stickyHeaderBg}`}
+        className={`sticky top-0 z-40 border-b transition-colors ${stickyHeaderBg}`}
       >
-        <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
-          <Link
-            href={backHref}
-            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border-2 px-3 text-sm font-bold ${
-              highContrastLight
-                ? "border-[#11132A] bg-white text-[#11132A]"
-                : "border-white/30 bg-[#171B3A] text-white"
-            }`}
-          >
-            <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <BrandMark className="h-5 w-5" variant={highContrastLight ? "dark" : "light"} />
-            <span>{backLabel}</span>
-          </Link>
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+          <div className="flex items-center gap-2">
+            <Link
+              href={backHref}
+              className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition ${
+                isDark
+                  ? "border-sky-300/25 bg-[#131E3E] text-white hover:border-sky-300/60"
+                  : "border-[#0F1F3D]/15 bg-[#F4F7FC] text-[#0F1F3D] hover:border-[#0369A1]"
+              }`}
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <BrandMark className="h-5 w-5" variant={isDark ? "light" : "dark"} />
+              <span>{backLabel}</span>
+            </Link>
+            <span className={`hidden items-center gap-1 rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider sm:inline-flex ${
+              isDark ? "bg-sky-400/15 text-sky-300" : "bg-sky-100 text-sky-900"
+            }`}>
+              <Headphones className="h-3 w-3" /> {t("navListen")}
+            </span>
+          </div>
 
           <div
             className="flex flex-wrap items-center gap-1.5"
             role="group"
             aria-label="Display controls"
           >
-            <SiteLangSwitcher tone={highContrastLight ? "compact" : "hero"} />
-            {/* A+ Large Text Toggle */}
+            <SiteLangSwitcher tone={isDark ? "sapphire" : "compact"} />
+
             <button
               type="button"
               onClick={toggleLargeText}
               aria-pressed={largeText}
               aria-label="Toggle large text"
-              className={`min-h-[44px] rounded-xl border-2 px-2.5 text-sm font-extrabold ${
+              className={`min-h-[38px] cursor-pointer rounded-full border px-3 text-xs font-extrabold transition ${
                 largeText
-                  ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
-                  : highContrastLight
-                    ? "border-[#11132A] bg-white text-[#11132A]"
-                    : "border-white/35 bg-transparent text-white"
+                  ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0B1228]"
+                  : isDark
+                    ? "border-sky-300/30 bg-[#131E3E] text-white"
+                    : "border-[#0F1F3D]/20 bg-white text-[#0F1F3D]"
               }`}
             >
               A+
@@ -677,42 +679,45 @@ export function ListenClient() {
 
             <button
               type="button"
-              onClick={() => setHighContrastLight((v) => !v)}
-              aria-label={
-                highContrastLight
-                  ? "Switch to dark high-contrast theme"
-                  : "Switch to light high-contrast theme"
-              }
-              className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border-2 ${
-                highContrastLight
-                  ? "border-[#11132A] bg-[#11132A] text-white"
-                  : "border-white/35 bg-white text-[#11132A]"
+              onClick={toggleTheme}
+              aria-label={isDark ? t("themeLight") : t("themeDark")}
+              title={isDark ? t("themeLight") : t("themeDark")}
+              className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3 text-xs font-bold transition ${
+                isDark
+                  ? "border-sky-300/30 bg-[#131E3E] text-[#F5C451] hover:bg-[#1A2952]"
+                  : "border-[#0F1F3D]/20 bg-[#0F1F3D] text-white hover:bg-[#1A3059]"
               }`}
             >
-              {highContrastLight ? (
-                <Moon className="h-4 w-4" aria-hidden="true" />
+              {isDark ? (
+                <>
+                  <Sun className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t("themeLight")}</span>
+                </>
               ) : (
-                <Sun className="h-4 w-4" aria-hidden="true" />
+                <>
+                  <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="hidden sm:inline">{t("themeDark")}</span>
+                </>
               )}
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-16 pt-5 sm:px-6">
+      <main className="mx-auto flex max-w-3xl flex-col gap-5 px-4 pb-16 pt-6 sm:px-6">
         {isInDemo ? (
           <div
-            className={`rounded-2xl border-2 px-4 py-3 text-sm leading-relaxed ${
-              highContrastLight
-                ? "border-[#11132A] bg-[#FFF4E8] text-[#11132A]"
-                : "border-[#FF7A2F] bg-[#241B18] text-white"
+            className={`rounded-2xl border px-4 py-3 text-sm leading-relaxed ${
+              isDark
+                ? "border-sky-300/30 bg-[#132247] text-[#E6F0FF]"
+                : "border-sky-300 bg-[#E0ECFF] text-[#0F1F3D]"
             }`}
           >
-            Demo family active — clips here are labeled <strong>Sample voice</strong>. Try asking about <strong>{exampleHint}</strong>.
+            {t("listenDemoBanner")} <strong>{exampleHint}</strong>.
           </div>
         ) : null}
 
-        {/* Top Memory / Journey Selector */}
+        {/* Sleek Top Memory / Journey Selector */}
         {!loading && allPhotos.length > 1 ? (
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Choose a family memory">
             {allPhotos.map((ph) => {
@@ -739,12 +744,12 @@ export function ListenClient() {
                       );
                     }
                   }}
-                  className={`min-h-[44px] cursor-pointer rounded-full border-2 px-4 py-1.5 text-sm font-bold transition ${
+                  className={`min-h-[42px] cursor-pointer rounded-full border px-4 py-1.5 text-xs font-bold transition sm:text-sm ${
                     selected
-                      ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
-                      : highContrastLight
-                        ? "border-[#11132A]/30 bg-white text-[#11132A]"
-                        : "border-white/30 bg-[#171B3A] text-white"
+                      ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0B1228] shadow-[0_8px_22px_-8px_rgba(255,122,47,0.7)]"
+                      : isDark
+                        ? "border-sky-300/25 bg-[#131E3E] text-[#E6F0FF] hover:border-sky-300/55"
+                        : "border-[#0F1F3D]/15 bg-white text-[#0F1F3D] hover:border-[#0369A1]"
                   }`}
                 >
                   {label} ({ph.stories.length})
@@ -757,10 +762,10 @@ export function ListenClient() {
         {supportContact ? (
           <a
             href={`tel:${supportContact.phone}`}
-            className={`flex min-h-[54px] flex-wrap items-center justify-between gap-2 rounded-2xl border-2 px-4 py-2.5 text-sm font-bold ${
-              highContrastLight
-                ? "border-[#065F46] bg-[#ECFDF5] text-[#065F46]"
-                : "border-[#34D399] bg-[#0B2E26] text-white"
+            className={`flex min-h-[52px] flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 text-sm font-bold transition ${
+              isDark
+                ? "border-emerald-400/40 bg-emerald-950/60 text-emerald-100 hover:bg-emerald-900/70"
+                : "border-emerald-700/25 bg-emerald-50 text-emerald-950 hover:bg-emerald-100"
             }`}
           >
             <span className="inline-flex items-center gap-2">
@@ -769,18 +774,29 @@ export function ListenClient() {
                 {langCfg.ui.helpCallAdmin}: {supportContact.name}
               </span>
             </span>
-            <span className="underline">{supportContact.phone}</span>
+            <span className="font-mono underline">{supportContact.phone}</span>
           </a>
         ) : null}
 
-        <div aria-live="polite" role="status" className="min-h-[24px] font-medium">
-          {statusText || (isMicActive ? langCfg.ui.listening : "")}
+        <div className="flex flex-wrap items-center gap-2">
+          <div aria-live="polite" role="status" className="min-h-[22px] text-sm font-medium">
+            {statusText || (isMicActive ? langCfg.ui.listening : "")}
+          </div>
+          {replyLangChip ? (
+            <span
+              className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                isDark ? "bg-sky-400/20 text-sky-200" : "bg-sky-100 text-sky-900"
+              }`}
+            >
+              {t("repliedInLabel")} {replyLangChip}
+            </span>
+          ) : null}
         </div>
 
         {errorText || recorder.errorMessage ? (
           <div
             role="alert"
-            className="rounded-2xl border-2 border-[#FF7A2F] bg-[#3A1610] px-5 py-4 text-sm font-medium text-white"
+            className="rounded-2xl border border-red-400/50 bg-[#3A1610] px-5 py-4 text-sm font-medium text-white"
           >
             {errorText || recorder.errorMessage}
           </div>
@@ -788,28 +804,26 @@ export function ListenClient() {
 
         {loading ? (
           <SmritiLoader
-            tone={highContrastLight ? "light" : "dark"}
-            message="Gathering your family memories…"
-            submessage="Preparing voices in your chosen language"
+            tone={isDark ? "dark" : "light"}
+            message={t("loaderTitle")}
+            submessage={t("loaderSub")}
           />
         ) : noFamily ? (
-          <div className={`space-y-4 rounded-3xl p-8 text-center ${cardClass}`}>
-            <h1 className="text-3xl font-bold">Open a family album first</h1>
-            <p className={mutedText}>
-              Join with an invite code or try the demo family from the home page.
-            </p>
+          <div className={`space-y-4 rounded-[28px] p-8 text-center ${cardClass}`}>
+            <h1 className="font-editorial text-3xl font-bold">{t("listenNoFamilyTitle")}</h1>
+            <p className={mutedText}>{t("listenNoFamilyBody")}</p>
             <Link
               href="/open"
-              className="inline-flex min-h-[60px] items-center justify-center rounded-2xl bg-[#FF7A2F] px-8 text-lg font-bold text-[#0E1126]"
+              className="inline-flex min-h-[54px] items-center justify-center rounded-full bg-[#FF7A2F] px-8 text-base font-bold text-[#0B1228]"
             >
-              Open My Family
+              {t("listenOpenMyFamily")}
             </Link>
           </div>
         ) : (
           <>
-            {/* Giant ASK Mic Control — strictly separated normal flow, ZERO overlap on 360px phones */}
-            <section className="flex flex-col gap-3">
-              <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
+            {/* Elevated Sapphire Voice Studio Control Card */}
+            <section className={`rounded-[28px] p-5 sm:p-6 ${cardClass}`}>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <p className={`min-w-0 flex-1 text-sm font-medium leading-snug ${mutedText}`}>
                   {recorder.mode === "hold" ? langCfg.ui.holdHint : langCfg.ui.tapHint}
                 </p>
@@ -817,15 +831,15 @@ export function ListenClient() {
                   type="button"
                   onClick={handleToggleMode}
                   aria-pressed={recorder.mode === "hold"}
-                  className={`min-h-[44px] shrink-0 rounded-xl border-2 px-3.5 text-sm font-bold transition ${
+                  className={`min-h-[40px] shrink-0 cursor-pointer rounded-full border px-4 text-xs font-bold transition ${
                     recorder.mode === "hold"
-                      ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
-                      : highContrastLight
-                        ? "border-[#11132A] bg-white text-[#11132A]"
-                        : "border-white/40 bg-transparent text-white"
+                      ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0B1228]"
+                      : isDark
+                        ? "border-sky-300/35 bg-transparent text-white hover:bg-white/5"
+                        : "border-[#0F1F3D]/25 bg-white text-[#0F1F3D]"
                   }`}
                 >
-                  {recorder.mode === "tap" ? "Switch to Hold" : "Switch to Tap"}
+                  {recorder.mode === "tap" ? t("listenSwitchToHold") : t("listenSwitchToTap")}
                 </button>
               </div>
 
@@ -854,104 +868,103 @@ export function ListenClient() {
                     handleStopMic();
                   }
                 }}
-                className={`flex min-h-[140px] w-full select-none flex-col items-center justify-center gap-3 rounded-3xl border-4 px-4 py-6 text-center text-2xl font-bold transition sm:text-3xl ${
+                className={`relative flex min-h-[136px] w-full cursor-pointer select-none flex-col items-center justify-center gap-2.5 overflow-hidden rounded-3xl px-4 py-6 text-center text-2xl font-bold shadow-[0_18px_40px_-14px_rgba(255,122,47,0.5)] transition active:scale-[0.99] sm:text-3xl ${
                   recorder.mode === "hold" ? "touch-none" : ""
                 } ${
                   isMicActive
-                    ? "border-white bg-[#D92D20] text-white"
+                    ? "border-2 border-white bg-[#DC2626] text-white"
                     : thinking
-                      ? "border-[#FF7A2F] bg-[#171B3A] text-white opacity-90"
-                      : "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126] active:scale-[0.99]"
+                      ? isDark
+                        ? "border border-sky-300/40 bg-[#1A2952] text-white"
+                        : "border border-[#0F1F3D]/20 bg-[#E6EDF8] text-[#0F1F3D]"
+                      : "bg-gradient-to-br from-[#FF8B42] to-[#E55E17] text-[#0B1228] hover:from-[#FF9B5C] hover:to-[#F26E22]"
                 }`}
               >
                 {thinking ? (
                   <>
-                    <Loader2 className="h-11 w-11 animate-spin" aria-hidden="true" />
-                    <span>{langCfg.ui.thinking}</span>
+                    <Loader2 className="h-10 w-10 animate-spin" aria-hidden="true" />
+                    <span className="text-lg">{langCfg.ui.thinking}</span>
                   </>
                 ) : isMicActive ? (
                   <>
-                    <Square className="h-11 w-11 fill-current" aria-hidden="true" />
-                    <span>
+                    <Square className="h-10 w-10 fill-current" aria-hidden="true" />
+                    <span className="text-xl">
                       {recorder.mode === "hold"
-                        ? `Release to stop (${recorder.remainingSec}s)`
+                        ? `${langCfg.ui.stopListening} (${recorder.remainingSec}s)`
                         : `${langCfg.ui.stopListening} (${recorder.remainingSec}s)`}
                     </span>
                   </>
                 ) : (
                   <>
-                    <Mic className="h-11 w-11" aria-hidden="true" />
+                    <Mic className="h-10 w-10" aria-hidden="true" />
                     <span>{langCfg.ui.askButton}</span>
                   </>
                 )}
               </button>
 
-              <div className="flex justify-end pt-1">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  disabled={!todaysMemory?.story.audio_url}
+                  onClick={handlePlayTodaysMemory}
+                  className={`inline-flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-bold transition disabled:opacity-50 ${
+                    isDark
+                      ? "border-sky-300/30 bg-[#192850] text-white hover:bg-[#203363]"
+                      : "border-[#0F1F3D]/15 bg-[#EEF3FA] text-[#0F1F3D] hover:bg-[#E1EAF7]"
+                  }`}
+                >
+                  <Volume2 className="h-4 w-4 shrink-0 text-[#38BDF8]" aria-hidden="true" />
+                  <span>{langCfg.ui.todaysMemory}</span>
+                </button>
+
+                {activeCallMember ? (
+                  <a
+                    href={`tel:${activeCallMember.phone}`}
+                    className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-5 text-sm font-bold text-white hover:bg-emerald-600"
+                  >
+                    <PhoneCall className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>
+                      {langCfg.ui.callLabel} {activeCallMember.name}
+                    </span>
+                  </a>
+                ) : null}
+
                 <button
                   type="button"
                   onClick={() => setShowTextAsk((v) => !v)}
-                  className={`text-sm font-semibold underline ${mutedText}`}
+                  className={`cursor-pointer text-xs font-bold underline ${mutedText}`}
                 >
-                  {showTextAsk ? "Hide typed question" : "Type a question instead"}
+                  {showTextAsk ? t("listenHideType") : t("listenTypeInstead")}
                 </button>
               </div>
 
               {showTextAsk ? (
-                <form onSubmit={handleTextAsk} className="flex gap-2">
+                <form onSubmit={handleTextAsk} className="mt-3 flex gap-2">
                   <input
                     value={textQuery}
                     onChange={(e) => setTextQuery(e.target.value)}
-                    placeholder="Ask about a trip, recipe, or station…"
-                    className={`min-h-[54px] min-w-0 flex-1 rounded-2xl border-2 px-4 text-base ${
-                      highContrastLight
-                        ? "border-[#11132A] bg-white text-[#11132A]"
-                        : "border-white/40 bg-[#171B3A] text-white placeholder:text-white/60"
+                    placeholder={t("listenAskPlaceholder")}
+                    className={`min-h-[48px] min-w-0 flex-1 rounded-2xl border px-4 text-sm ${
+                      isDark
+                        ? "border-sky-300/30 bg-[#0B1228] text-white placeholder:text-slate-400"
+                        : "border-[#0F1F3D]/20 bg-[#F4F7FC] text-[#0F1F3D]"
                     }`}
                   />
                   <button
                     type="submit"
                     disabled={thinking || !textQuery.trim()}
                     aria-label="Send question"
-                    className="inline-flex min-h-[54px] min-w-[60px] items-center justify-center rounded-2xl bg-[#FF7A2F] px-4 font-bold text-[#0E1126]"
+                    className="inline-flex min-h-[48px] min-w-[54px] cursor-pointer items-center justify-center rounded-2xl bg-[#FF7A2F] px-4 font-bold text-[#0B1228]"
                   >
-                    <Send className="h-5 w-5" aria-hidden="true" />
+                    <Send className="h-4 w-4" aria-hidden="true" />
                   </button>
                 </form>
               ) : null}
             </section>
 
-            {/* Primary Controls Row: Today's Memory + Conditional Call {Name} */}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                disabled={!todaysMemory?.story.audio_url}
-                onClick={handlePlayTodaysMemory}
-                className={`flex min-h-[68px] items-center justify-center gap-3 rounded-2xl border-2 px-5 text-lg font-bold disabled:opacity-50 ${
-                  highContrastLight
-                    ? "border-[#11132A] bg-[#11132A] text-white"
-                    : "border-white bg-white text-[#0E1126]"
-                }`}
-              >
-                <Volume2 className="h-6 w-6 shrink-0" aria-hidden="true" />
-                <span>{langCfg.ui.todaysMemory}</span>
-              </button>
-
-              {activeCallMember ? (
-                <a
-                  href={`tel:${activeCallMember.phone}`}
-                  className="flex min-h-[68px] items-center justify-center gap-3 rounded-2xl border-2 border-[#34D399] bg-[#065F46] px-5 text-lg font-bold text-white"
-                >
-                  <PhoneCall className="h-6 w-6 shrink-0" aria-hidden="true" />
-                  <span>
-                    {langCfg.ui.callLabel} {activeCallMember.name}
-                  </span>
-                </a>
-              ) : null}
-            </div>
-
-            {/* Matched Photo & Jumped-In Audio Card */}
+            {/* Matched Photo & Multi-Voice Story Card */}
             {activeMatch || selectedStory || todaysMemory ? (
-              <section className={`overflow-hidden rounded-3xl ${cardClass}`}>
+              <section className={`overflow-hidden rounded-[28px] ${cardClass}`}>
                 <div className="relative aspect-[16/10] w-full overflow-hidden">
                   {displayPhotoUrl ? (
                     <img
@@ -963,21 +976,33 @@ export function ListenClient() {
                     <ArchivalPlaceholder hint={displayPhotoHint} />
                   )}
                   <span
-                    className={`absolute left-3 top-3 rounded-xl px-3 py-1.5 text-xs font-extrabold uppercase tracking-wide ${
+                    className={`absolute left-3.5 top-3.5 rounded-full px-3.5 py-1 text-xs font-extrabold uppercase tracking-wide shadow ${
                       isRealHumanVoice
-                        ? "bg-[#0E1126] text-[#F5C451]"
-                        : "bg-[#FF7A2F] text-[#0E1126]"
+                        ? "bg-[#0B1228]/90 text-[#F5C451]"
+                        : "bg-[#FF7A2F] text-[#0B1228]"
                     }`}
                   >
                     {badgeLabel}
                   </span>
                 </div>
 
-                <div className="space-y-4 p-5">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#F5C451]">
-                    {displayJourneyTitle}
+                <div className="space-y-4 p-5 sm:p-6">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className={`text-xs font-extrabold uppercase tracking-wider ${
+                        isDark ? "text-[#7DD3FC]" : "text-[#0369A1]"
+                      }`}
+                    >
+                      {displayJourneyTitle}
+                    </span>
+                    {jumpNotice ? (
+                      <span className="rounded-full bg-[#FF7A2F] px-3 py-1 text-xs font-bold text-[#0B1228]">
+                        {jumpNotice}
+                      </span>
+                    ) : null}
                   </div>
-                  {/* Multi-voice speaker switcher: see & hear Dadu, Ma AND Riya on the same photo! */}
+
+                  {/* Multi-voice speaker switcher */}
                   {!activeMatch && selectedPhotoStories.length > 1 ? (
                     <div className="flex flex-wrap gap-2" role="tablist" aria-label="Voices on this photo">
                       {selectedPhotoStories.map((st, idx) => {
@@ -994,12 +1019,12 @@ export function ListenClient() {
                               const mode = st.is_sample || st.is_ai_audio ? "sample" : "original";
                               playUrlAt(st.audio_url, 0, mode, displayJourneyTitle);
                             }}
-                            className={`min-h-[42px] cursor-pointer rounded-full border-2 px-3.5 text-sm font-bold transition ${
+                            className={`min-h-[40px] cursor-pointer rounded-full border px-4 text-xs font-bold transition sm:text-sm ${
                               isSel
-                                ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
-                                : highContrastLight
-                                  ? "border-[#11132A]/30 bg-white text-[#11132A]"
-                                  : "border-white/30 bg-[#0E1126] text-white"
+                                ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0B1228]"
+                                : isDark
+                                  ? "border-sky-300/25 bg-[#0B1228] text-white"
+                                  : "border-[#0F1F3D]/15 bg-[#EEF3FA] text-[#0F1F3D]"
                             }`}
                           >
                             {st.speaker_name}
@@ -1008,37 +1033,28 @@ export function ListenClient() {
                       })}
                     </div>
                   ) : null}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-2xl font-bold">
-                      {activeMatch
-                        ? activeMatch.speaker_name
-                        : selectedStory?.speaker_name}
-                    </h2>
-                    {jumpNotice ? (
-                      <span className="rounded-xl bg-[#FF7A2F] px-3 py-1 text-xs font-bold text-[#0E1126]">
-                        {jumpNotice}
-                      </span>
-                    ) : null}
-                  </div>
+
+                  <h2 className="font-editorial text-3xl font-semibold leading-tight">
+                    {activeMatch ? activeMatch.speaker_name : selectedStory?.speaker_name}
+                  </h2>
 
                   {!isRealHumanVoice ? (
                     <p
-                      className={`rounded-xl border-2 px-3.5 py-2.5 text-sm font-medium ${
-                        highContrastLight
-                          ? "border-[#C94B1A] bg-[#FFF5ED] text-[#8C310C]"
-                          : "border-[#FF7A2F] bg-[#2A1914] text-[#FFD4BA]"
+                      className={`rounded-2xl border px-3.5 py-2.5 text-xs font-medium sm:text-sm ${
+                        isDark
+                          ? "border-[#FF7A2F]/45 bg-[#2A1C16] text-[#FFD7BF]"
+                          : "border-[#D9581A]/35 bg-[#FFF5ED] text-[#8C310C]"
                       }`}
                     >
                       {activeAudioMode === "translated"
-                        ? "Translated voice summary playing in your selected language."
-                        : "Sample voice used for this demo clip. Real family uploads always play as Original voice."}
+                        ? t("listenTranslatedNote")
+                        : t("listenSampleNote")}
                     </p>
                   ) : null}
 
-                  {/* Concise matched snippet first; full story tucked cleanly behind toggle */}
                   {displaySnippet ? (
                     <div className="space-y-2">
-                      <p className="font-medium leading-relaxed">{displaySnippet}</p>
+                      <p className="text-base font-medium leading-relaxed">{displaySnippet}</p>
                       {activeMatch &&
                       displayTranscript &&
                       displayTranscript.trim() !== displaySnippet.trim() ? (
@@ -1046,26 +1062,26 @@ export function ListenClient() {
                           <button
                             type="button"
                             onClick={() => setShowFullTranscript((v) => !v)}
-                            className={`inline-flex items-center gap-1 text-sm font-bold underline ${mutedText}`}
+                            className={`inline-flex cursor-pointer items-center gap-1 text-xs font-bold underline sm:text-sm ${mutedText}`}
                           >
                             {showFullTranscript ? (
                               <>
                                 <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                                <span>Hide full story text</span>
+                                <span>{t("listenHideFull")}</span>
                               </>
                             ) : (
                               <>
                                 <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                                <span>Show full story text</span>
+                                <span>{t("listenShowFull")}</span>
                               </>
                             )}
                           </button>
                           {showFullTranscript ? (
                             <p
-                              className={`mt-2 rounded-2xl border-2 p-3.5 leading-relaxed ${
-                                highContrastLight
-                                  ? "border-[#11132A]/20 bg-white text-[#11132A]"
-                                  : "border-white/20 bg-[#0E1126] text-white"
+                              className={`mt-2 rounded-2xl border p-4 text-sm leading-relaxed ${
+                                isDark
+                                  ? "border-sky-300/20 bg-[#0B1228] text-white"
+                                  : "border-[#0F1F3D]/12 bg-[#F4F7FC] text-[#0F1F3D]"
                               }`}
                             >
                               {displayTranscript}
@@ -1076,31 +1092,31 @@ export function ListenClient() {
                     </div>
                   ) : null}
 
-                  {/* Ask {Name} next time — STRICTLY suppressed for deceased or hidden-contact members */}
                   {askResult?.topic_to_call && activeCallMember ? (
                     <div
-                      className={`rounded-2xl border-2 p-4 text-sm ${
-                        highContrastLight
-                          ? "border-[#11132A] bg-white"
-                          : "border-[#F5C451] bg-[#1D2248]"
+                      className={`rounded-2xl border p-4 text-sm ${
+                        isDark
+                          ? "border-[#F5C451]/45 bg-[#1B2340] text-[#FFF3D1]"
+                          : "border-[#C9963B]/45 bg-[#FFFBF0] text-[#5C3D00]"
                       }`}
                     >
-                      <strong>Ask {activeCallMember.name} next time:</strong>{" "}
+                      <strong>
+                        {t("listenAskNext")} ({activeCallMember.name})
+                      </strong>{" "}
                       {askResult.topic_to_call}
                     </div>
                   ) : null}
 
-                  {/* Combine 2/3 Voices on same photo */}
                   {activeMatch?.photo_id && (activeMatch.photo_story_count ?? 0) >= 2 ? (
                     <div className="space-y-2">
                       <button
                         type="button"
                         disabled={combining}
                         onClick={handleCombineActivePhoto}
-                        className={`flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border-2 px-4 text-sm font-bold ${
-                          highContrastLight
-                            ? "border-[#11132A] bg-[#FFFBF0] text-[#11132A]"
-                            : "border-[#F5C451] bg-[#242014] text-[#F5C451]"
+                        className={`flex min-h-[50px] w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border px-4 text-sm font-bold ${
+                          isDark
+                            ? "border-[#F5C451]/45 bg-[#1E2438] text-[#F5C451]"
+                            : "border-[#C9963B]/45 bg-[#FFFBF0] text-[#7A5400]"
                         }`}
                       >
                         {combining ? (
@@ -1108,20 +1124,18 @@ export function ListenClient() {
                         ) : (
                           <Sparkles className="h-4 w-4" aria-hidden="true" />
                         )}
-                        <span>
-                          Combine {activeMatch.photo_story_count} Voices on This Photo
-                        </span>
+                        <span>{t("listenCombineBtn")}</span>
                       </button>
                       {combinedText ? (
                         <div
-                          className={`rounded-2xl border-2 p-4 text-sm leading-relaxed ${
-                            highContrastLight
-                              ? "border-[#C88E1A] bg-[#FFFBF0] text-[#11132A]"
-                              : "border-[#F5C451] bg-[#1B1D34] text-white"
+                          className={`rounded-2xl border p-4 text-sm leading-relaxed ${
+                            isDark
+                              ? "border-[#F5C451]/40 bg-[#0F1733] text-white"
+                              : "border-[#C9963B]/40 bg-[#FFFBF0] text-[#0F1F3D]"
                           }`}
                         >
                           <div className="mb-1 text-xs font-bold uppercase tracking-wide text-[#F5C451]">
-                            Combined summary (all voices kept)
+                            {t("listenCombinedLabel")}
                           </div>
                           <p>{combinedText}</p>
                         </div>
@@ -1129,12 +1143,12 @@ export function ListenClient() {
                     </div>
                   ) : null}
 
-                  <div className="flex flex-wrap gap-3">
+                  <div className="flex flex-wrap gap-2.5 pt-1">
                     {isPlayingAudio ? (
                       <button
                         type="button"
                         onClick={stopAllAudio}
-                        className="flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#D92D20] px-5 text-lg font-bold text-white"
+                        className="flex min-h-[56px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#DC2626] px-5 text-base font-bold text-white"
                       >
                         <Square className="h-5 w-5 fill-current" aria-hidden="true" />
                         <span>{langCfg.ui.stopAudio}</span>
@@ -1165,7 +1179,7 @@ export function ListenClient() {
                             handlePlayTodaysMemory();
                           }
                         }}
-                        className="flex min-h-[60px] flex-1 items-center justify-center gap-2 rounded-2xl bg-[#FF7A2F] px-5 text-lg font-bold text-[#0E1126]"
+                        className="flex min-h-[56px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-2xl bg-[#FF7A2F] px-5 text-base font-bold text-[#0B1228] hover:bg-[#FF914D]"
                       >
                         <Play className="h-5 w-5 fill-current" aria-hidden="true" />
                         <span>{langCfg.ui.playStory}</span>
@@ -1186,29 +1200,29 @@ export function ListenClient() {
                             activeMatch.timestamp_source
                           )
                         }
-                        className={`min-h-[60px] rounded-2xl border-2 px-4 text-sm font-bold ${
-                          highContrastLight
-                            ? "border-[#11132A] bg-white text-[#11132A]"
-                            : "border-white text-white"
+                        className={`min-h-[56px] cursor-pointer rounded-2xl border px-4 text-xs font-bold sm:text-sm ${
+                          isDark
+                            ? "border-sky-300/35 text-white"
+                            : "border-[#0F1F3D]/25 bg-white text-[#0F1F3D]"
                         }`}
                       >
                         {activeMatch.is_sample || activeMatch.is_ai_audio
-                          ? "Sample voice"
-                          : "Original voice"}
+                          ? t("tripSampleVoice")
+                          : t("tripOriginalVoice")}
                       </button>
                     ) : null}
 
                     {activeStoryId ? (
                       <Link
                         href={`/memory/${activeStoryId}/card`}
-                        className={`inline-flex min-h-[60px] items-center justify-center gap-2 rounded-2xl border-2 px-4 text-sm font-bold ${
-                          highContrastLight
-                            ? "border-[#11132A] bg-white text-[#11132A]"
-                            : "border-white/40 text-white"
+                        className={`inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border px-4 text-xs font-bold sm:text-sm ${
+                          isDark
+                            ? "border-sky-300/30 bg-[#0B1228] text-white"
+                            : "border-[#0F1F3D]/20 bg-[#F4F7FC] text-[#0F1F3D]"
                         }`}
                       >
-                        <QrCode className="h-4 w-4" aria-hidden="true" />
-                        <span>Postcard</span>
+                        <QrCode className="h-4 w-4 text-[#38BDF8]" aria-hidden="true" />
+                        <span>{t("listenPostcard")}</span>
                       </Link>
                     ) : null}
                   </div>
@@ -1216,17 +1230,17 @@ export function ListenClient() {
               </section>
             ) : null}
 
-            {/* Not sure? Ask the Family fallback */}
+            {/* Not sure? Ask the Family */}
             <button
               type="button"
               onClick={handleAskTheFamily}
-              className={`flex min-h-[60px] w-full items-center justify-center gap-2.5 rounded-2xl border-2 px-5 text-base font-bold ${
-                highContrastLight
-                  ? "border-[#11132A] bg-white text-[#11132A]"
-                  : "border-white/45 bg-transparent text-white"
+              className={`flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl border px-5 text-sm font-bold transition sm:text-base ${
+                isDark
+                  ? "border-sky-300/30 bg-[#131E3E] text-white hover:border-[#FF7A2F]"
+                  : "border-[#0F1F3D]/20 bg-white text-[#0F1F3D] hover:border-[#D9581A]"
               }`}
             >
-              <HelpCircle className="h-5 w-5" aria-hidden="true" />
+              <HelpCircle className="h-5 w-5 text-[#FF7A2F]" aria-hidden="true" />
               <span>{langCfg.ui.askFamily}</span>
             </button>
 

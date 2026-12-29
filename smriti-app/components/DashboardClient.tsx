@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   Accessibility,
   AlertCircle,
@@ -17,17 +17,21 @@ import {
   KeyRound,
   Loader2,
   Mic,
+  Moon,
   PhoneCall,
   Plus,
   QrCode,
+  Share2,
   Sparkles,
   Star,
+  Sun,
   UserCheck,
   UserPlus,
   Users,
   UserX,
   X,
 } from "lucide-react";
+import { useDashboardTheme } from "@/hooks/useDashboardTheme";
 import { fetchJsonWithCache, invalidateCachePrefix } from "@/lib/client/cache";
 import {
   clearSessionCache,
@@ -35,7 +39,7 @@ import {
   getStoredFamilyId,
   setStoredFamilyId,
 } from "@/lib/client/session";
-import { buildInviteShareData } from "@/lib/share/whatsapp";
+import { buildInviteShareData, buildReplyShareData } from "@/lib/share/whatsapp";
 import type {
   FamilyRow,
   JoinRequestRow,
@@ -107,7 +111,9 @@ function getInitials(name: string): string {
 }
 
 export function DashboardClient() {
+  const router = useRouter();
   const { t } = useLanguage();
+  const { theme, isDark, toggleTheme } = useDashboardTheme("dashboard", "light");
   const { showToast } = useToast();
   const searchParams = useSearchParams();
   const highlightTab = searchParams.get("tab") ?? "overview";
@@ -115,6 +121,8 @@ export function DashboardClient() {
   const pwa = usePwaInstall();
 
   const [previewRole, setPreviewRole] = useState<"contributor" | "listener" | null>(null);
+  const [answeringQId, setAnsweringQId] = useState<string | null>(null);
+  const [sharedReplyCard, setSharedReplyCard] = useState<ReturnType<typeof buildReplyShareData> | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -400,14 +408,44 @@ export function DashboardClient() {
     }
   };
 
+  const handleAnswerQuestion = async (qId: string, qText: string | null, openNow: boolean) => {
+    setAnsweringQId(qId);
+    try {
+      const res = await fetch(`/api/questions/${encodeURIComponent(qId)}/reply-link`, {
+        method: "POST",
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || "Could not prepare reply link.");
+      if (openNow && json.reply_path) {
+        router.push(json.reply_path);
+        return;
+      }
+      setSharedReplyCard(
+        buildReplyShareData({
+          questionText: qText || "Family memory question",
+          replyUrl: json.reply_link,
+        })
+      );
+      showToast("48h reply link ready!", { tone: "success" });
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not open reply.", { tone: "error" });
+    } finally {
+      setAnsweringQId(null);
+    }
+  };
+
   const realIsAdmin = data?.viewer_member.role === "admin";
   const isPreviewingLowerRole = Boolean(realIsAdmin && previewRole);
   const isAdmin = Boolean(realIsAdmin && !previewRole);
   const isEditor = isAdmin || previewRole === "contributor" || data?.viewer_member.role === "contributor";
 
   return (
-    <div className="min-h-screen bg-[#F4EFE6] pb-28 text-[#151624] xl:pb-20">
-      <FloatingNav tone="editorial" />
+    <div
+      className={`min-h-screen pb-28 transition-colors xl:pb-20 ${
+        isDark ? "dashboard-dark bg-[#141210] text-[#F5F1E9]" : "bg-[#F4EFE6] text-[#151624]"
+      }`}
+    >
+      <FloatingNav tone="editorial" surfaceTheme={theme} />
 
       <main className="mx-auto max-w-6xl px-3.5 pt-24 sm:px-6 sm:pt-28">
         {loading && !data ? (
@@ -445,7 +483,7 @@ export function DashboardClient() {
                   }}
                   className="cursor-pointer rounded-full bg-[#151624] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#C94B1A]"
                 >
-                  Return to Admin View
+                  {t("dashReturnAdmin")}
                 </button>
               </div>
             ) : null}
@@ -463,16 +501,26 @@ export function DashboardClient() {
                       {t("backToWelcome")}
                     </Link>
                     <span className="rounded-full bg-[#E6BF70]/15 px-3 py-1 text-[10.5px] font-bold uppercase tracking-wider text-[#E6BF70]">
-                      {isAdmin ? "Admin" : isEditor ? "Contributor" : "Listener"}
+                      {isAdmin ? t("dashAdmin") : isEditor ? t("dashContributor") : t("dashListener")}
                     </span>
                     {data.family.is_sandbox ? (
                       <span className="rounded-full bg-[#FF7A2F]/20 px-2.5 py-1 text-[10.5px] font-semibold text-[#FFD1BA]">
-                        Demo · 48h
+                        {t("dashDemoBadge")}
                       </span>
                     ) : null}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={toggleTheme}
+                      aria-label={isDark ? t("themeLight") : t("themeDark")}
+                      title={isDark ? t("themeLight") : t("themeDark")}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
+                    >
+                      {isDark ? <Sun className="h-3.5 w-3.5 text-[#E6BF70]" /> : <Moon className="h-3.5 w-3.5 text-[#E6BF70]" />}
+                      <span className="hidden sm:inline">{isDark ? t("themeLight") : t("themeDark")}</span>
+                    </button>
                     {data.all_memberships.length > 1 ? (
                       <select
                         aria-label="Switch family"
@@ -632,7 +680,7 @@ export function DashboardClient() {
                   <Link
                     key={item.href}
                     href={item.href}
-                    className="flex min-w-0 items-center justify-center gap-2 rounded-2xl border border-[#151624]/12 bg-white px-3 py-3 text-xs font-semibold text-[#151624] shadow-sm transition hover:-translate-y-0.5 hover:border-[#C94B1A] sm:text-sm"
+                    className="dash-shortcut flex min-w-0 items-center justify-center gap-2 rounded-2xl border border-[#151624]/12 bg-white px-3 py-3 text-xs font-semibold text-[#151624] shadow-sm transition hover:-translate-y-0.5 hover:border-[#C94B1A] sm:text-sm"
                   >
                     <Icon className="h-4 w-4 shrink-0 text-[#C94B1A]" />
                     <span className="truncate">{item.label}</span>
@@ -651,7 +699,7 @@ export function DashboardClient() {
                   >
                     <HelpCircle className="h-5 w-5 shrink-0" />
                     <span>
-                      <strong>{data.stats.open_queries}</strong> waiting
+                      <strong>{data.stats.open_queries}</strong> {t("dashOpenQuestionsAlert")}
                     </span>
                   </a>
                 ) : null}
@@ -662,7 +710,7 @@ export function DashboardClient() {
                   >
                     <UserPlus className="h-5 w-5 shrink-0" />
                     <span>
-                      <strong>{data.stats.pending_joins}</strong> waiting to join
+                      <strong>{data.stats.pending_joins}</strong> {t("dashJoinsAlert")}
                     </span>
                   </a>
                 ) : null}
@@ -673,7 +721,7 @@ export function DashboardClient() {
                   >
                     <AlertCircle className="h-5 w-5 shrink-0" />
                     <span>
-                      <strong>{data.stats.duplicates}</strong> similar photo(s)
+                      <strong>{data.stats.duplicates}</strong> {t("dashDupesAlert")}
                     </span>
                   </Link>
                 ) : null}
@@ -752,7 +800,7 @@ export function DashboardClient() {
                       {data.recent_photos.map((p) => (
                         <div
                           key={p.id}
-                          className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#151624]/10 bg-[#FAF7F2]"
+                          className="dash-subcard flex flex-col justify-between overflow-hidden rounded-2xl border border-[#151624]/10 bg-[#FAF7F2]"
                         >
                           <div>
                             <div className="relative aspect-[16/10] w-full overflow-hidden">
@@ -826,19 +874,24 @@ export function DashboardClient() {
                       {t("questionsInboxTitle")}
                     </h2>
                     <Link href="/add?tab=questions" className="shrink-0 text-xs font-semibold text-[#C94B1A] hover:underline">
-                      Reply link →
+                      {t("dashReplyLink")} →
                     </Link>
                   </div>
+                  {sharedReplyCard ? (
+                    <div className="mt-4">
+                      <ShareActionCard compact {...sharedReplyCard} />
+                    </div>
+                  ) : null}
                   {data.questions.length === 0 ? (
-                    <p className="mt-3 text-sm text-[#4E4B5C]">
-                      No questions yet. Whenever an elder asks something Smriti doesn&apos;t know, it appears here.
+                    <p className="dash-muted mt-3 text-sm text-[#4E4B5C]">
+                      {t("dashNoQuestions")}
                     </p>
                   ) : (
                     <ul className="mt-4 space-y-3">
                       {data.questions.map((q) => (
                         <li
                           key={q.id}
-                          className="rounded-2xl border border-[#151624]/10 bg-[#FAF7F2] p-4"
+                          className="dash-subcard rounded-2xl border border-[#151624]/10 bg-[#FAF7F2] p-4"
                         >
                           <div className="flex items-center justify-between gap-2">
                             <span
@@ -848,19 +901,49 @@ export function DashboardClient() {
                                   : "bg-[#FFF5ED] text-[#C94B1A]"
                               }`}
                             >
-                              {q.status === "answered" ? "Answered" : "Waiting"}
+                              {q.status === "answered" ? t("dashAnswered") : t("dashWaiting")}
                             </span>
-                            <span className="text-[11px] text-[#4E4B5C]">
+                            <span className="dash-muted text-[11px] text-[#4E4B5C]">
                               {formatDateShort(q.created_at)}
                             </span>
                           </div>
                           <p className="mt-1.5 text-sm font-semibold">
                             {q.question_text ?? "Spoken voice question"}
                           </p>
-                          <p className="mt-1 text-xs text-[#4E4B5C]">
+                          <p className="dash-muted mt-1 text-xs text-[#4E4B5C]">
                             {q.asker_name}
                             {q.target_name ? ` → ${q.target_name}` : ""}
                           </p>
+                          {q.status === "open" ? (
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                disabled={answeringQId === q.id}
+                                onClick={() => handleAnswerQuestion(q.id, q.question_text, true)}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#C94B1A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#B84014] disabled:opacity-60"
+                              >
+                                {answeringQId === q.id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Mic className="h-3 w-3" />
+                                )}
+                                <span>
+                                  {q.target_name
+                                    ? `${t("addAnswerAs")} ${q.target_name}`
+                                    : t("addOpenReplyPage")}
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={answeringQId === q.id}
+                                onClick={() => handleAnswerQuestion(q.id, q.question_text, false)}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#151624]/20 bg-white px-3 py-1.5 text-xs font-semibold text-[#151624] hover:border-[#C94B1A]"
+                              >
+                                <Share2 className="h-3 w-3 text-[#C94B1A]" />
+                                <span>{t("addShareReplyLink")}</span>
+                              </button>
+                            </div>
+                          ) : null}
                         </li>
                       ))}
                     </ul>
@@ -885,7 +968,7 @@ export function DashboardClient() {
                       return (
                         <li
                           key={m.id}
-                          className="rounded-2xl border border-[#151624]/10 bg-[#FAF7F2] px-3.5 py-2.5"
+                          className="dash-subcard rounded-2xl border border-[#151624]/10 bg-[#FAF7F2] px-3.5 py-2.5"
                         >
                           {editing ? (
                             <div className="flex flex-wrap items-center gap-2">

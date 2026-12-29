@@ -1,6 +1,13 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { fetchSessionInfo } from "@/lib/client/session";
+import { getStoredLang } from "@/lib/client/session";
+import {
+  ensureServiceWorkerReady,
+  showPhoneNotification,
+  syncPushSubscription,
+} from "@/lib/notifications/client";
 import {
   Bell,
   CheckCircle2,
@@ -45,6 +52,18 @@ export function PwaGuideModal({
     if (typeof window === "undefined" || !("Notification" in window)) return;
     const perm = await Notification.requestPermission();
     setNotifPermission(perm);
+    if (perm === "granted") {
+      const session = await fetchSessionInfo().catch(() => null);
+      if (session?.activeFamilyId) {
+        await syncPushSubscription(session.activeFamilyId, getStoredLang());
+      }
+      await showPhoneNotification({
+        title: "Smriti reminders are on!",
+        body: "You'll get timely alerts for birthdays, remembrance days, and family questions.",
+        tag: "smriti-pwa-welcome",
+        url: "/dashboard",
+      });
+    }
   };
 
   if (!open) return null;
@@ -226,9 +245,7 @@ export function usePwaInstall() {
       }
     }
 
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => {});
-    }
+    void ensureServiceWorkerReady();
 
     const onBeforeInstall = (e: Event) => {
       e.preventDefault();

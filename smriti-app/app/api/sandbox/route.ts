@@ -371,7 +371,7 @@ export async function POST(request: Request) {
         },
         {
           family_id: familyId,
-          trip_id: sundayTripId,
+          trip_id: pujaTripId,
           canonical_uploader_id: maMemberId,
           storage_path: `${familyId}/demo/durga-puja-courtyard.jpg`,
           width: 1600,
@@ -745,7 +745,7 @@ export async function POST(request: Request) {
         expires_at: expiresAt,
         is_sandbox: true,
         seeded: {
-          trips: 2,
+          trips: 3,
           photos: 3,
           stories: 5,
           deceased_profiles: 1,

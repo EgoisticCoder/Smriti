@@ -10,6 +10,7 @@ import { buildEstimatedSegments } from "@/lib/sarvam/chunk";
 import { dictateAudio } from "@/lib/sarvam/dictate";
 import { extractTagsAndSegments } from "@/lib/sarvam/llm";
 import { captionPhotoNeutral } from "@/lib/sarvam/vision";
+import { splitPcmWavIntoChunks } from "@/lib/sarvam/wavSplit";
 import { downloadPrivateBytes } from "@/lib/storage/media";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import type { PhotoRow, PhotoStoryRow } from "@/lib/types";
@@ -83,29 +84,116 @@ export async function POST(
       .eq("family_id", story.family_id);
     const vocabHints = (famMembers ?? []).map((m) => m.display_name).filter(Boolean);
 
-    // Step 1: Dictate v2 transcription (SKIPPED if already done!)
-    if (transcriptionStatus !== "done") {
+    // Optional pre-transcribed payload from client parallel 28s chunking (for stories > 30s)
+    const bodyJson = (await request.json().catch(() => null)) as {
+      pre_transcribed?: {
+        transcript_raw?: string;
+        transcript_clean?: string;
+        detected_lang?: string;
+        duration_ms?: number;
+        segments?: Array<{ start_ms: number; end_ms: number; text: string }>;
+      };
+    } | null;
+    const preTx = bodyJson?.pre_transcribed;
+
+    // Step 1: Dictate v2 transcription (SKIPPED if already done or pre-transcribed in parallel chunks!)
+    if (transcriptionStatus !== "done" && preTx && (preTx.transcript_clean || preTx.transcript_raw)) {
+      transcriptRaw = (preTx.transcript_raw || preTx.transcript_clean || "").trim();
+      transcriptClean = (preTx.transcript_clean || preTx.transcript_raw || "").trim();
+      if (preTx.detected_lang && /^[a-z]{2}-IN$/i.test(preTx.detected_lang)) {
+        sourceLang = `${preTx.detected_lang.slice(0, 2).toLowerCase()}-IN`;
+      }
+      if (typeof preTx.duration_ms === "number" && preTx.duration_ms > 0) {
+        durationMs = Math.round(preTx.duration_ms);
+      }
+      if (Array.isArray(preTx.segments)) {
+        exactSegments = preTx.segments.filter(
+          (s) =>
+            typeof s.start_ms === "number" &&
+            typeof s.end_ms === "number" &&
+            typeof s.text === "string" &&
+            s.text.trim().length > 0
+        );
+      }
+      transcriptionStatus = "done";
+      transcriptionError = null;
+      await admin
+        .from("photo_stories")
+        .update({
+          transcript_raw: transcriptRaw,
+          transcript_clean: transcriptClean,
+          source_lang: sourceLang,
+          duration_ms: durationMs,
+          transcription_status: "done",
+          transcription_error: null,
+        })
+        .eq("id", id);
+    } else if (transcriptionStatus !== "done") {
       try {
         const audioBytes = await downloadPrivateBytes(story.audio_path);
-        const result = await dictateAudio({
-          audioBytes,
-          mimeType: audioMimeFromPath(story.audio_path),
-          languageCode: "auto",
-          vocabulary: vocabHints,
-          contextHint: "Short oral family memory recording in an Indian language (English, Bengali, Hindi, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, or Telugu).",
-        });
+        const mime = audioMimeFromPath(story.audio_path);
+        const serverChunks = mime === "audio/wav" ? splitPcmWavIntoChunks(audioBytes, 28) : null;
 
-        transcriptRaw = result.transcriptRaw || result.text;
-        transcriptClean = result.text || result.transcriptRaw;
-        if (result.detectedLang && /^[a-z]{2}-IN$/i.test(result.detectedLang)) {
-          sourceLang = `${result.detectedLang.slice(0, 2).toLowerCase()}-IN`;
+        if (serverChunks && serverChunks.length > 1) {
+          // Parallel server-side chunk transcription for long PCM WAV files
+          const results = await Promise.all(
+            serverChunks.map(async (chunk) => ({
+              chunk,
+              res: await dictateAudio({
+                audioBytes: chunk.bytes,
+                mimeType: "audio/wav",
+                filename: `chunk-${chunk.index}.wav`,
+                languageCode: "auto",
+                vocabulary: vocabHints,
+                contextHint: "Segment of an oral family memory recording in an Indian language.",
+              }),
+            }))
+          );
+          transcriptRaw = results.map((r) => r.res.transcriptRaw || r.res.text).filter(Boolean).join(" ").trim();
+          transcriptClean = results.map((r) => r.res.text || r.res.transcriptRaw).filter(Boolean).join(" ").trim();
+          const firstLang = results.find((r) => /^[a-z]{2}-IN$/i.test(r.res.detectedLang))?.res.detectedLang;
+          if (firstLang) sourceLang = `${firstLang.slice(0, 2).toLowerCase()}-IN`;
+          durationMs = serverChunks.reduce((acc, c) => acc + c.durationMs, 0);
+          exactSegments = results.flatMap(({ chunk, res }) =>
+            res.exactSegments.length > 0
+              ? res.exactSegments.map((s) => ({
+                  start_ms: chunk.offsetMs + s.start_ms,
+                  end_ms: chunk.offsetMs + s.end_ms,
+                  text: s.text,
+                }))
+              : (res.text || res.transcriptRaw).trim()
+                ? [
+                    {
+                      start_ms: chunk.offsetMs,
+                      end_ms: chunk.offsetMs + chunk.durationMs,
+                      text: (res.text || res.transcriptRaw).trim(),
+                    },
+                  ]
+                : []
+          );
+          transcriptionStatus = "done";
+          transcriptionError = null;
+        } else {
+          const result = await dictateAudio({
+            audioBytes,
+            mimeType: mime,
+            languageCode: "auto",
+            vocabulary: vocabHints,
+            contextHint: "Short oral family memory recording in an Indian language (English, Bengali, Hindi, Gujarati, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, or Telugu).",
+          });
+
+          transcriptRaw = result.transcriptRaw || result.text;
+          transcriptClean = result.text || result.transcriptRaw;
+          if (result.detectedLang && /^[a-z]{2}-IN$/i.test(result.detectedLang)) {
+            sourceLang = `${result.detectedLang.slice(0, 2).toLowerCase()}-IN`;
+          }
+          if (result.durationMs) {
+            durationMs = result.durationMs;
+          }
+          exactSegments = result.exactSegments;
+          transcriptionStatus = "done";
+          transcriptionError = result.degraded ? `degraded:${result.degraded}` : null;
         }
-        if (result.durationMs) {
-          durationMs = result.durationMs;
-        }
-        exactSegments = result.exactSegments;
-        transcriptionStatus = "done";
-        transcriptionError = result.degraded ? `degraded:${result.degraded}` : null;
 
         await admin
           .from("photo_stories")

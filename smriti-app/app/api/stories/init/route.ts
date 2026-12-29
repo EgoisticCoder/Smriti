@@ -19,7 +19,7 @@ const StoryInitSchema = z.object({
   audio_path: z.string().trim().min(5).max(500),
   photo_id: z.string().uuid().nullable().optional(),
   trip_id: z.string().uuid().nullable().optional(),
-  duration_ms: z.number().int().min(100).max(30_500).optional(),
+  duration_ms: z.number().int().min(100).max(195_000).optional(),
   source_lang: z.enum(ALL_LANG_CODES).default("en-IN"),
   speaker_member_id: z.string().uuid().optional(),
   is_ai_audio: z.boolean().default(false),

@@ -9,6 +9,7 @@ import {
   requireFamilyRole,
 } from "@/lib/auth/guards";
 import { getLanguageConfig, isSameLanguage, normalizeLangCode } from "@/lib/languages";
+import { resolveReplyLanguage } from "@/lib/sarvam/detectScript";
 import { dictateAudio, DICTATE_MAX_BYTES } from "@/lib/sarvam/dictate";
 import { answerFamilyQuestion } from "@/lib/sarvam/llm";
 import { verifyAnswerWithPrism } from "@/lib/sarvam/prism";
@@ -42,8 +43,10 @@ export async function POST(request: Request) {
     let queryText = "";
     let detectedLang = "en-IN";
     let targetLang = "en-IN";
+    let isAudioInput = false;
 
     if (contentType.includes("multipart/form-data")) {
+      isAudioInput = true;
       const form = await request.formData();
       const famRaw = form.get("family_id");
       const langRaw = form.get("target_lang");
@@ -154,7 +157,15 @@ export async function POST(request: Request) {
       segmentsByStory.set(seg.story_id, list);
     }
 
-    const langCfg = getLanguageConfig(targetLang);
+    // Reply & synthesize TTS in the language the user ACTUALLY spoke (or typed in Indic script),
+    // e.g. speaking Hindi while the UI is set to English responds and speaks in Hindi!
+    const effectiveReplyLang = resolveReplyLanguage({
+      uiLang: normalizeLangCode(targetLang),
+      queryText,
+      isAudio: isAudioInput,
+      dictatedLang: detectedLang,
+    });
+    const langCfg = getLanguageConfig(effectiveReplyLang);
 
     if (stories.length === 0) {
       return NextResponse.json({
@@ -196,7 +207,7 @@ export async function POST(request: Request) {
 
     const decision = await answerFamilyQuestion({
       question: queryText,
-      targetLang,
+      targetLang: effectiveReplyLang,
       stories: llmInput,
     });
 
@@ -277,14 +288,14 @@ export async function POST(request: Request) {
     }
     const signedMap = await createSignedReadUrlsBatch(pathsToSign, 1800);
 
-    // Prepare localized one-line cue + cached Bulbul MP3
+    // Prepare localized one-line cue + cached Bulbul MP3 in the spoken/effective reply language
     let localizedCue = draftOneLine;
-    if (draftOneLine && !isSameLanguage("en-IN", targetLang)) {
+    if (draftOneLine && !isSameLanguage("en-IN", effectiveReplyLang)) {
       try {
         localizedCue = await translateWithMayura({
           text: draftOneLine,
           sourceLang: "en-IN",
-          targetLang,
+          targetLang: effectiveReplyLang,
         });
       } catch (err) {
         console.warn("[smriti:ask-translate-cue-warn]", err);
@@ -297,7 +308,7 @@ export async function POST(request: Request) {
         const cueTts = await synthesizeAndCacheTts({
           familyId,
           text: localizedCue,
-          lang: targetLang,
+          lang: effectiveReplyLang,
           storyIds: validStoryIds,
         });
         oneLineAudioUrl = cueTts.signedUrl;
@@ -339,7 +350,7 @@ export async function POST(request: Request) {
 
       const transcript = (s.transcript_clean || s.transcript_raw || "").trim();
       const matchedSnippet = (seg?.text_snippet || draftOneLine || transcript).trim();
-      const sameLang = isSameLanguage(s.source_lang, targetLang);
+      const sameLang = isSameLanguage(s.source_lang, effectiveReplyLang);
       const isSample = Boolean(s.is_sample || s.is_ai_audio);
       let translatedAudioUrl: string | null = null;
       let audioMode: "original" | "translated" | "sample" = isSample
@@ -355,12 +366,12 @@ export async function POST(request: Request) {
           const translated = await translateWithMayura({
             text: matchedSnippet,
             sourceLang: s.source_lang,
-            targetLang,
+            targetLang: effectiveReplyLang,
           });
           const tts = await synthesizeAndCacheTts({
             familyId,
             text: translated,
-            lang: targetLang,
+            lang: effectiveReplyLang,
             storyIds: [s.id],
           });
           translatedAudioUrl = tts.signedUrl;
@@ -412,6 +423,7 @@ export async function POST(request: Request) {
       found: true,
       query_text: queryText,
       detected_lang: detectedLang,
+      reply_lang: effectiveReplyLang,
       one_line_answer: localizedCue || null,
       one_line_audio_url: oneLineAudioUrl,
       // Suppress call topic suggestions when all cited speakers are deceased or uncallable!

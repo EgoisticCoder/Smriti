@@ -22,7 +22,15 @@ import {
 } from "@/lib/audio/earcons";
 import { fetchJsonWithCache } from "@/lib/client/cache";
 import { fetchSessionInfo, launchDemoSandbox } from "@/lib/client/session";
-import type { AskMatch, AskResponse, HydratedPhoto, HydratedStory, HydratedTrip, StarterLang } from "@/lib/types";
+import { getLanguageConfig } from "@/lib/languages";
+import type {
+  AskMatch,
+  AskResponse,
+  HydratedPhoto,
+  HydratedStory,
+  HydratedTrip,
+  StarterLang,
+} from "@/lib/types";
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
 import { BrandMark } from "./BrandMark";
 import { useLanguage } from "./LanguageProvider";
@@ -72,12 +80,10 @@ interface SeniorMemoryCard {
 }
 
 /**
- * Full Voice-First Senior Mode Assistant:
- * - Change language by voice ("Switch to Bengali", "हिंदी में बोलो")
- * - Ask about family members, birthdays, trips, open questions & helpline by voice
- * - Small talk ("How are you?" / "आप कैसे हैं?") replies warmly — NEVER dumps a random memory
- * - Full memory card (matching /listen) with trip title, multi-voice speaker tabs & honest badges
- * - Automatic TTS in the selected language + optional auto-reopen mic for follow-ups
+ * Senior Mode — STRICTLY LIGHT MODE ONLY, styled directly from the landing page's
+ * calm Sage Botanical card (#F4F7F2 canvas, #244237 forest sage primary, #D4E1CB accents,
+ * #FFFEFA cream cards, #182840 deep ink, #F8EDDA warm call button).
+ * Detects the spoken language automatically so speaking Hindi on an English UI replies in Hindi!
  */
 export function SeniorModeClient() {
   const router = useRouter();
@@ -96,6 +102,7 @@ export function SeniorModeClient() {
   const [playing, setPlaying] = useState(false);
   const [spokenText, setSpokenText] = useState("");
   const [heardText, setHeardText] = useState("");
+  const [replyLangChip, setReplyLangChip] = useState<string | null>(null);
   const [memoryCard, setMemoryCard] = useState<SeniorMemoryCard | null>(null);
   const [activeSiblingIdx, setActiveSiblingIdx] = useState(0);
 
@@ -272,6 +279,11 @@ export function SeniorModeClient() {
       const data = (await res.json()) as AskResponse & { error?: string };
       if (!res.ok) throw new Error(data.error || "Could not search memories.");
 
+      const actualReplyLang = (data.reply_lang as StarterLang | undefined) ?? activeLang;
+      setReplyLangChip(
+        actualReplyLang !== langRef.current ? getLanguageConfig(actualReplyLang).nativeName : null
+      );
+
       if (!data.found || !data.matches?.length) {
         playUnansweredBell();
         setMemoryCard(null);
@@ -280,7 +292,7 @@ export function SeniorModeClient() {
         const ttsRes = await fetch("/api/tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text: msg.slice(0, 300), lang: activeLang }),
+          body: JSON.stringify({ text: msg.slice(0, 300), lang: actualReplyLang }),
         }).catch(() => null);
         const ttsJson = ttsRes?.ok ? ((await ttsRes.json()) as { audio_base64?: string }) : null;
         await playAutoTtsUrlOrBase64({ base64: ttsJson?.audio_base64, thenReopenMic: true });
@@ -296,7 +308,6 @@ export function SeniorModeClient() {
         first.matched_tag ??
         null;
 
-      // Include sibling voices attached to the same photo (e.g., Dadu, Ma & Riya!)
       const siblings =
         photoObj && photoObj.stories.length > 0
           ? photoObj.stories.map((st) => ({
@@ -342,7 +353,6 @@ export function SeniorModeClient() {
         siblings,
       });
 
-      // Play translated/localized 1-line cue automatically, then jump straight into matching clip
       if (data.one_line_audio_url) {
         if (!audioRef.current) audioRef.current = new Audio();
         const audio = audioRef.current;
@@ -383,9 +393,15 @@ export function SeniorModeClient() {
 
         setHeardText(data.query_text || "");
         const nextLang = (data.reply_lang || langRef.current) as StarterLang;
+        setReplyLangChip(
+          nextLang !== langRef.current ? getLanguageConfig(nextLang).nativeName : null
+        );
         if (data.intent === "switch_lang" && data.target_lang) {
           setLang(data.target_lang as StarterLang);
-          showToast(`Switched language`, { tone: "info", body: data.spoken_reply });
+          showToast(getLanguageConfig(data.target_lang).nativeName, {
+            tone: "info",
+            body: data.spoken_reply,
+          });
         }
 
         if (data.intent === "navigate" && data.navigate_to) {
@@ -400,7 +416,6 @@ export function SeniorModeClient() {
           return;
         }
 
-        // Small talk, family info, birthdays, open questions, helpline — NEVER dumps random memory!
         setMemoryCard(null);
         setSpokenText(data.spoken_reply || "");
         await playAutoTtsUrlOrBase64({
@@ -425,7 +440,6 @@ export function SeniorModeClient() {
     }
   };
 
-  // Fixes the "invalid string input" crash — plays Today's Memory directly from DB & auto-translates if needed!
   const hearTodaysMemory = async () => {
     unlockEarcons();
     stopAudio();
@@ -449,7 +463,7 @@ export function SeniorModeClient() {
         data.trips.find((tr) => tr.id === (tm.photo?.trip_id || tm.story.trip_id))?.title ??
         tm.photo?.occasion ??
         tm.story.occasion ??
-        "Today's Memory";
+        t("seniorTodayBtn");
       const siblings =
         tm.photo && tm.photo.stories.length > 0
           ? tm.photo.stories.map((st) => ({
@@ -485,7 +499,6 @@ export function SeniorModeClient() {
       let voiceLabel: "Original voice" | "Sample voice" | "Translated voice" =
         tm.story.is_sample || tm.story.is_ai_audio ? "Sample voice" : "Original voice";
 
-      // If listener's active language differs from the story's language, translate & speak in selected language!
       if (lang !== tm.story.source_lang && rawQuote) {
         const trRes = await fetch("/api/translate", {
           method: "POST",
@@ -546,31 +559,44 @@ export function SeniorModeClient() {
   const shownAudio = activeSib?.audio_url ?? memoryCard?.audioUrl ?? null;
   const shownVoiceLabel = activeSib?.voice_label ?? memoryCard?.voiceLabel ?? "Original voice";
 
+  const localizedVoiceBadge =
+    shownVoiceLabel === "Translated voice"
+      ? t("tripTranslatedVoice")
+      : shownVoiceLabel === "Sample voice"
+        ? t("tripSampleVoice")
+        : t("tripOriginalVoice");
+
   return (
     <main
-      className={`min-h-[100svh] overflow-x-hidden bg-[#0E1126] px-4 pb-12 pt-4 text-white sm:px-8 ${
+      className={`senior-mode min-h-[100svh] overflow-x-hidden px-4 pb-12 pt-4 text-[#182840] sm:px-8 ${
         largeText ? "smriti-large-text" : "text-base"
       }`}
     >
-      <header className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-4">
+      {/* Calm light-sage header matching the landing Senior Mode card */}
+      <header className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 border-b border-[#3D6657]/20 pb-4">
         <div className="flex items-center gap-2.5">
-          <BrandMark className="h-9 w-9" variant="light" />
-          <span className="font-editorial text-2xl font-semibold tracking-tight text-white">
-            Smriti
-          </span>
+          <BrandMark className="h-9 w-9" variant="dark" />
+          <div>
+            <span className="font-editorial block text-2xl font-semibold leading-none tracking-tight text-[#182840]">
+              Smriti
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#244237]">
+              {t("navSeniorMode")}
+            </span>
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <SiteLangSwitcher tone="hero" />
+          <SiteLangSwitcher tone="sage" />
           <button
             type="button"
             onClick={toggleLargeText}
             aria-pressed={largeText}
             aria-label="Toggle larger text"
-            className={`cursor-pointer rounded-xl border-2 px-3 py-1.5 text-sm font-extrabold transition ${
+            className={`min-h-[38px] cursor-pointer rounded-full border px-3 text-xs font-extrabold transition ${
               largeText
-                ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
-                : "border-white/35 text-white"
+                ? "border-[#244237] bg-[#244237] text-[#F4F7F2]"
+                : "border-[#244237]/30 bg-white text-[#182840] hover:border-[#244237]"
             }`}
           >
             A+
@@ -580,78 +606,107 @@ export function SeniorModeClient() {
             onClick={() => setAutoListen((v) => !v)}
             aria-pressed={autoListen}
             title="Auto-open mic for follow-ups"
-            className={`inline-flex cursor-pointer items-center gap-1 rounded-xl border-2 px-2.5 py-1.5 text-xs font-bold ${
-              autoListen ? "border-emerald-400 bg-emerald-700/40 text-emerald-100" : "border-white/25 text-white/70"
+            className={`inline-flex min-h-[38px] cursor-pointer items-center gap-1 rounded-full border px-3 text-xs font-bold transition ${
+              autoListen
+                ? "border-[#244237] bg-[#D4E1CB] text-[#193028]"
+                : "border-[#244237]/25 bg-white text-[#46574F]"
             }`}
           >
             {autoListen ? <Mic className="h-3.5 w-3.5" /> : <MicOff className="h-3.5 w-3.5" />}
-            <span>Auto</span>
+            <span>{t("seniorAutoLabel")}</span>
           </button>
         </div>
       </header>
 
       <section className="mx-auto mt-7 flex max-w-2xl flex-col items-center text-center">
-        <h1 className="font-editorial break-words text-3xl font-semibold leading-tight text-white sm:text-5xl">
+        <span className="inline-block rounded-full bg-[#D4E1CB] px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-[#244237]">
+          {t("modeZeroNavBadge")}
+        </span>
+        <h1 className="font-editorial mt-3 break-words text-3xl font-semibold leading-tight text-[#182840] sm:text-5xl">
           {t("seniorTitle")}
         </h1>
-        <p className="mt-2.5 max-w-md break-words text-sm text-[#DDD8EC] sm:text-base">
+        <p className="mt-2.5 max-w-md break-words text-sm text-[#46574F] sm:text-base">
           {t("seniorSubtitle")}
         </p>
 
-        {/* GIANT MIC BUTTON */}
-        <button
-          type="button"
-          onClick={toggleRecording}
-          disabled={thinking}
-          aria-live="polite"
-          className={`mt-7 flex h-44 w-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-full border-4 px-4 shadow-[0_24px_60px_-14px_rgba(255,122,47,0.55)] transition active:scale-95 disabled:opacity-60 sm:h-52 sm:w-52 ${
-            recording
-              ? "border-white bg-red-600 text-white"
-              : "border-[#F5C451] bg-[#FF7A2F] text-[#0E1126] hover:bg-[#FF9254]"
-          }`}
-        >
-          {thinking ? (
-            <>
-              <Loader2 className="h-12 w-12 animate-spin" />
-              <span className="break-words text-sm font-extrabold leading-tight">
-                {t("seniorThinking")}
-              </span>
-            </>
-          ) : recording ? (
-            <>
-              <Square className="h-10 w-10 fill-current" />
-              <span className="break-words text-sm font-extrabold leading-tight">
-                {t("seniorListening")}
-              </span>
-            </>
+        {/* GIANT FOREST-SAGE MIC BUTTON (matches landing Senior Mode card!) */}
+        <div className="relative mt-8 flex items-center justify-center">
+          {recording ? (
+            <span
+              aria-hidden="true"
+              className="acoustic-ring pointer-events-none absolute inset-[-14px] rounded-full border-2 border-[#B91C1C]/45"
+            />
           ) : (
-            <>
-              <Mic className="h-14 w-14" />
-              <span className="break-words text-lg font-extrabold leading-tight">
-                {t("seniorAskBtn")}
-              </span>
-            </>
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-[-10px] rounded-full border border-[#244237]/20"
+            />
           )}
-        </button>
+          <button
+            type="button"
+            onClick={toggleRecording}
+            disabled={thinking}
+            aria-live="polite"
+            className={`relative z-10 flex h-44 w-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-full border-4 px-4 shadow-[0_26px_54px_-18px_rgba(36,66,55,0.5)] transition active:scale-95 disabled:opacity-65 sm:h-52 sm:w-52 ${
+              recording
+                ? "border-[#FEE2E2] bg-[#B91C1C] text-white"
+                : "border-[#D4E1CB] bg-gradient-to-br from-[#244237] to-[#172D2B] text-[#F6F5EE] hover:from-[#1E382F] hover:to-[#132523]"
+            }`}
+          >
+            {thinking ? (
+              <>
+                <Loader2 className="h-12 w-12 animate-spin text-[#D4E1CB]" />
+                <span className="break-words text-sm font-bold leading-tight">
+                  {t("seniorThinking")}
+                </span>
+              </>
+            ) : recording ? (
+              <>
+                <Square className="h-10 w-10 fill-current" />
+                <span className="break-words text-sm font-bold leading-tight">
+                  {t("seniorListening")}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-[#D4E1CB] text-[#193028]">
+                  <Mic className="h-9 w-9" />
+                </span>
+                <span className="mt-1 break-words text-lg font-bold leading-tight">
+                  {t("seniorAskBtn")}
+                </span>
+              </>
+            )}
+          </button>
+        </div>
 
-        {heardText ? (
-          <p className="mt-4 max-w-lg break-words text-xs text-[#CFC9E0]">
-            Heard: &ldquo;{heardText}&rdquo;
-          </p>
+        {(heardText || replyLangChip) ? (
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-[#46574F]">
+            {heardText ? (
+              <p className="max-w-lg break-words">
+                {t("seniorHeardLabel")} &ldquo;{heardText}&rdquo;
+              </p>
+            ) : null}
+            {replyLangChip ? (
+              <span className="rounded-full bg-[#D4E1CB] px-2.5 py-0.5 font-semibold text-[#193028]">
+                {t("repliedInLabel")} {replyLangChip}
+              </span>
+            ) : null}
+          </div>
         ) : null}
 
         {spokenText && !memoryCard ? (
-          <div className="mt-5 w-full rounded-[24px] border-2 border-[#F5C451]/45 bg-[#171B3B] p-5 text-left">
-            <p className="break-words text-lg font-medium leading-relaxed text-white">
+          <div className="mt-5 w-full rounded-[24px] border border-[#3D6657]/25 bg-[#FFFEFA] p-5 text-left shadow-[0_18px_40px_-28px_rgba(24,40,64,0.3)]">
+            <p className="break-words text-lg font-medium leading-relaxed text-[#182840]">
               {spokenText}
             </p>
           </div>
         ) : null}
 
-        {/* FULL RICH MEMORY CARD (matching /listen with Trip Name + Multi-Voice Switcher!) */}
+        {/* FULL RICH MEMORY CARD — Light Cream Botanical Surface */}
         {memoryCard ? (
-          <article className="mt-6 w-full overflow-hidden rounded-[28px] border-2 border-[#F5C451]/60 bg-[#171B3B] text-left">
-            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#0E1126]">
+          <article className="mt-6 w-full overflow-hidden rounded-[28px] border border-[#3D6657]/25 bg-[#FFFEFA] text-left shadow-[0_24px_56px_-28px_rgba(24,40,64,0.32)]">
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#E7EEE5]">
               {memoryCard.photoUrl ? (
                 <img
                   src={memoryCard.photoUrl}
@@ -661,19 +716,24 @@ export function SeniorModeClient() {
               ) : (
                 <ArchivalPlaceholder hint={memoryCard.tripTitle ?? "puri"} />
               )}
-              <span className="absolute left-3 top-3 rounded-xl bg-[#FF7A2F] px-3 py-1 text-xs font-extrabold uppercase text-[#0E1126]">
-                {shownVoiceLabel}
+              <span
+                className={`absolute left-3 top-3 rounded-full px-3.5 py-1 text-xs font-bold uppercase shadow-sm ${
+                  shownVoiceLabel === "Original voice"
+                    ? "bg-[#244237] text-[#F4F7F2]"
+                    : "bg-[#F8EDDA] text-[#8A5527]"
+                }`}
+              >
+                {localizedVoiceBadge}
               </span>
             </div>
 
             <div className="space-y-4 p-5 sm:p-6">
               {memoryCard.tripTitle ? (
-                <div className="text-xs font-bold uppercase tracking-wider text-[#F5C451]">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#244237]">
                   {memoryCard.tripTitle}
                 </div>
               ) : null}
 
-              {/* Switch between ALL voices attached to this photo! */}
               {memoryCard.siblings.length > 1 ? (
                 <div className="flex flex-wrap gap-2">
                   {memoryCard.siblings.map((sib, idx) => (
@@ -685,10 +745,10 @@ export function SeniorModeClient() {
                         stopAudio();
                         void playAutoTtsUrlOrBase64({ url: sib.audio_url });
                       }}
-                      className={`cursor-pointer rounded-full border-2 px-3.5 py-1.5 text-xs font-bold transition ${
+                      className={`cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
                         idx === activeSiblingIdx
-                          ? "border-[#FF7A2F] bg-[#FF7A2F] text-[#0E1126]"
-                          : "border-white/30 bg-white/10 text-white"
+                          ? "border-[#244237] bg-[#244237] text-white"
+                          : "border-[#3D6657]/25 bg-[#F4F7F2] text-[#182840]"
                       }`}
                     >
                       {sib.speaker_name}
@@ -697,8 +757,10 @@ export function SeniorModeClient() {
                 </div>
               ) : null}
 
-              <div className="text-xl font-bold text-white">{shownSpeaker}</div>
-              <p className="break-words text-base leading-relaxed text-[#E9E6F5]">
+              <div className="font-editorial text-2xl font-semibold text-[#182840]">
+                {shownSpeaker}
+              </div>
+              <p className="break-words text-base leading-relaxed text-[#354642]">
                 {shownQuote}
               </p>
 
@@ -707,62 +769,76 @@ export function SeniorModeClient() {
                   type="button"
                   onClick={() => {
                     if (playing) stopAudio();
-                    else void playAutoTtsUrlOrBase64({ url: shownAudio, startMs: activeSiblingIdx === 0 ? memoryCard.startMs : 0 });
+                    else
+                      void playAutoTtsUrlOrBase64({
+                        url: shownAudio,
+                        startMs: activeSiblingIdx === 0 ? memoryCard.startMs : 0,
+                      });
                   }}
-                  className="inline-flex min-h-[60px] w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[#FF7A2F] px-5 text-lg font-extrabold text-[#0E1126] hover:bg-[#FF9254]"
+                  className="inline-flex min-h-[60px] w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[#244237] px-5 text-lg font-bold text-[#F6F5EE] hover:bg-[#193028]"
                 >
-                  {playing ? <Square className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current" />}
-                  <span>{playing ? "Stop" : "Play Voice"}</span>
+                  {playing ? (
+                    <Square className="h-5 w-5 fill-current" />
+                  ) : (
+                    <Play className="h-5 w-5 fill-current" />
+                  )}
+                  <span>{playing ? t("seniorStop") : t("seniorPlayVoice")}</span>
                 </button>
               ) : null}
 
               {!activeSib?.is_deceased && activeSib?.can_call && activeSib.phone ? (
                 <a
                   href={`tel:${activeSib.phone}`}
-                  className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-4 text-base font-bold text-white"
+                  className="inline-flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl border border-[#8A5527]/25 bg-[#F8EDDA] px-4 text-base font-bold text-[#5C3616]"
                 >
-                  <Phone className="h-4 w-4" />
-                  <span>Call {activeSib.speaker_name}</span>
+                  <Phone className="h-4 w-4 text-[#8A5527]" />
+                  <span>
+                    {t("seniorCall")} {activeSib.speaker_name}
+                  </span>
                 </a>
               ) : null}
             </div>
           </article>
         ) : null}
 
-        {/* Simple primary controls */}
+        {/* Calm Sage & Warm Cream primary action pair */}
         <div className="mt-7 grid w-full gap-3 sm:grid-cols-2">
           <button
             type="button"
             disabled={thinking}
             onClick={hearTodaysMemory}
-            className="inline-flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl border-2 border-white/25 bg-white/10 px-4 text-base font-bold text-white transition hover:bg-white/20"
+            className="inline-flex min-h-[64px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl border border-[#3D6657]/25 bg-[#FFFEFA] px-4 text-base font-bold text-[#182840] shadow-sm transition hover:border-[#244237] hover:bg-[#F4F7F2]"
           >
-            <Volume2 className="h-5 w-5 shrink-0 text-[#F5C451]" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#D4E1CB] text-[#244237]">
+              <Volume2 className="h-5 w-5" />
+            </span>
             <span className="break-words">{t("seniorTodayBtn")}</span>
           </button>
 
           {helper ? (
             <a
               href={`tel:${helper.phone}`}
-              className="inline-flex min-h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl border-2 border-emerald-400/50 bg-emerald-700 px-4 text-base font-bold text-white transition hover:bg-emerald-600"
+              className="inline-flex min-h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#8A5527]/25 bg-[#F8EDDA] px-4 text-base font-bold text-[#342E27] shadow-sm transition hover:bg-[#F2E0C4]"
             >
-              <Phone className="h-5 w-5 shrink-0" />
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#EAD3AD] text-[#8A5527]">
+                <Phone className="h-5 w-5" />
+              </span>
               <span className="break-words">{t("seniorCallHelper")}</span>
             </a>
           ) : (
-            <div className="inline-flex min-h-[64px] items-center justify-center gap-2 rounded-2xl border border-white/15 bg-white/5 px-4 text-sm text-[#CFC9E0]">
-              <Sparkles className="h-4 w-4 text-[#F5C451]" />
-              <span>Your family is listening</span>
+            <div className="inline-flex min-h-[64px] items-center justify-center gap-2 rounded-2xl border border-[#3D6657]/20 bg-[#FFFEFA] px-4 text-sm text-[#46574F]">
+              <Sparkles className="h-4 w-4 text-[#244237]" />
+              <span>{t("seniorFamilyListening")}</span>
             </div>
           )}
         </div>
 
         <Link
           href={isSandbox ? "/" : "/dashboard"}
-          className="mt-9 inline-flex items-center gap-2 rounded-full border border-white/25 px-5 py-2.5 text-xs font-semibold text-[#D0CBE0] transition hover:border-white hover:text-white"
+          className="senior-exit mt-9 inline-flex items-center gap-2 rounded-full border border-[#3D6657]/25 bg-white px-5 py-2.5 text-xs font-semibold text-[#182840]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>{isSandbox ? "Back to Home Page" : t("seniorExit")}</span>
+          <span>{isSandbox ? t("seniorBackHome") : t("seniorExit")}</span>
         </Link>
       </section>
     </main>

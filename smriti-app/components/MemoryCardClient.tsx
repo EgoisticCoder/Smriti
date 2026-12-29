@@ -15,6 +15,7 @@ import {
 import { ArchivalPlaceholder } from "./ArchivalPlaceholder";
 import { buildMemoryShareData } from "@/lib/share/whatsapp";
 import { ShareActionCard } from "./ShareActionCard";
+import { SiteLangSwitcher } from "./SiteLangSwitcher";
 import { useToast } from "./ToastProvider";
 
 interface MemoryCardData {
@@ -147,7 +148,8 @@ export function MemoryCardClient({ storyId }: { storyId: string }) {
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back to Dashboard
         </Link>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <SiteLangSwitcher tone="compact" />
           {data?.can_manage_share && data.confirmed ? (
             <button
               type="button"

@@ -333,6 +333,7 @@ export interface AskResponse {
   found: boolean;
   query_text: string;
   detected_lang: string;
+  reply_lang?: string;
   one_line_answer: string | null;
   one_line_audio_url: string | null;
   topic_to_call: string | null;
