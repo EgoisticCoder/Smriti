@@ -40,6 +40,13 @@ export async function POST(
     await requireFamilyRole(user.id, question.family_id, ["admin", "contributor", "listener"]);
     await enforceQuota(`family:${question.family_id}`, "create_reply_link", 60);
 
+    const { data: fam } = await admin
+      .from("families")
+      .select("is_sandbox")
+      .eq("id", question.family_id)
+      .maybeSingle();
+    const isSandbox = Boolean(fam?.is_sandbox);
+
     if (question.status !== "open") {
       throw new HttpError(410, "QUESTION_ALREADY_ANSWERED", "This question has already been answered.");
     }
@@ -85,8 +92,9 @@ export async function POST(
     return NextResponse.json({
       question_id: question.id,
       target_name: targetName,
+      is_sandbox: isSandbox,
       reply_link: replyLink,
-      reply_path: `/reply/${rawToken}`,
+      reply_path: isSandbox ? `/reply/${rawToken}?from=demo` : `/reply/${rawToken}`,
       whatsapp_share_url: `https://wa.me/?text=${encodeURIComponent(shareText)}`,
       expires_at: expiresAt,
     });

@@ -916,23 +916,25 @@ export function DashboardClient() {
                           </p>
                           {q.status === "open" ? (
                             <div className="mt-3 flex flex-wrap gap-2">
-                              <button
-                                type="button"
-                                disabled={answeringQId === q.id}
-                                onClick={() => handleAnswerQuestion(q.id, q.question_text, true)}
-                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#C94B1A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#B84014] disabled:opacity-60"
-                              >
-                                {answeringQId === q.id ? (
-                                  <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                  <Mic className="h-3 w-3" />
-                                )}
-                                <span>
-                                  {q.target_name
-                                    ? `${t("addAnswerAs")} ${q.target_name}`
-                                    : t("addOpenReplyPage")}
-                                </span>
-                              </button>
+                              {data.family.is_sandbox ? (
+                                <button
+                                  type="button"
+                                  disabled={answeringQId === q.id}
+                                  onClick={() => handleAnswerQuestion(q.id, q.question_text, true)}
+                                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#C94B1A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#B84014] disabled:opacity-60"
+                                >
+                                  {answeringQId === q.id ? (
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                  ) : (
+                                    <Mic className="h-3 w-3" />
+                                  )}
+                                  <span>
+                                    {q.target_name
+                                      ? `${t("addAnswerAs")} ${q.target_name} (Demo)`
+                                      : `${t("addOpenReplyPage")} (Demo)`}
+                                  </span>
+                                </button>
+                              ) : null}
                               <button
                                 type="button"
                                 disabled={answeringQId === q.id}

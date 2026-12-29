@@ -45,7 +45,7 @@ export async function PATCH(
     const admin = createSupabaseAdminClient();
     const { data: story } = await admin
       .from("photo_stories")
-      .select("id, family_id, photo_id")
+      .select("id, family_id, photo_id, speaker_member_id")
       .eq("id", id)
       .maybeSingle();
 
@@ -53,7 +53,14 @@ export async function PATCH(
       throw new HttpError(404, "STORY_NOT_FOUND", "Story not found.");
     }
 
-    await requireFamilyRole(user.id, story.family_id, ["admin", "contributor"]);
+    const viewer = await requireFamilyRole(user.id, story.family_id, ["admin", "contributor"]);
+    if (viewer.role !== "admin" && story.speaker_member_id !== viewer.id) {
+      throw new HttpError(
+        403,
+        "NOT_STORY_OWNER",
+        "You can only edit or confirm your own voice recordings."
+      );
+    }
 
     const d = parsed.data;
     const update: Record<string, unknown> = {};
@@ -134,7 +141,7 @@ export async function DELETE(
 
     const { data: story } = await admin
       .from("photo_stories")
-      .select("id, family_id, audio_path, photo_id")
+      .select("id, family_id, audio_path, photo_id, speaker_member_id")
       .eq("id", id)
       .maybeSingle();
 
@@ -142,7 +149,15 @@ export async function DELETE(
       throw new HttpError(404, "STORY_NOT_FOUND", "Story not found.");
     }
 
-    await requireFamilyRole(user.id, story.family_id, ["admin", "contributor"]);
+    const viewer = await requireFamilyRole(user.id, story.family_id, ["admin", "contributor"]);
+    // Contributors can delete ONLY their own voice recordings; Co-Admins can moderate any story.
+    if (viewer.role !== "admin" && story.speaker_member_id !== viewer.id) {
+      throw new HttpError(
+        403,
+        "NOT_STORY_OWNER",
+        "You can only delete voice recordings that you added."
+      );
+    }
 
     // 1. Find ALL cached TTS entries referencing this story via audio_cache_stories
     const { data: cacheLinks } = await admin

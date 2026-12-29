@@ -69,12 +69,16 @@ export function AddStudioClient() {
   const isSeniorMode = searchParams.get("senior") === "1";
   const initialTab = (searchParams.get("tab") as TabId | null) ?? "studio";
   const preselectedTripId = searchParams.get("trip_id") ?? "";
+  const preselectedPhotoId = searchParams.get("photo_id") ?? "";
+  const preselectedMode = searchParams.get("mode") === "existing" ? "existing" : "new";
 
   const [tab, setTab] = useState<TabId>(
     ["studio", "duplicates", "trash", "questions"].includes(initialTab) ? initialTab : "studio"
   );
   const [familyId, setFamilyId] = useState<string | null>(null);
+  const [isSandboxFamily, setIsSandboxFamily] = useState(false);
   const [role, setRole] = useState<FamilyRole>("listener");
+  const [viewerMemberId, setViewerMemberId] = useState<string | null>(null);
   const [members, setMembers] = useState<MaskedFamilyMember[]>([]);
   const [trips, setTrips] = useState<HydratedTrip[]>([]);
   const [photos, setPhotos] = useState<HydratedPhoto[]>([]);
@@ -87,10 +91,10 @@ export function AddStudioClient() {
   // Clean separation between:
   // (A) photoMode === "new" (upload new photo + optional selectedTripId — NEVER wiped when picking album!)
   // (B) photoMode === "existing" (attach voice story to an existing photo for multi-perspective!)
-  const [photoMode, setPhotoMode] = useState<"new" | "existing">("new");
+  const [photoMode, setPhotoMode] = useState<"new" | "existing">(preselectedPhotoId ? "existing" : preselectedMode);
   const [selectedTripId, setSelectedTripId] = useState<string>(preselectedTripId);
   const [processedPhoto, setProcessedPhoto] = useState<ProcessedPhoto | null>(null);
-  const [existingPhotoId, setExistingPhotoId] = useState<string>("");
+  const [existingPhotoId, setExistingPhotoId] = useState<string>(preselectedPhotoId);
   const [takenDate, setTakenDate] = useState<string>("");
   const [coarseLocation, setCoarseLocation] = useState("");
   const [occasion, setOccasion] = useState("");
@@ -143,6 +147,8 @@ export function AddStudioClient() {
       if (!res.ok) return;
       const data = await res.json();
       setRole(data.viewer_member?.role ?? "listener");
+      setViewerMemberId(data.viewer_member?.id ?? null);
+      setIsSandboxFamily(Boolean(data.family?.is_sandbox));
       setSpeakerMemberId((prev) => prev || data.viewer_member?.id || "");
       setMembers(data.members ?? []);
       setTrips(data.trips ?? []);
@@ -1057,7 +1063,11 @@ export function AddStudioClient() {
                     ) : (
                       <>
                         <Upload className="h-4 w-4" aria-hidden="true" />
-                        <span>{t("addSaveProcess")}</span>
+                        <span>
+                          {photoMode === "new" && processedPhoto && !recorder.clip
+                            ? "Save Photo (Add Voice Later)"
+                            : t("addSaveProcess")}
+                        </span>
                       </>
                     )}
                   </button>
@@ -1205,7 +1215,7 @@ export function AddStudioClient() {
                         <div className="mt-3 text-xs text-[#525878]">
                           {formatDateShort(p.trash_expires_at)}
                         </div>
-                        {isEditor ? (
+                        {role === "admin" || (isEditor && p.canonical_uploader_id === viewerMemberId) ? (
                           <button
                             type="button"
                             onClick={() => handleRestoreTrash(p.id)}
@@ -1307,23 +1317,25 @@ export function AddStudioClient() {
                         </p>
                         {q.status === "open" ? (
                           <div className="mt-3 flex flex-wrap gap-2">
-                            <button
-                              type="button"
-                              disabled={answeringQId === q.id}
-                              onClick={() => handleOpenReplyForQuestion(q, true)}
-                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#C94B1A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#B84014] disabled:opacity-60"
-                            >
-                              {answeringQId === q.id ? (
-                                <Loader2 className="h-3 w-3 animate-spin" />
-                              ) : (
-                                <Mic className="h-3 w-3" />
-                              )}
-                              <span>
-                                {q.target_name
-                                  ? `${t("addAnswerAs")} ${q.target_name}`
-                                  : t("addOpenReplyPage")}
-                              </span>
-                            </button>
+                            {isSandboxFamily ? (
+                              <button
+                                type="button"
+                                disabled={answeringQId === q.id}
+                                onClick={() => handleOpenReplyForQuestion(q, true)}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#C94B1A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#B84014] disabled:opacity-60"
+                              >
+                                {answeringQId === q.id ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <Mic className="h-3 w-3" />
+                                )}
+                                <span>
+                                  {q.target_name
+                                    ? `${t("addAnswerAs")} ${q.target_name} (Demo)`
+                                    : `${t("addOpenReplyPage")} (Demo)`}
+                                </span>
+                              </button>
+                            ) : null}
                             <button
                               type="button"
                               disabled={answeringQId === q.id}

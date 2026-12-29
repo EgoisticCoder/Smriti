@@ -118,6 +118,7 @@ export async function GET(
       photos: hydratedPhotos,
       reel_stories: hydratedStories,
       viewer_role: viewer.role,
+      viewer_member_id: viewer.id,
     });
   } catch (err) {
     return jsonError(err);

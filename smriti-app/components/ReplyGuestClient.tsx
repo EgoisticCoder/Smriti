@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
+  ArrowLeft,
   CheckCircle2,
   ExternalLink,
   Loader2,
@@ -11,6 +13,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useAudioRecorder } from "@/hooks/useAudioRecorder";
+import { invalidateCachePrefix } from "@/lib/client/cache";
 import { formatDurationMs } from "@/lib/client/session";
 import { getLanguageConfig } from "@/lib/languages";
 import { useSiteLang } from "@/lib/i18n/useSiteLang";
@@ -30,6 +33,9 @@ interface ReplyQuestionPayload {
 }
 
 export function ReplyGuestClient({ token }: { token: string }) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const isDemoReply = searchParams.get("from") === "demo";
   const { lang } = useSiteLang();
   const [question, setQuestion] = useState<ReplyQuestionPayload | null>(null);
   const [loading, setLoading] = useState(true);
@@ -103,6 +109,17 @@ export function ReplyGuestClient({ token }: { token: string }) {
 
       setSubmitted(true);
       recorder.clearClip();
+      // In Demo Sandbox mode, revert cleanly back to the normal Admin Dashboard right after replying!
+      if (isDemoReply) {
+        try {
+          window.sessionStorage.removeItem("smriti_preview_role");
+        } catch {
+          // ignore
+        }
+        invalidateCachePrefix("dashboard:");
+        invalidateCachePrefix("memories:");
+        window.setTimeout(() => router.push("/dashboard?tab=queries"), 1200);
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Could not send reply.");
     } finally {
@@ -145,11 +162,32 @@ export function ReplyGuestClient({ token }: { token: string }) {
                 Thank you! Your voice is saved.
               </h1>
               <p className="text-sm leading-relaxed text-[#525878]">
-                This single-use link is now closed. Your family can listen to your original voice inside {question?.family_name}.
+                {isDemoReply
+                  ? "Saved in the demo sandbox! Returning you cleanly to your normal Family Dashboard…"
+                  : `This single-use link is now closed. Your family can listen to your original voice inside ${question?.family_name}.`}
               </p>
+              {isDemoReply ? (
+                <Link
+                  href="/dashboard?tab=queries"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#171A3D] px-5 py-2.5 text-xs font-semibold text-white"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  Back to Normal Dashboard
+                </Link>
+              ) : null}
             </div>
           ) : question ? (
             <div className="space-y-6">
+              {isDemoReply ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6BF70] bg-[#FFFBF0] px-3.5 py-2 text-xs text-[#7C5600]">
+                  <span>
+                    <strong>Demo Sandbox only:</strong> Answering as {question.target_name || "relative"}. Reverts to normal after sending.
+                  </span>
+                  <Link href="/dashboard" className="font-semibold underline">
+                    Cancel
+                  </Link>
+                </div>
+              ) : null}
               <div>
                 <span className="text-xs font-semibold uppercase tracking-widest text-[#F26E22]">
                   {question.family_name}

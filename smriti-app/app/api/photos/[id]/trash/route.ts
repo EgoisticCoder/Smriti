@@ -21,7 +21,7 @@ export async function POST(
 
     const { data: photo } = await admin
       .from("photos")
-      .select("id, family_id, trashed_at")
+      .select("id, family_id, trashed_at, canonical_uploader_id")
       .eq("id", id)
       .maybeSingle();
 
@@ -29,7 +29,15 @@ export async function POST(
       throw new HttpError(404, "PHOTO_NOT_FOUND", "Photo not found.");
     }
 
-    await requireFamilyRole(user.id, photo.family_id, ["admin", "contributor"]);
+    const viewer = await requireFamilyRole(user.id, photo.family_id, ["admin", "contributor"]);
+    // Contributors can remove ONLY photos they uploaded; Co-Admins can moderate any photo.
+    if (viewer.role !== "admin" && photo.canonical_uploader_id !== viewer.id) {
+      throw new HttpError(
+        403,
+        "NOT_PHOTO_OWNER",
+        "You can only remove photos that you uploaded."
+      );
+    }
 
     const now = new Date();
     const expires = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);

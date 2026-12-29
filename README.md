@@ -26,9 +26,9 @@
 Every family has hundreds of photos saved on phones and WhatsApp — but almost none of them keep the **voices and stories** behind those photos.
 
 **Smriti fixes that in 3 simple steps:**
-1. **Upload a photo & talk for 30 seconds.** Smriti automatically removes hidden GPS/location data from the photo on your phone first, spots duplicate WhatsApp copies so albums stay tidy, writes down your story, and suggests **1 gentle follow-up question** so you never freeze in front of a blank microphone.
-2. **Let multiple relatives talk about the same photo.** On the *Puri Winter Trip* photo, **Dadu**, **Ma**, and **Riya** each record their own version. Nobody gets overwritten. You can listen to each person separately or press **Combine Stories** to read all perspectives woven together.
-3. **Ask by voice anytime — in any of 11 Indian languages.** Elders open **Easy Listen Mode** (`/listen`), tap or hold one giant button (or press Spacebar), and ask about a moment like *"Howrah Express chai"*. Smriti plays only the matching part (never making up answers) and clearly labels whether you are hearing an **Original voice**, **Sample voice**, or **Translated voice**.
+1. **Upload a photo (with or without voice first) & talk up to 3 minutes.** Hidden GPS/location data is removed on your phone before upload, duplicate WhatsApp copies are flagged, recordings longer than 30s auto-split into parallel 28-second WAV clips for fast Sarvam Dictate transcription (zero `ffmpeg` needed), and Smriti suggests **1 gentle follow-up question** after each story.
+2. **Let multiple relatives talk about the same photo — strict ownership protection.** On the *Puri Winter Trip* photo, **Dadu**, **Ma**, and **Riya** each record their own version. Nobody gets overwritten: contributors can **add voices to existing photos**, **delete only their own photos & voices**, and **replace only their own voice recording** (never anyone else's). Co-Admins can moderate or combine all perspectives together.
+3. **Ask by voice anytime — replies match what you spoke across 11 Indian languages.** Elders open **Easy Listen Mode** (`/listen`) or **Senior Mode** (`/senior`), ask a question (say, in Hindi even while the screen is set to English), and Smriti detects your spoken language and replies & speaks TTS in that language — clearly labeling **Original voice**, **Sample voice**, or **Translated voice**.
 
 ---
 
@@ -39,13 +39,13 @@ Every family has hundreds of photos saved on phones and WhatsApp — but almost 
 - **Share one memory without opening the whole vault:** Want to send just one *Puri Trip* memory to a cousin, friend, or wedding guest without giving them your whole family invite code (which unlocks every private album, phone number, and timeline)? The private `memory_share_tokens` link opens **only that one confirmed memory**, expires automatically after 30 days, and has a one-tap **Revoke QR** button that immediately closes it (`410 Gone`).
 - **Privacy-first QR codes:** Generated locally right inside the browser (`qrcode` library) — we never send memory links to external QR websites.
 
-### 2. Three Calm Views for Every Generation
-- **Family Dashboard (`/dashboard`):** Built for admins and contributors. Shows everyone in the family group with inline **Rename Family** (`PATCH /api/family`) and **Rename Yourself / Members** (`PATCH /api/family/members/[id]`), pending join approvals, open questions, duplicate photo alerts, **Combine Stories**, **Accept Invite**, branded **WhatsApp Share Cards**, and a **Family Helpline** phone number.
-- **Easy Listen Mode (`/listen`):** Built for elders and low-vision users. Features huge buttons, an opaque sticky top bar, dark/light high-contrast toggle, **`A+` Large Text** switch, Hold-to-Talk & Tap-to-Toggle mic modes, Spacebar/Esc keys, spoken status updates, and gentle sound chimes.
-- **Senior Mode (`/senior`):** Ultra-simple zero-navigation view ready to speak immediately on open — Smriti emblem, giant Speak & Ask button, Hear Today's Memory, Call Family Helper (`tel:`, hidden when deceased), `A+` toggle, and one subtle **Exit Senior Mode** link.
+### 2. Three Distinct Color-Coded Calm Views for Every Generation
+- **Family Dashboard (`/dashboard` — Light Ivory / Dark Espresso toggle):** Built for admins and contributors. Manage members, rename family/profiles, approve join requests, add photos without voice first, answer open questions (*Demo Sandbox offers a safe one-tap **Answer as {Target} (Demo)** shortcut that reverts to normal afterward; real families share private 48h WhatsApp reply links*), merge duplicates, and set a Family Helpline.
+- **Easy Listen Mode (`/listen` — Ocean Sapphire studio with Light / Dark toggle):** Built for elders and low-vision users. Features a top memory selector strip, multi-voice speaker tabs, huge Hold/Tap mic button, **`A+` Large Text** toggle, compact **`EN / BN / HI`** switcher, Spacebar/Esc keys, spoken-language auto-TTS, and gentle sound chimes.
+- **Senior Mode (`/senior` — Light-Only Calm Sage palette):** Zero menus and zero dark mode — styled directly from the landing page Senior card. Change language by voice, ask about family members/birthdays/helpline, hear Today's Memory, chat naturally, or call the family helper in one tap.
 
-### 3. Single Global 11-Language Engine (145/145 Pure-Script Translations)
-Use the **single globe language switcher** in the top navbar to switch **everything** simultaneously — landing page, interactive timeline & calendar, dashboards, loading screen, notifications, Senior Mode, and Bulbul v4 Flash voice playback — across all **11 Indian languages** (`145` UI keys per language generated via Sarvam `mayura:v1` `mode: "formal"` with zero English fallbacks, plus live cached `POST /api/translate` for dynamic user alerts):
+### 3. Single Global 11-Language Engine (440 × 11 = 4,840 Pure-Script Strings)
+Use the compact short-code language switcher (**`EN`**, **`BN`**, **`HI`**, **`GU`**, **`KN`**, **`ML`**, **`MR`**, **`OR`**, **`PA`**, **`TA`**, **`TE`**) anywhere in the app to switch **every** screen, sub-section (Calendar, Trips, People, Studio, Settings, Listen, Senior, Reply, QR Postcard), toast, notification, and Bulbul v4 Flash voice simultaneously — all generated via `sarvam-105b` with strict script-purity validation (`trueLeaks=0`). Speaking or typing Hindi while the UI is English automatically replies and speaks TTS in Hindi!
 
 | Language | Code | Spoken Voice Persona (`bulbul:v4-flash`) |
 | :--- | :--- | :--- |
@@ -86,7 +86,7 @@ When someone asks a question Smriti doesn't know yet, it refuses to guess and sa
 
 | Sarvam Model | What It Does (Simple Explanation) | Safety / Cost Control |
 | :--- | :--- | :--- |
-| **Dictate (`dictate-v1-2026-11-05`)** | Turns 30-second voice clips into text | 10 MB limit, checks `degraded` fallback |
+| **Dictate (`dictate-v1-2026-11-05`)** | Turns voice clips (≤30s direct, or up to 3 min via parallel 28s WAV chunks) into text | Auto language detection, 10 MB limit, checks `degraded` fallback |
 | **Gemma 4 (`gemma4`)** | Writes a neutral note about the photo's place/mood | Never guesses anyone's face or name |
 | **Sarvam 105B (`sarvam-105b`)** | Finds the exact moment asked about, combines 3 voices, writes 1 gentle follow-up question, suggests trip titles | `reasoning_effort: "none"`, safe `max_tokens`, strict JSON checks + cached follow-ups |
 | **Mayura (`mayura:v1`)** | Translates buttons, screens & stories warmly across 11 languages | Split into ≤900-char chunks |
@@ -97,6 +97,7 @@ When someone asks a question Smriti doesn't know yet, it refuses to guess and sa
 
 ## What Smriti Refuses to Do
 
+- **No overwriting others' voices** — replacing a voice recording strictly checks speaker ownership (`story.speaker_member_id === viewer.id`); contributors can delete only their own uploaded photos and own voice recordings.
 - **No voice cloning** — real uploaded human voices play first whenever languages match.
 - **No guessing unconfirmed memories** — searches only confirmed, non-trashed family rows.
 - **No auto-dialing** — every `tel:` button requires a deliberate user tap.

@@ -21,7 +21,7 @@ export async function POST(
 
     const { data: photo } = await admin
       .from("photos")
-      .select("id, family_id, trashed_at")
+      .select("id, family_id, trashed_at, canonical_uploader_id")
       .eq("id", id)
       .maybeSingle();
 
@@ -29,7 +29,14 @@ export async function POST(
       throw new HttpError(404, "PHOTO_NOT_FOUND", "Photo not found.");
     }
 
-    await requireFamilyRole(user.id, photo.family_id, ["admin", "contributor"]);
+    const viewer = await requireFamilyRole(user.id, photo.family_id, ["admin", "contributor"]);
+    if (viewer.role !== "admin" && photo.canonical_uploader_id !== viewer.id) {
+      throw new HttpError(
+        403,
+        "NOT_PHOTO_OWNER",
+        "Only an admin or the member who uploaded this photo can restore it."
+      );
+    }
 
     const { data: updated, error } = await admin
       .from("photos")
